@@ -1,0 +1,41 @@
+.vertical-split {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.vertical-split-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.vertical-split-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  background: var(--color-ground);
+  border-block: 1px solid
+    color-mix(in srgb, var(--color-foreground) 15%, transparent);
+}
+.vertical-split-handle > span {
+  width: 32px;
+  height: 2px;
+  background: color-mix(in srgb, var(--color-foreground) 45%, transparent);
+  border-radius: 2px;
+}
+.vertical-split-handle:hover,
+.vertical-split-handle:focus-visible,
+.vertical-split-handle[data-dragging] {
+  outline: none;
+  background: color-mix(in srgb, var(--color-primary) 20%, var(--color-ground));
+  border-color: var(--color-primary);
+}
+.vertical-split-handle:focus-visible > span,
+.vertical-split-handle[data-dragging] > span {
+  background: var(--color-primary);
+}

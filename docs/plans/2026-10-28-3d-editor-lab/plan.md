@@ -1,0 +1,613 @@
+---
+issue: null
+status: in-progress
+scope_status: approved
+implementation_status: phase-3.3-complete
+created: 2026-10-28
+updated: 2026-10-29
+repository: K511_skeletal3D
+baseline_repository: tmog
+baseline: c9da6b72cf31cf1cf9d83b1062522b359afc16be
+supersedes: null
+---
+
+# Modular 3D editor laboratory — phased implementation plan
+
+Read [the specification](spec.md) for accepted scope, nomenclature, architecture,
+behavior, UI/UX, Design System inventory, and source references. This plan
+records implementation progress. Phases 1, 2, 3.1, 3.2 and 3.3 are implemented and verified;
+phases 3.4–6 remain outstanding. See the evidence below.
+
+The working repository is `K511_skeletal3D`, located at
+`D:/Trabajo/Proyectos_LEGION/26_200_Kaizen/Tarea511_skeletal3D/_Repos/K511_skeletal3D`.
+It owns this documentation and the laboratory implementation. The inspected
+TMOG checkout at `C:/Users/elsur/projects/tmog` is an upstream reference for shared
+code and later integration. The recorded baseline commit belongs to TMOG.
+
+## Progress rules
+
+- `[x]` means completed and supported by evidence. `[ ]` means outstanding.
+- IDs are stable references: phase `4`, subphase `4.2`, task `4.2.1`.
+- Check a parent only when every required child and its exit criteria pass.
+- Record validation evidence beside the relevant phase before checking it off.
+- Update this plan and the specification when implementation changes the design.
+- Discovery, accepted decisions, and phases 1–2 and 3.1–3.3 are complete. Later work
+  remains unchecked. No issue number, assignee, estimate, or implementation PR
+  is implied by this document.
+
+## Delivery sequence
+
+| Phase | Outcome                                                                        | Depends on                           |
+| ----- | ------------------------------------------------------------------------------ | ------------------------------------ |
+| 1     | Modular core contracts, shared dependencies, independent lab shell.            | Accepted scope and discovery.        |
+| 2     | Scene editing and session asset/resource library.                              | 1                                    |
+| 3     | Nested reusable assemblies and override-preserving propagation.                | 2; hierarchy UI dependency from 1.5. |
+| 4     | Authorable rigid rigs with FK and two-bone IK.                                 | 3                                    |
+| 5     | Multiple clips, Timeline411 bindings, and deterministic nested playback.       | 4; Timeline411 boundary from 1.4.    |
+| 6     | Event-driven behavior, portable projects, acceptance demo, and TMOG readiness. | 5                                    |
+
+The first product release includes all six phases. An intermediate FK-only
+milestone does not satisfy the agreed release scope.
+
+## 1. Modular foundations and laboratory shell
+
+- [x] **1. Complete the modular foundation and independently runnable lab shell.**
+  - [x] **1.1 Confirm the product direction.**
+    - [x] **1.1.1** Choose a modular core and a laboratory screen, independent of
+          TMOG runtime services and intended for later integration.
+    - [x] **1.1.2** Accept `Object3D`, `MeshObject`, `Assembly3D`,
+          `RiggedAssembly3D`, asset/instance separation, and named animation clips.
+    - [x] **1.1.3** Choose a serializable model with a Three.js adapter.
+    - [x] **1.1.4** Include two-bone IK in the first version and preserve local
+          overrides when linked asset instances receive updates.
+  - [x] **1.2 Complete initial discovery.**
+    - [x] **1.2.1** Review the reference video's rigid-parenting and IK workflows.
+    - [x] **1.2.2** Inspect Timeline411 sheets, evaluation, playback, event tracks,
+          property types, and the current per-level editor integration.
+    - [x] **1.2.3** Inspect prefab contracts, GLTF utilities, DS exports, and the
+          separate scope of the existing #511 draft.
+  - [x] **1.3 Establish the domain contracts and module boundaries.**
+    - [x] **1.3.1** Define versioned project, asset, instance, resource, rig, clip,
+          event-rule, and override records; validate finite transforms and IDs.
+    - [x] **1.3.2** Define stable nested occurrence addressing and reject cyclic
+          asset dependencies, invalid parents, and missing required references.
+    - [x] **1.3.3** Implement asset/resource repository interfaces with memory
+          implementations and explicit domain/editor/runtime state separation.
+    - [x] **1.3.4** Define reversible editor commands and atomic gesture
+          preview/commit/cancel; exclude playback updates from authored history.
+  - [x] **1.4 Prove shared Timeline411 packaging.**
+    - [x] **1.4.1** Compare current imports and tests; determine the smallest
+          shared core/view package boundary without duplicating the implementation.
+    - [x] **1.4.2** Build a minimal lab consumer and verify serialization,
+          evaluation, and two isolated players without Game Editor stores.
+    - [x] **1.4.3** Preserve the existing Game Editor consumer and snapshot
+          compatibility. Exit the investigation only when both consumers build
+          and the existing timeline suite passes.
+  - [x] **1.5 Establish the editor shell and Design System dependencies.**
+    - [x] **1.5.1** Create the standalone startup/composition root and embeddable
+          editor shell using the layout in specification section 7.
+    - [x] **1.5.2** Verify DS styles/tokens, icons, keyboard controls, and ES/EN
+          localization without authentication or Phoenix startup.
+    - [x] **1.5.3** Resolve the missing generic hierarchy control: demonstrate
+          supported reusable behavior or specify `HierarchyTree` through the DS
+          component workflow, then implement its generic interaction dependency
+          before phase 3. Record the result in the specification inventory.
+  - [x] **1.6 Validate and record phase evidence.**
+    - [x] **1.6.1** Verify serialization round trips, invalid references/cycles,
+          state isolation, command undo/redo, and the absence of UI/renderer imports
+          in the domain core.
+    - [x] **1.6.2** Launch the lab without starting or requiring backend services. Record the
+          verified package names, startup commands, and build/test commands here.
+
+Context: specification sections 2–3 and 7; workspace package patterns;
+`timeline/core`, `timeline/view`, and existing timeline tests. Exit: an
+independent shell consumes the shared core, and both Timeline411 consumers
+remain compatible. Phase 1 validation completed on 2026-10-28.
+
+### 1.7 Verification evidence
+
+- [x] **1.7.1** `pnpm run typecheck`: workspace and core-only ES2022 configuration
+      pass; the core compiles without DOM or Node globals.
+- [x] **1.7.2** `pnpm run lint`: ESLint and AST-based core dependency checks pass.
+- [x] **1.7.3** `pnpm run test`: 32 tests pass across 4 files, covering domain
+      validation, nested identities, repositories, atomic history, state isolation,
+      the Three.js adapter, two Timeline411 players, hierarchy keyboard access,
+      embedding, and ES/EN parity.
+- [x] **1.7.4** `pnpm run test:upstream`: 130 original tests pass across 23 files.
+      Includes Timeline411 core/view, Theatre.js snapshots, and the existing
+      TimelineLevel/TimelineSession/TimelineEditing/TimelinePersistence consumers.
+- [x] **1.7.5** `pnpm run build` and `pnpm run build:compatibility`: the independent
+      lab, actual TimelineLevel consumer, and Timeline411 HTML view compile.
+      This verifies the consumer boundary, not a full TMOG application build.
+- [x] **1.7.6** `pnpm install --frozen-lockfile --offline`, formatting, and Git
+      whitespace checks pass. Dependencies are locked; no upstream source was copied.
+- [x] **1.7.7** Browser verification at `http://127.0.0.1:5110/`: DS styles/icons,
+      language switch, project rename/undo, and probe A playback/midpoint while
+      probe B remains at zero. No backend was started; local ports 4000/4001 were
+      unreachable while 5110 served the laboratory.
+
+Implemented packages: `@k511/core`, `@k511/three`, `@k511/ds`, `@k511/lab`,
+and the `@tmog/timeline411` development bridge. Source checkout/build-time access
+to TMOG and built DS packages is still required. Runtime requires no TMOG service.
+The current bundle reports a size warning from DS/icon imports; no performance
+target or full production distribution is claimed.
+
+See [startup commands](../../../README.md), [phase 1 architecture and limits](../../phase-1-foundations.md),
+and [HierarchyTree's DS contract](../../components/hierarchy-tree.md).
+
+## 2. Scene editor and session library
+
+- [x] **2. Complete scene editing and the asset/resource library.**
+  - [x] **2.1 Implement the Three.js adapter and viewport interaction.**
+    - [x] **2.1.1** Map domain entities to render objects with an explicit
+          instance placement root and stable target lookup.
+    - [x] **2.1.2** Add orbit, zoom, frame selection, picking, visibility, and
+          translate/rotate/scale gizmos synchronized with the inspector.
+    - [x] **2.1.3** Commit each completed manipulation as one undoable operation;
+          Escape/cancel restores the previous authored transform.
+  - [x] **2.2 Add primitive and GLB asset authoring.**
+    - [x] **2.2.1** Create box, sphere, cylinder, and plane assets with basic
+          material settings and editable transforms.
+    - [x] **2.2.2** Import GLB geometry/materials/textures, preserve internal
+          transforms, and report unsupported or missing resources explicitly.
+    - [x] **2.2.3** Retain original binary resources and create stable resource
+          references; do not persist temporary object URLs.
+    - [x] **2.2.4** Present loading, empty, populated, error, and retry states.
+  - [x] **2.3 Implement placement and resource lifetime.**
+    - [x] **2.3.1** Place multiple named instances of each asset and manage
+          scene selection through the tree and viewport.
+    - [x] **2.3.2** Isolate mutable materials/poses while safely sharing immutable
+          geometry/textures; document ownership and disposal.
+    - [x] **2.3.3** Keep camera framing independent of authored scale and pivots.
+  - [x] **2.4 Validate and record phase evidence.**
+    - [x] **2.4.1** Place two copies of one GLB, edit one material, remove one
+          copy, and verify the other remains correct and usable.
+    - [x] **2.4.2** Verify failed imports and canceled loads leave the existing
+          project intact; verify transforms after parent changes.
+
+Context: specification sections 3–4; `shared/utils/gltfModel.ts`; existing
+viewport and import behavior as reuse references. Exit: usable scene editing
+with primitives and imported assets, entirely in memory. The complete phase 2
+acceptance scenario and subphase verification are complete; see 2.4 evidence.
+
+### Phase 2.1 evidence — 2026-10-28
+
+`@k511/three` now maps authored instances and nested definitions into a render
+tree with explicit placement roots and stable target lookup. The lab provides
+local move/rotate/scale gizmos, numeric transforms, selection, visibility,
+orbit/pan/zoom, and selection/all framing. An undoable sample-scene command
+demonstrates the viewport without claiming asset-authoring/import completion.
+
+- `pnpm run test`: **54 tests pass in 7 files**, including 22 added tests.
+- Real Three.js TransformControls verify all three manipulation modes, Escape,
+  cancellation, late pointer-up, single-entry undo, context loss, and disposal.
+- Mapping tests cover repeated nested occurrences, transformed parents, stable
+  addressing, visibility-aware picking, camera framing, and resource ownership.
+- Inspector tests cover preview/commit/cancel, invalid scale, visibility,
+  selection synchronization, and the no-WebGL fallback.
+- `pnpm run typecheck`, `pnpm run lint`, `pnpm run build`, formatting and Git
+  whitespace checks pass. The existing bundle-size warning remains.
+- Browser checks verify picking, actual translation drag and single undo,
+  numeric Escape, visibility, orbit/zoom, framing, and rotation gizmo display.
+
+See [phase 2.1 behavior and limits](../../phase-2.1-viewport.md).
+Gizmos are disabled for non-uniform/reflected parent scale; numeric local editing
+remains available. GLB resources use explicit placeholders; textures, overrides,
+rig evaluation, and bone/control editing belong to later phases. No shared TMOG
+or Timeline411 implementation was changed in this subphase.
+
+### Phase 2.2 evidence — 2026-10-29
+
+The library now creates box, sphere, cylinder and plane definitions with color,
+roughness and metalness. It imports static GLB geometry, PBR materials and
+embedded PNG/JPEG textures without changing internal transforms. Each asset
+gets its first editable instance as one undoable operation. This supersedes
+the GLB placeholder limitation recorded at the phase 2.1 checkpoint above.
+
+- **2.2.1:** primitive command tests cover all four shapes, material validation,
+  unique sibling names and undo/redo. Component/browser checks cover the creation
+  dialog, selection and existing numeric transform editing.
+- **2.2.2:** actual GLTFLoader tests verify nested transforms, PBR values,
+  geometry, picking and bounds. Preflight reports external dependencies,
+  unsupported extensions and malformed resources. A texture-loader failure is
+  rejected explicitly; browser evidence shows a two-mesh GLB with a rendered
+  four-color PNG and identity instance placement.
+- **2.2.3:** tests compare retained source bytes, check stable serializable
+  references and exercise undo/redo without losing resources. Cancellation and
+  failed publication roll back staged bytes. Late decoded results and unused
+  textures are disposed. Object URLs never enter the document.
+- **2.2.4:** component tests cover empty/populated/loading/error/retry/cancel
+  states. Resource-cache tests verify missing-byte diagnostics and recovery.
+- `pnpm run test`: **88 tests pass across 10 files** (34 added since phase 2.1).
+- `pnpm run typecheck`, `pnpm run lint`, `pnpm run build`, formatting and Git
+  whitespace checks pass. The existing bundle-size warning remains.
+- Browser verification also covers GLB undo/redo, library selection, primitive
+  color/shape entry, numeric transforms and camera framing.
+
+See the [asset guide](../../phase-2.2-assets.md) and
+[viewport evidence](../../evidence/phase-2.2/viewport.png).
+The self-contained GLB profile rejects decoder-dependent compression, skins,
+morph targets and line/point geometry explicitly. Static animations, unused
+cameras and additional scenes receive notices. At this milestone, repeated
+placement and resource sharing were deferred to 2.3 (now completed below).
+The complete phase 2 acceptance scenario was deferred to 2.4 (now verified below).
+Asset-draft publication remains in phase 3. No shared TMOG or
+Timeline411 source was changed.
+
+### Phase 2.3 evidence — 2026-10-29
+
+- **2.3.1:** each asset has a **Place** action with a unique suggested name.
+  Mesh and assembly placements reuse the asset ID and receive independent
+  instance IDs. Rename, removal of a scene subtree, transform and local color
+  edits are undoable. Tests verify duplicate-name rejection, serialization,
+  tree selection and independent transforms. Browser checks verify selection
+  through both tree and viewport, renaming, removal and undo.
+- **2.3.2:** primitive geometry is pooled by shape; GLB copies share source
+  geometry and textures. Every occurrence owns its pose nodes and material
+  clones. Tests verify private poses/colors, survivor object identity and
+  picking after removal, two-graph resource leases, exact final disposal,
+  source-byte retention, reload after removal and late-load invalidation.
+  A mesh-root color override can be applied or reset in the inspector.
+- **2.3.3:** repeated all/selection framing tests use transformed GLB instances
+  at portrait and landscape aspect ratios. Authored transforms, internal
+  offsets and geometry stay unchanged while bounds fit the camera. Browser
+  framing preserves the selected copy's non-uniform scale.
+- `pnpm run test`: **102 tests pass across 12 files**, including 14 new tests.
+- `pnpm run typecheck`, `pnpm run lint`, `pnpm run build`, formatting and Git
+  whitespace checks pass. The existing bundle-size warning remains.
+- Browser verification reports no console warnings/errors. The desktop
+  inspector scrolls independently so its added controls do not stretch the
+  viewport. Shared Design System controls and EN/ES labels are retained.
+
+See [instance behavior and ownership](../../phase-2.3-instances.md) and
+[browser evidence](../../evidence/phase-2.3/instances.png).
+The browser scenario uses primitive copies; decoded GLB sharing and lifetime
+are covered by automated tests. At this milestone the complete textured-GLB
+acceptance scenario and phase 2 closure were deferred to **2.4**, now verified below. General nested overrides,
+asset drafts and propagation remain in phase 3. No TMOG or Timeline411 source
+was changed.
+
+### Phase 2.4 evidence — 2026-10-29
+
+- **2.4.1:** browser acceptance imports the repository's original textured GLB,
+  places a second named copy, moves the copies apart and applies `#80aaff` only
+  to the second copy. After removing that copy, the original retains both
+  textured parts and remains selectable, movable and frameable. Undo restores
+  the removed copy with its local color. An integration test connects actual
+  GLTFLoader decoding, import publication, resource repository, scene graph,
+  commands and history, verifying survivor identity, picking and transforms.
+- **2.4.2:** new tests begin with an imported asset, two instances, a local
+  override and a pending redo entry. Read failure, malformed GLB, texture
+  decode failure, persistence failure after staging, and an ID collision all
+  preserve the document, original bytes and history. Cancellation during read,
+  decode and persistence is gated deterministically; late completion is ignored
+  and staged bytes/private decoded resources are released. A superseded read
+  cannot overwrite a later successful import.
+- **2.4.2 parent changes:** a GLB and its scene descendant move between rotated,
+  uniformly scaled parents and the scene root. Assertions verify known world
+  positions, unchanged local transforms, undo/redo and atomic cycle rejection.
+  Non-uniform ancestry disables gizmos while numeric editing remains valid.
+  A real TransformControls test verifies local-axis movement after reparenting
+  and a single undo entry. These changes use host document commands; the visual
+  hierarchy authoring workflow remains in phase 3.
+- `pnpm run test`: **114 tests pass across 13 files**, including 12 new tests.
+- `pnpm run typecheck`, `pnpm run lint`, `pnpm run build`, formatting and Git
+  whitespace checks pass. The existing bundle-size warning remains.
+- Browser console: no warnings or errors during the acceptance flow. No TMOG
+  service, database or upstream source change was required.
+
+See the [acceptance report and repeatable procedure](../../phase-2.4-acceptance.md),
+[two textured instances](../../evidence/phase-2.4/two-glb-instances.png) and
+[the usable survivor](../../evidence/phase-2.4/surviving-instance.png).
+Phase **2** is complete. Assembly composition followed in **3.1**, verified below.
+
+The approved [GUI refinement plan](../2026-10-29-editor-gui/plan.md) is complete.
+See the [implementation and verification report](../../gui-refinement.md).
+Phase 3.4 remains the next consolidated acceptance checkpoint.
+
+## 3. Nested assemblies, asset drafts, and overrides
+
+- [ ] **3. Complete reusable assemblies and safe linked-instance updates.**
+  - [x] **3.1 Implement assembly composition.**
+    - [x] **3.1.1** Create assemblies from selected objects; add/remove/reorder
+          children and nest references to other assembly assets.
+    - [x] **3.1.2** Expose existing imported mesh parts through an explicit
+          conversion while preserving world appearance and assigning stable IDs.
+    - [x] **3.1.3** Reject direct/indirect dependency cycles and keep duplicate
+          occurrences of the same child asset individually addressable.
+  - [x] **3.2 Implement asset-draft editing.**
+    - [x] **3.2.1** Show the current scene/instance/asset context and isolate
+          unpublished drafts from the live library.
+    - [x] **3.2.2** Implement Save Asset, Discard, and Cancel, dirty indicators,
+          and protection against losing pending edits on navigation.
+    - [x] **3.2.3** Publish validated revisions atomically and register affected
+          dependent assemblies/instances.
+  - [x] **3.3 Implement property-level override reconciliation.**
+    - [x] **3.3.1** Track explicit overrides by target ID/path, show inherited
+          versus local values, and provide Reset to Asset.
+    - [x] **3.3.2** Reconcile previous/new asset revisions with local values;
+          preserve instance placement and intentional overrides.
+    - [x] **3.3.3** Stage conflicts for removed/incompatible overridden targets;
+          retain local data and provide explicit resolution instead of partial
+          updates or silent deletion.
+    - [x] **3.3.4** Make publication and propagation coherently undoable.
+  - [ ] **3.4 Validate and record phase evidence.**
+    - [ ] **3.4.1** Update a nested asset used twice in one assembly and by two
+          scene instances; verify target identity and override precedence.
+    - [ ] **3.4.2** Verify rename/reorder stability, reset-to-inheritance,
+          deletion conflicts, and undo/redo across a published update.
+
+Context: specification sections 3.2 and 4; current prefab types and propagation
+actions as comparison points, not proof that these requirements already work.
+Exit: the library updates linked assemblies without losing local edits.
+Subphases 3.1, 3.2 and 3.3 are verified below. Full phase 3 propagation acceptance remains outstanding.
+
+### Phase 3.1 evidence — 2026-10-29
+
+- **3.1.1:** an isolated full-screen composer supports blank assemblies, grouping
+  scene selections, and composing a copy. Children reference library assets and
+  support add/remove, sibling order, rename, local transforms, color, visibility,
+  and world-preserving reparenting. Grouping replaces the selection with one
+  instance, preserves source assets, and is one undoable command.
+- **3.1.2:** explicit GLB conversion exposes existing Mesh parts as independent
+  authored children and mesh definitions with immutable resource-part selectors.
+  Actual-loader tests preserve world matrices, material/texture mappings, shared
+  geometry, private materials, source bytes and undo. The source asset remains
+  available and other instances remain linked to it.
+- **3.1.3:** full-project validation rejects direct/indirect dependency cycles,
+  invalid parents and duplicate identities. Repeated child references remain
+  independently addressable after rename and reorder.
+- `pnpm run test`: **130 tests pass across 15 files**, including 16 new tests.
+  UI tests cover isolated edits, cancellation, stale-host rejection and decoded
+  GLB conversion. Adapter tests reject shear/singular transformations explicitly.
+- Typecheck, lint, core dependency boundaries, production build, formatting and
+  Git whitespace checks pass. The existing bundle-size warning remains.
+- Browser checks verify selection, nesting without a visual jump, child edits,
+  creation, undo/redo, copy cancellation and ES labels; no console warnings/errors.
+  GLB conversion is covered by automated tests, not a new browser upload run.
+
+See the [assembly guide](../../phase-3.1-assemblies.md),
+[composer evidence](../../evidence/phase-3.1/composer.png) and
+[published scene](../../evidence/phase-3.1/scene.png).
+**3.1** is complete. Asset-draft editing followed in **3.2**, verified below;
+override reconciliation remains in **3.3**. This step publishes
+new definitions only; it does not update existing asset revisions.
+No shared TMOG or Timeline411 source was changed.
+
+### Phase 3.2 evidence — 2026-10-29
+
+- **3.2.1:** every library asset opens an isolated draft with project/library or
+  scene-instance context, published revision, dirty indicator and affected counts.
+  Assemblies share the child composer; primitives expose definition properties;
+  imported GLB assets support name editing with their source preview.
+- **3.2.2:** Save Asset publishes and resets to a clean draft; Discard restores the
+  latest published definition. Closing or switching assets with pending changes
+  presents Save/Discard/Cancel. Pending child fields and beforeunload are guarded.
+- **3.2.3:** full-project validation precedes atomic revision publication. Transitive
+  dependent assemblies and scene instances are registered in copied publication
+  metadata available through DocumentStore.lastChange, including undo/redo direction
+  and a change sequence. Stale and incompatible updates leave all live data intact.
+- **147 tests pass across 17 files**, including 17 new core/component tests.
+  They cover isolated editing, navigation, invalid/stale drafts, immutable commands,
+  cycle/target rejection, dependency registration, preserved placement/overrides,
+  actual GLB metadata/bytes and undo/redo. Prior tests remain green.
+- Typecheck, lint, module boundaries, production build, formatting and Git whitespace
+  checks pass. The existing bundle-size warning remains.
+- Fresh-browser checks verify a draft cap transform, protected exit, publication to
+  two linked instances, revision undo/redo, discard while switching assets, a
+  primitive color update through its dependent assembly, and Spanish controls.
+  The final fresh tab has no console warnings/errors.
+
+See the [asset-draft guide](../../phase-3.2-asset-drafts.md),
+[draft preview](../../evidence/phase-3.2/draft.png),
+[leave guard](../../evidence/phase-3.2/unsaved.png), and
+[published instances](../../evidence/phase-3.2/published.png).
+**3.2** is complete. Its initial rejection-only behavior is superseded by
+**3.3** staged conflict resolution, verified below.
+
+### Phase 3.3 evidence — 2026-10-29
+
+- **3.3.1:** explicit target-ID/property-path records, inherited/local indicators,
+  typed nested-property editing and Reset to Asset. Equal-default values remain
+  explicit. Node channels use whole vectors/quaternions; source GLB material
+  inheritance is represented honestly.
+- **3.3.2:** inner-to-outer definition overrides followed by scene overrides.
+  Two revisions, repeated nested references, two instances, rename/reorder and
+  reset are covered. Placement and mutable-material isolation are preserved.
+- **3.3.3:** staged retained conflicts for missing/incompatible targets, explicit
+  remap/discard for each record, collision rejection, Cancel and stale-project
+  guards. No pending decision changes the library or scene.
+- **3.3.4:** one publication transaction includes primary and reconciled dependent
+  revisions, resolved overrides and impact metadata. One Undo/Redo restores or
+  reapplies the complete authored state.
+- **158 tests pass across 19 files**, including 11 new core/adapter/component tests.
+  Actual GLB loading verifies nested material reset, private materials, shared
+  geometry/textures and unchanged source bytes.
+- Typecheck, lint, domain boundaries, production build, formatting and Git
+  whitespace checks pass; the existing bundle-size warning remains.
+- Browser checks cover local editing, deletion conflict, Cancel, remapping,
+  revision 2, undo/redo, reset and ES labels. The inspector width was corrected
+  after visual verification.
+
+See the [override and conflict guide](../../phase-3.3-overrides.md),
+[retained conflict](../../evidence/phase-3.3/conflict.png) and
+[resolved scene](../../evidence/phase-3.3/linked-overrides.png).
+**3.3** is complete; phase **3** remains open until **3.4** acceptance is recorded.
+No shared TMOG or Timeline411 source was changed.
+
+## 4. Rigid skeleton authoring, FK, and two-bone IK
+
+- [ ] **4. Complete the first-version rig authoring workflow, including IK.**
+  - [ ] **4.1 Implement rest-skeleton editing.**
+    - [ ] **4.1.1** Add, rename, parent, and remove bones; edit their origin,
+          endpoint/orientation, length, and rest transform.
+    - [ ] **4.1.2** Show selectable bones and hierarchy feedback; separate
+          Structure mode from Pose/Animation mode.
+    - [ ] **4.1.3** Validate parent cycles, invalid lengths, unsupported scale,
+          and references affected by structural edits.
+  - [ ] **4.2 Implement rigid bindings.**
+    - [ ] **4.2.1** Bind each piece to one bone with a preserved rest offset;
+          allow one bone to control multiple pieces.
+    - [ ] **4.2.2** Unbind/rebind without jumping where the transform is
+          representable; keep semantic ownership and transform binding explicit.
+    - [ ] **4.2.3** Verify nested assembly placement is applied exactly once.
+  - [ ] **4.3 Implement FK and analytic two-bone IK.**
+    - [ ] **4.3.1** Support direct FK posing and two fixed-length segment chains
+          with end-effector and pole controls.
+    - [ ] **4.3.2** Resolve targets in rig-local space, clamp unreachable goals,
+          and handle straight/folded/collinear cases deterministically.
+    - [ ] **4.3.3** Display target, pole, chain, and reach feedback with numeric
+          input alternatives to 3D manipulation.
+    - [ ] **4.3.4** Enforce one transform writer per controlled chain and
+          validate conflicting/cyclic constraints.
+  - [ ] **4.4 Validate and record phase evidence.**
+    - [ ] **4.4.1** Test length preservation, attainable end positions,
+          unreachable targets, pole direction, singularities, and transformed
+          parent assemblies with numerical tolerances documented in the tests.
+    - [ ] **4.4.2** Build and pose an articulated arm, then undo its binding and
+          rest edits; verify that preview did not mutate rest data.
+
+Context: specification section 5 and its Blender references. Exit: an author
+can build a rigid articulated object and control it through FK and two-bone
+IK. Imported skeletal playback alone is not sufficient. Phase 4 validation
+has not run.
+
+## 5. Multiple animation clips with Timeline411
+
+- [ ] **5. Complete asset-local animation authoring and independent playback.**
+  - [ ] **5.1 Implement clip collection and authoring bindings.**
+    - [ ] **5.1.1** Create, rename, duplicate, select, and remove clips with
+          stable clip IDs and Timeline411 sheets.
+    - [ ] **5.1.2** Add selected parts, bones, and IK controls to the timeline;
+          edit keyframes, duration, frame grid, and supported easing curves.
+    - [ ] **5.1.3** Add Insert Pose as one undoable multi-channel edit and
+          preserve the distinction between rest data, static values, and keys.
+  - [ ] **5.2 Complete quaternion/interpolation integration.**
+    - [ ] **5.2.1** Prove a quaternion value/interpolator path through the core
+          and its editor; verify normalization and shortest-path interpolation.
+    - [ ] **5.2.2** Preserve existing document and Euler-track behavior. Close
+          this investigation with round-trip and interpolation regression tests,
+          not merely a viewport demonstration.
+  - [ ] **5.3 Implement isolated runtime evaluation.**
+    - [ ] **5.3.1** Give each instance independent playback time and pose;
+          keep shared definitions immutable to players.
+    - [ ] **5.3.2** Evaluate controls before IK and rigid attachments after IK;
+          restore authored state when leaving preview.
+    - [ ] **5.3.3** Verify that arbitrary seek produces the same pose as forward
+          evaluation at the same time without accumulating transform deltas.
+  - [ ] **5.4 Implement deterministic nested clip schedules.**
+    - [ ] **5.4.1** Model child clip references, start offsets, and local-time
+          mapping separately from gameplay event rules.
+    - [ ] **5.4.2** Derive child poses from parent time and enforce ownership
+          between scheduled and independent playback; diagnose overlaps/cycles.
+    - [ ] **5.4.3** Close the investigation with equivalent poses after direct
+          seek, continuous playback, pause, and loop boundaries for a nested example.
+  - [ ] **5.5 Validate and record phase evidence.**
+    - [ ] **5.5.1** Animate Idle and Wave on a rig, including IK control tracks,
+          and run different clips/times on two linked instances.
+    - [ ] **5.5.2** Verify rename/update stability, undo/redo, clip duplication,
+          snapshot round trips, and existing TMOG Timeline411 regressions.
+
+Context: specification section 6.1; Timeline411 evaluator, property types,
+player, object API, view, and existing editor integration tests. Exit: several
+editable clips work with independent instances and deterministic nested timing.
+Phase 5 validation has not run.
+
+## 6. Events, portable projects, and integration readiness
+
+- [ ] **6. Complete the first-release behavior and acceptance demonstration.**
+  - [ ] **6.1 Implement event-driven animation control.**
+    - [ ] **6.1.1** Add declarative rules for object click, custom event, clip
+          completion, and timeline-marker sources with explicit instance targets.
+    - [ ] **6.1.2** Implement play/stop/emit actions and explicit replacement
+          policies; distinguish completion from pause/stop.
+    - [ ] **6.1.3** Dispatch markers once per crossing/iteration, handle large
+          time steps, suppress gameplay events on seek, and diagnose invalid rules.
+    - [ ] **6.1.4** Bound queued event chains, report cycles, and expose an event
+          log; Test Scene is isolated from editing and restores authored state.
+  - [ ] **6.2 Implement portable project packages.**
+    - [ ] **6.2.1** Export a versioned manifest plus all required model/texture
+          bytes, asset definitions, rigs, clips, rules, and overrides.
+    - [ ] **6.2.2** Validate package versions, paths, IDs, and resource references
+          before replacing the active project; failure preserves current data.
+    - [ ] **6.2.3** Import into an empty session and verify appearance and
+          behavior without relying on the original object URLs or cached resources.
+  - [ ] **6.3 Document and verify TMOG integration boundaries.**
+    - [ ] **6.3.1** Map domain identities to graph/prefab/Drive references and
+          assess existing Timeline snapshots and Rules integration points.
+    - [ ] **6.3.2** Demonstrate host injection with an in-memory adapter and
+          document the embed/startup contract without adding production endpoints.
+    - [ ] **6.3.3** List remaining production frontend/backend work separately;
+          do not declare #511 or production integration complete from the lab demo.
+  - [ ] **6.4 Run the end-to-end acceptance scenario.**
+    - [ ] **6.4.1** Build a robot from primitives and an imported piece; create
+          an arm skeleton, rigid bindings, and a two-bone IK control.
+    - [ ] **6.4.2** Save the robot asset and create two named instances. Override
+          one instance's material color.
+    - [ ] **6.4.3** Author Idle and Wave; trigger Wave on only the clicked robot,
+          emit a marker, and return to Idle using a completion rule.
+    - [ ] **6.4.4** Publish an asset change; verify both linked instances receive
+          it while the local color and independent playback remain intact.
+    - [ ] **6.4.5** Export and import the project into an empty session; repeat
+          the interaction and check a nested synchronized-clip example.
+  - [ ] **6.5 Complete release checks and documentation.**
+    - [ ] **6.5.1** Run targeted unit/component tests and the full acceptance
+          flow; record commands, results, and remaining limitations.
+    - [ ] **6.5.2** Verify keyboard access, empty/error/conflict states, i18n
+          parity, and the standalone lab build.
+    - [ ] **6.5.3** Finish the startup, asset-editing, rigging, animation, event,
+          and export/import guides in English; update these documents to reflect
+          the delivered implementation before marking the phase complete.
+
+Context: specification sections 3.1, 6.2, and 7; Timeline411 event-track tests;
+the existing prefab, Drive attachment, and Rules contracts. Exit: the full demo
+passes from an empty session and from an imported package. Phase 6 validation
+has not run.
+
+## Validation commands and evidence policy
+
+K511 contains the phase 1 workspace. Verified root scripts are `typecheck`,
+`lint`, `test`, `test:upstream`, `build`, `build:compatibility`, `format:check`,
+and `dev`. Connect dependencies with `pnpm run setup "C:/Users/elsur/projects/tmog"`.
+The [README](../../../README.md) contains the complete startup procedure.
+
+Once the laboratory tooling is installed, run documentation checks from the
+K511 repository root:
+
+```bash
+pnpm exec prettier --check docs/plans/2026-10-28-3d-editor-lab/*.md
+git diff --check
+```
+
+The following existing compatibility checks belong to TMOG. Run them from
+`C:/Users/elsur/projects/tmog` when changing or validating shared dependencies;
+these full-application commands are separate from K511's verified consumer checks:
+
+```bash
+pnpm --filter tmog-frontend-react exec vitest run src/features/timeline/tests
+pnpm --filter tmog-frontend-react exec vitest run src/features/game-editor/components/TimelinePanel
+pnpm --filter tmog-frontend-react exec eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+pnpm --filter tmog-frontend-react run tsc
+pnpm --filter tmog-frontend-react build
+pnpm -w lint
+git diff --check
+```
+
+For phase 1, run the timeline compatibility tests before and after dependency
+extraction. For later phases, add focused tests for each phase's invariants and
+run the affected packages' checks. The TMOG root `pnpm -w lint` currently delegates
+to DS lint; it is not a substitute for frontend or new-package lint/type checks.
+Use the referenced TMOG Playwright guidance when implementing the acceptance E2E flow;
+the standalone lab flow must not acquire a Phoenix/authentication dependency.
+
+Record correctness and resource-lifetime evidence before broader performance
+optimization. Measure representative nested scenes and multiple rigged instances,
+document the fixture/hardware, and report results without inventing an agreed
+frame-rate or maximum-scene-size target.
+
+## Documentation baseline
+
+The checked discovery/decision tasks refer to the conversation and source
+inspection at the recorded baseline. Checked phase 1 tasks refer to the
+implementation and evidence in section 1.7. Existing unrelated files in TMOG,
+including the #511 draft, are outside this implementation.

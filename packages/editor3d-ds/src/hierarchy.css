@@ -1,0 +1,71 @@
+.hierarchy-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hierarchy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+}
+.hierarchy-row {
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--color-foreground);
+}
+.hierarchy-row > span {
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.hierarchy-row[aria-selected="true"] {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+.hierarchy-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.hierarchy-empty {
+  color: var(--color-muted);
+}
+
+.hierarchy-row .icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.hierarchy-name,
+.hierarchy-description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hierarchy-name {
+  flex: 0 1 auto;
+}
+.hierarchy-description {
+  flex: 0 2 auto;
+}
+.hierarchy-label > span:has(> .icon),
+.hierarchy-separator {
+  flex-shrink: 0;
+}
+.hierarchy-separator {
+  color: var(--color-muted);
+}
+
+.hierarchy-label:has(.hierarchy-description) .hierarchy-name {
+  flex-shrink: 0;
+  max-width: 55%;
+}

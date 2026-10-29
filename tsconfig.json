@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@k511/core": ["packages/editor3d-core/src/index.ts"],
+      "@k511/ds": ["packages/editor3d-ds/src/index.ts"],
+      "@k511/three": ["packages/editor3d-three/src/index.ts"],
+      "@tmog/react": [".external/ds-react/dist/index.d.ts"],
+      "@tmog/icons": [".external/ds-icons/dist/index.d.ts"],
+      "@tmog/timeline411/core": ["packages/timeline411/src/core.ts"],
+      "@tmog/timeline411/view": ["packages/timeline411/src/view.ts"],
+      "@timeline411-source/*": [".external/timeline/*"]
+    },
+    "types": ["vite/client", "vitest/globals"]
+  },
+  "include": [
+    "packages/*/src",
+    "tests",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "vitest.upstream.config.ts",
+    "vite.compatibility.config.ts"
+  ]
+}

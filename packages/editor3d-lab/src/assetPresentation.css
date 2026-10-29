@@ -1,0 +1,9 @@
+/* Names describe their entity consistently in lists, navigation and forms. */
+.asset-name,
+.asset-name-field input {
+  color: var(--color-positive);
+}
+.instance-name,
+.instance-name-field input {
+  color: #fff;
+}

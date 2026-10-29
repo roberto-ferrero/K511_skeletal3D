@@ -1,0 +1,36 @@
+.orientation-gizmo {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+}
+.orientation-gizmo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.orientation-gizmo .orientation-axis {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 21px;
+  min-width: 21px;
+  height: 21px;
+  min-height: 21px;
+  padding: 0;
+  border: 1px solid var(--axis-color);
+  border-radius: 50%;
+  color: #07131d;
+  background: var(--axis-fill);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.orientation-axis:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.orientation-axis:hover {
+  filter: brightness(1.25);
+}

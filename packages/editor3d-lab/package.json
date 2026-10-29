@@ -1,0 +1,17 @@
+{
+  "name": "@k511/lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/EditorLab.tsx"
+  },
+  "dependencies": {
+    "@k511/core": "workspace:*",
+    "@k511/ds": "workspace:*",
+    "@k511/three": "workspace:*",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "@tmog/timeline411": "workspace:*"
+  }
+}

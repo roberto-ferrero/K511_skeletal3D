@@ -1,0 +1,5 @@
+node_modules
+.external
+.local
+dist
+pnpm-lock.yaml

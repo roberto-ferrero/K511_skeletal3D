@@ -1,0 +1,135 @@
+.viewport-overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+.viewport-overlay button,
+.viewport-item {
+  pointer-events: auto;
+}
+.viewport-view-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 0 0 104px;
+}
+.viewport-overlay .projection-toggle {
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  background: color-mix(in srgb, var(--color-ground) 88%, transparent);
+  border: 1px solid var(--panel-border);
+}
+.viewport-overlay .viewport-item-tab {
+  writing-mode: vertical-rl;
+  min-width: 26px;
+  width: 26px;
+  padding: 9px 4px;
+  min-height: 48px;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  background: var(--color-ground);
+  color: var(--color-foreground);
+  font-size: 12px;
+}
+.viewport-item-tab[aria-expanded="true"] {
+  border-color: var(--color-primary);
+}
+.viewport-item {
+  width: 224px;
+  min-width: 150px;
+  flex: 0 1 224px;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  background: var(--color-ground);
+  box-shadow: 0 5px 20px #0006;
+}
+.viewport-item-body {
+  padding: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.viewport-item .item-transform {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 10px;
+}
+.item-transform .transform-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px;
+}
+.item-transform .transform-fields > div > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.item-transform .transform-fields label {
+  margin: 0;
+  font-size: 11px;
+}
+.item-transform .transform-fields input {
+  min-height: 24px;
+  height: 24px;
+  text-align: right;
+  font-size: 12px;
+}
+.item-transform legend {
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.item-transform .muted {
+  font-size: 10px;
+}
+
+.viewport-overlay .projection-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-foreground);
+}
+.item-transform .transform-fields > div {
+  min-width: 0;
+}
+.item-transform .mantine-NumberInput-wrapper {
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+.item-transform .mantine-NumberInput-error {
+  grid-column: 2;
+}
+
+.viewport-stage {
+  container-type: inline-size;
+}
+@container (max-width:400px) {
+  .viewport-item {
+    min-width: 130px;
+  }
+}
+.viewport-item-area {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: 100%;
+}

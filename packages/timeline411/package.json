@@ -1,0 +1,11 @@
+{
+  "name": "@tmog/timeline411",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Development bridge to a single externally maintained Timeline411 source. Vite/TypeScript aliases resolve its exports; see setup documentation.",
+  "exports": {
+    "./core": "./src/core.ts",
+    "./view": "./src/view.ts"
+  }
+}
