@@ -1,0 +1,274 @@
+{
+  "sourceCommit": "13f1b7fb4bf8db1caffb1893c804fd480df2c7d1",
+  "workingTree": "clean",
+  "importedAt": "2026-09-15",
+  "files": [
+    {
+      "source": "src/main.ts",
+      "sha256": "c1bbb72718487e58cb7dc7a4b9b5e71b244e195d09ec15545e63ceaa42c5b18e",
+      "localPath": "examples/original/main.ts"
+    },
+    {
+      "source": "src/scene.ts",
+      "sha256": "d362865da682a9880d0956b553b7c35ccdcd84933ba545b6b571f353475d7f28",
+      "localPath": "examples/original/scene.ts"
+    },
+    {
+      "source": "src/state.json",
+      "sha256": "5abc1a484bddcfc69f899297a3b38a8a98314344ca8482a14034bdb2682dabde",
+      "localPath": "examples/state.json"
+    },
+    {
+      "source": "src/style.css",
+      "sha256": "423684632312325f6d75353eaa047ef658375913b28f4afae1a5b19297272455",
+      "localPath": "examples/original/style.css"
+    },
+    {
+      "source": "src/theatreTimeline.ts",
+      "sha256": "6d2865af61573a16fbff07df3e617d741a344691713ac4eff5054fc36cd130b8",
+      "localPath": "examples/original/theatreTimeline.ts"
+    },
+    {
+      "source": "src/timeline411Bootstrap.ts",
+      "sha256": "8121fae89ab2447f2877d9ddaa9c2a4fa32cfa5cdada029ccdc539be03c19e9b",
+      "localPath": "examples/original/timeline411Bootstrap.ts"
+    },
+    {
+      "source": "src/vite-env.d.ts",
+      "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+      "localPath": "examples/original/vite-env.d.ts"
+    },
+    {
+      "source": "src/timeline411/bezierEditor.ts",
+      "sha256": "88e3e195b8ca9e15664a8ffaa1ebbdd889eb173b0f52cad752c32f07d2a6ec18",
+      "localPath": "view/bezierEditor.ts"
+    },
+    {
+      "source": "src/timeline411/easing.ts",
+      "sha256": "2a7e703a6f264d8c171d856a5bba532de24f3f135c8c68d8a4a586237fc874d6",
+      "localPath": "core/easing.ts"
+    },
+    {
+      "source": "src/timeline411/easingVisuals.ts",
+      "sha256": "def27be5f3e12f4fab389bebba4bf66c174557a8577765621cf772d8bd14d3fc",
+      "localPath": "core/easingVisuals.ts"
+    },
+    {
+      "source": "src/timeline411/editor.ts",
+      "sha256": "b65b18810570d8578362c0febb06e288e1d14243a19ee83db91f3e33fd9d2192",
+      "localPath": "core/editor.ts"
+    },
+    {
+      "source": "src/timeline411/evaluator.ts",
+      "sha256": "1171d85d165af603d74a375e6799c7f737d7dbb32e2f009462e94177dbdd6edc",
+      "localPath": "core/evaluator.ts"
+    },
+    {
+      "source": "src/timeline411/events.ts",
+      "sha256": "46f6e0280135628505faac5bfa53cf1b1c5e46b5694529cab448601ea9dfc060",
+      "localPath": "core/events.ts"
+    },
+    {
+      "source": "src/timeline411/eventTracks.ts",
+      "sha256": "6df4290ffc6ec86200e1442469706968a5b90671f4185fc06ea79402d66c8598",
+      "localPath": "core/eventTracks.ts"
+    },
+    {
+      "source": "src/timeline411/htmlView.ts",
+      "sha256": "51e76b4384bc16a37c1fbe26180f9cbca65142e6aa7ee2feb39f23acfafb1495",
+      "localPath": "view/htmlView.ts"
+    },
+    {
+      "source": "src/timeline411/index.ts",
+      "sha256": "85abdc59d9507803fdf59f1963f490ff3e42b98c9ce6658cdb624f4b8fa9a442",
+      "localPath": "examples/original/timeline411-index.ts"
+    },
+    {
+      "source": "src/timeline411/marquee.ts",
+      "sha256": "31b97ca92b47cf72b7b7f2aa61d2c028b4e50c5b57d4e65e6055dc94a03a63e4",
+      "localPath": "core/marquee.ts"
+    },
+    {
+      "source": "src/timeline411/model.ts",
+      "sha256": "eef4e91acc582367960becfe041698f6cde0f1a2fbf25a0559a652c254a34a3d",
+      "localPath": "core/model.ts"
+    },
+    {
+      "source": "src/timeline411/objectApi.ts",
+      "sha256": "48006e1ec8ed6e229107f86414f90112e170cd4f2e639729f57c28df0f9cc676",
+      "localPath": "core/objectApi.ts"
+    },
+    {
+      "source": "src/timeline411/paths.ts",
+      "sha256": "7d1e5c698637db8ff7e709a9d580c24eccfda3d6628d59c48f11d7678810309d",
+      "localPath": "core/paths.ts"
+    },
+    {
+      "source": "src/timeline411/player.ts",
+      "sha256": "6b1c73015226ff2d2b404f79f68f93b32a46c245d040966e1c1076e384515b13",
+      "localPath": "core/player.ts"
+    },
+    {
+      "source": "src/timeline411/projection.ts",
+      "sha256": "f4ab2bf5118ac240f91f234bef2a4dfe1d71d0d1351b0e13ca4394a67be80af4",
+      "localPath": "core/projection.ts"
+    },
+    {
+      "source": "src/timeline411/propertyCatalog.ts",
+      "sha256": "ebff4a0a4a1b675d5c116eb814405e307d741d480d6041e3d29c52795989f60b",
+      "localPath": "core/propertyCatalog.ts"
+    },
+    {
+      "source": "src/timeline411/propTypes.ts",
+      "sha256": "effd101fb8938689f4d629cdb727e948ce0c1e3815832a9879796f3108d16f7f",
+      "localPath": "core/propTypes.ts"
+    },
+    {
+      "source": "src/timeline411/rowExpansion.ts",
+      "sha256": "66da45b6ae7dcdeecd519956185715868b304716e8fd7e265c322826e4cb38ec",
+      "localPath": "core/rowExpansion.ts"
+    },
+    {
+      "source": "src/timeline411/selection.ts",
+      "sha256": "f770facba2879710ec1f433eeef0c2a134d83eef6a841c8ad6161d6438fcf859",
+      "localPath": "core/selection.ts"
+    },
+    {
+      "source": "src/timeline411/store.ts",
+      "sha256": "6b6d3d57c361d327d729c2cff96a92961b2257e416f38e7d51e700eb3b301b67",
+      "localPath": "core/store.ts"
+    },
+    {
+      "source": "src/timeline411/timeline.ts",
+      "sha256": "16ce90f4d367fefde6f76ee15b90c0e1353816e612d0b0cde9939d0e27413bef",
+      "localPath": "core/timeline.ts"
+    },
+    {
+      "source": "src/timeline411/timeline411.css",
+      "sha256": "dea34a4a4e3687ae77a6845084b1de37434dc614541c9a4e180a54758f28a120",
+      "localPath": "view/timeline411.css"
+    },
+    {
+      "source": "src/timeline411/validation.ts",
+      "sha256": "281d2a0deca9d22f416ee11a568a0e1afb0e96672301ed300dca207699852282",
+      "localPath": "core/validation.ts"
+    },
+    {
+      "source": "src/timeline411/valueScrubbing.ts",
+      "sha256": "69aac888382c220ea18328bdc0d52dc53bafffb3c18bb7fceabb7f97bf833de5",
+      "localPath": "core/valueScrubbing.ts"
+    },
+    {
+      "source": "src/timeline411/viewport.ts",
+      "sha256": "35349658d92693ed77ac3591ed8b8bd64f565a284b6d483e7b0e51817e598255",
+      "localPath": "core/viewport.ts"
+    },
+    {
+      "source": "tests/easingVisuals.test.ts",
+      "sha256": "e653949a4567b189eafc94f6da154165164730c5b11962cafd34e824d061dd24",
+      "localPath": "tests/easingVisuals.test.ts"
+    },
+    {
+      "source": "tests/evaluator.test.ts",
+      "sha256": "a709e88dcc0e651596c3329ca84e5d96539b670deb7f482a3d12106a9530113d",
+      "localPath": "tests/evaluator.test.ts"
+    },
+    {
+      "source": "tests/eventTracks.test.ts",
+      "sha256": "08468ed03e27771e81a6101076c614560ff2306308cecd8f14a34ce6d7cd14de",
+      "localPath": "tests/eventTracks.test.ts"
+    },
+    {
+      "source": "tests/htmlView.test.ts",
+      "sha256": "ff7bb9001405ba1835c4fb01f481307c1efd399c2f8c7035942dd46b26376981",
+      "localPath": "tests/htmlView.test.ts"
+    },
+    {
+      "source": "tests/marquee.test.ts",
+      "sha256": "549a04d997ae36a7184dd4bc9ab2c759a95fc5975f1291d93c39f7f4bfd5d5fa",
+      "localPath": "tests/marquee.test.ts"
+    },
+    {
+      "source": "tests/objectApi.test.ts",
+      "sha256": "547dfab813ed03da47a0880be929245e861a38b6f23dbf9b39ea4b5dd450a168",
+      "localPath": "tests/objectApi.test.ts"
+    },
+    {
+      "source": "tests/player.test.ts",
+      "sha256": "ea804d250b47fe81e8fc09c0b950acc7682a6f93ca390936afbb437e086d27f0",
+      "localPath": "tests/player.test.ts"
+    },
+    {
+      "source": "tests/projection.test.ts",
+      "sha256": "99bc8dc90cf3229e96147a75fb2e77c2b11f7bd38ca99faa32bc3b12262bed2f",
+      "localPath": "tests/projection.test.ts"
+    },
+    {
+      "source": "tests/propertyCatalog.test.ts",
+      "sha256": "1887eae9ba014348fca8188accb1748277c5374f3935b2d5a6dd0d01730c63ff",
+      "localPath": "tests/propertyCatalog.test.ts"
+    },
+    {
+      "source": "tests/propTypes.test.ts",
+      "sha256": "0d97adeada80a921d323498f9d79b2da14a096e6dadfcbb1ab535c364a45fc25",
+      "localPath": "tests/propTypes.test.ts"
+    },
+    {
+      "source": "tests/rowExpansion.test.ts",
+      "sha256": "cb10c021f38e6e234e789320f3d1a7971f032d3236996ea3553fb1d96e7a2b56",
+      "localPath": "tests/rowExpansion.test.ts"
+    },
+    {
+      "source": "tests/selection.test.ts",
+      "sha256": "b567fcdb1800bfdbc74902ca6824bd09f3818bc7fa46a762417e68270d2e29b5",
+      "localPath": "tests/selection.test.ts"
+    },
+    {
+      "source": "tests/store.test.ts",
+      "sha256": "2952d0a70b0d322b322107c4b490d24a58ec84e98d358af37c0fc01a97b2ddfd",
+      "localPath": "tests/store.test.ts"
+    },
+    {
+      "source": "tests/theatreCompatibility.test.ts",
+      "sha256": "d246f06a086eb453ce0c1193c338fcd9795e08447d3c36b131cb41bf337f8b0b",
+      "localPath": "tests/theatreCompatibility.test.ts"
+    },
+    {
+      "source": "tests/timeline.test.ts",
+      "sha256": "7b3a4eec213535cdb6ebaf7fd377bd940cd5d0531e74ba59fdf60fb1a47a19b4",
+      "localPath": "tests/timeline.test.ts"
+    },
+    {
+      "source": "tests/valueScrubbing.test.ts",
+      "sha256": "8996e8966013ecdbad697486fceefad3cbfe76766c6a194d4e1b364b7ff7b03a",
+      "localPath": "tests/valueScrubbing.test.ts"
+    },
+    {
+      "source": "tests/viewport.test.ts",
+      "sha256": "a597d156f52ebd6a04c64b2d41b3ef96325e4df558ba48a04db5daf247f18689",
+      "localPath": "tests/viewport.test.ts"
+    },
+    {
+      "source": "docs/timeline_api.md",
+      "sha256": "d4188334d1e5351870632771b6fbebc64cbb7b1fbc41eff302b09e64b939b752",
+      "localPath": "docs/timeline_api.md"
+    },
+    {
+      "source": "docs/timeline_doc.md",
+      "sha256": "58514c39936959cd5ea13f934eed142f60bb3bf33d507e31dbd1e9b2f24a759d",
+      "localPath": "docs/timeline_doc.md"
+    },
+    {
+      "source": "docs/timeline411_Plan_20260820_1200.md",
+      "sha256": "9420b8863148ba7d7806b5a09b7cf37eba7c68c8eefb52b3339c18acfe8e020f",
+      "localPath": "docs/timeline411_Plan_20260820_1200.md"
+    },
+    {
+      "source": "docs/timeline411_TODO.md",
+      "sha256": "8268fcac5633eac0091f8873d65f508590a88b1e8c5c0292af0ec0ca2eb7ad44",
+      "localPath": "docs/timeline411_TODO.md"
+    }
+  ],
+  "relocatedAt": "2026-09-17",
+  "hashesDescribe": "Original upstream files at sourceCommit, before TMoG adaptations and import relocation."
+}

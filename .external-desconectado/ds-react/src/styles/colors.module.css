@@ -1,0 +1,204 @@
+@reference './tailwind.css';
+
+.root {
+}
+.label {
+}
+.wrapper {
+  @apply bg-input border-2;
+}
+.icon {
+}
+
+.root:has(:disabled) .wrapper {
+  @apply opacity-30;
+}
+
+.root:global(.default) .label,
+.root:global(.default) .icon {
+  @apply text-input-fg;
+}
+.root:global(.danger) .label,
+.root:global(.danger) .icon {
+  @apply text-danger;
+}
+.root:global(.positive) .label,
+.root:global(.positive) .icon {
+  @apply text-positive;
+}
+.root:global(.primary) .label,
+.root:global(.primary) .icon {
+  @apply text-primary;
+}
+
+.root:global(.default) .wrapper {
+  @apply border-input-fg;
+}
+.root:global(.danger) .wrapper {
+  @apply border-danger;
+}
+.root:global(.positive) .wrapper {
+  @apply border-positive;
+}
+.root:global(.primary) .wrapper {
+  @apply border-primary;
+}
+
+.root:global(.default):has(:checked) .label {
+  @apply text-primary;
+}
+.root:global(.default):has(:checked) .wrapper {
+  @apply border-primary;
+}
+
+.root:hover .label,
+.root:hover .icon,
+.root:has(:checked):hover .label {
+  @apply text-secondary-light
+         text-shadow-glow-secondary;
+}
+
+.root:hover .wrapper,
+.root:has(:checked):hover .wrapper {
+  @apply border-secondary-light
+         shadow-glow-secondary;
+}
+
+.root:global(.default):focus-within .label,
+.root:global(.default):focus-within .icon,
+.root:global(.default):has(:checked):focus-within:hover .label {
+  @apply text-primary-light
+         text-shadow-glow-primary;
+}
+
+.root:global(.default):focus-within .wrapper,
+.root:global(.default):has(:checked):focus-within:hover .wrapper {
+  @apply border-primary-light
+         shadow-glow-primary;
+}
+
+.root:global(.danger):focus-within .label,
+.root:global(.danger):focus-within .icon,
+.root:global(.danger):has(:checked):focus-within:hover .label {
+  @apply text-danger-light
+         text-shadow-glow-danger;
+}
+
+.root:global(.danger):focus-within .wrapper,
+.root:global(.danger):has(:checked):focus-within:hover .wrapper {
+  @apply border-danger-light
+         shadow-glow-danger;
+}
+
+.root:global(.positive):focus-within .label,
+.root:global(.positive):focus-within .icon,
+.root:global(.positive):has(:checked):focus-within:hover .label {
+  @apply text-positive-light
+         text-shadow-glow-positive;
+}
+
+.root:global(.positive):focus-within .wrapper,
+.root:global(.positive):has(:checked):focus-within:hover .wrapper {
+  @apply border-positive-light
+         shadow-glow-positive;
+}
+
+.root:global(.primary):focus-within .label,
+.root:global(.primary):focus-within .icon,
+.root:global(.primary):has(:checked):focus-within:hover .label {
+  @apply text-primary-light
+         text-shadow-glow-primary;
+}
+
+.root:global(.primary):focus-within .wrapper,
+.root:global(.primary):has(:checked):focus-within:hover .wrapper {
+  @apply border-primary-light
+         shadow-glow-primary;
+}
+
+/* ── Text-input form components ────────────────────────────── */
+
+.root .input {
+  @apply outline-0 border-0;
+}
+
+.root:global(.default) .input {
+  @apply placeholder:text-input-fg;
+}
+.root:global(.danger) .input {
+  @apply text-danger placeholder:text-input-fg;
+}
+.root:global(.danger) .input:focus {
+  @apply text-input-fg;
+}
+.root:global(.positive) .input {
+  @apply text-positive placeholder:text-positive;
+}
+.root:global(.primary) .input {
+  @apply text-primary placeholder:text-primary;
+}
+
+.root:hover .input {
+  @apply placeholder:text-secondary;
+}
+.root .input:focus {
+  @apply placeholder:text-primary;
+}
+.root:global(.positive) .input:focus {
+  @apply placeholder:text-positive;
+}
+
+.root:global(.danger) .input:focus {
+  @apply placeholder:text-danger;
+}
+
+.root:global(.default) .section {
+  @apply text-input-fg;
+}
+.root:global(.danger) .section {
+  @apply text-danger;
+}
+.root:global(.positive) .section {
+  @apply text-positive;
+}
+.root:global(.primary) .section {
+  @apply text-primary;
+}
+
+.root:hover .section {
+  @apply text-secondary-light text-shadow-glow-secondary;
+}
+
+.root:global(.default):focus-within .section {
+  @apply text-primary-light text-shadow-glow-primary;
+}
+.root:global(.danger):focus-within .section {
+  @apply text-danger-light text-shadow-glow-danger;
+}
+.root:global(.positive):focus-within .section {
+  @apply text-positive-light text-shadow-glow-positive;
+}
+.root:global(.primary):focus-within .section {
+  @apply text-primary-light text-shadow-glow-primary;
+}
+
+.root:focus-within .section:hover {
+  @apply text-secondary-light text-shadow-glow-secondary;
+}
+
+.root:global(.default) .control {
+  @apply text-input-fg;
+}
+.root:global(.danger) .control {
+  @apply text-danger;
+}
+.root:global(.positive) .control {
+  @apply text-positive;
+}
+.root:global(.primary) .control {
+  @apply text-primary;
+}
+
+.root .control svg {
+  --ni-chevron-size: 20px;
+}

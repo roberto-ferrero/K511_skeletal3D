@@ -1,0 +1,17 @@
+{
+  "copiedAt": "2026-12-08T11:00:00.000Z",
+  "tmogCommit": "c9da6b72cf31cf1cf9d83b1062522b359afc16be",
+  "localChanges": true,
+  "note": "Timeline411 includes the six-file patch from docs/handoff/tmog-timeline411.patch.",
+  "timelineDefinitionVersion": "0.4.0",
+  "dsVersion": "2.3.0",
+  "folders": {
+    "timeline": "tmog-frontend-react/src/features/timeline",
+    "game-editor": "tmog-frontend-react/src/features/game-editor/components/TimelinePanel",
+    "tmog-shared": "tmog-frontend-react/src/shared",
+    "ds-react": "tmog-frontend-ds/packages/react",
+    "ds-icons": "tmog-frontend-ds/packages/icons",
+    "ds-tokens": "tmog-frontend-ds/packages/tokens",
+    "ds-token-contract": "tmog-frontend-ds/packages/token-contract"
+  }
+}

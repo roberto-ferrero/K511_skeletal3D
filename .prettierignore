@@ -1,5 +1,6 @@
 node_modules
 .external
+vendor
 .local
 dist
 pnpm-lock.yaml

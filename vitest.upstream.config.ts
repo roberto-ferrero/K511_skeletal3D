@@ -9,15 +9,15 @@ export default defineConfig({
   resolve: { alias: aliases, dedupe, preserveSymlinks: false },
   test: {
     include: [
-      ".external/timeline/tests/*.test.ts",
-      ".external/game-editor/TimelineLevel.test.ts",
-      ".external/game-editor/TimelineSession.test.ts",
-      ".external/game-editor/TimelineEditing.test.ts",
-      ".external/game-editor/TimelinePersistence.test.ts",
+      "vendor/tmog/timeline/tests/*.test.ts",
+      "vendor/tmog/game-editor/TimelineLevel.test.ts",
+      "vendor/tmog/game-editor/TimelineSession.test.ts",
+      "vendor/tmog/game-editor/TimelineEditing.test.ts",
+      "vendor/tmog/game-editor/TimelinePersistence.test.ts",
     ],
     environment: "jsdom",
     setupFiles: ["tests/setup.ts"],
     maxWorkers: 2,
-    server: { deps: { inline: [/\.external/] } },
+    server: { deps: { inline: [/vendor[\/]tmog/] } },
   },
 });

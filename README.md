@@ -96,31 +96,26 @@ the earlier MeshObject clip ownership and selection-driven timeline behavior.
 
 ## Start locally
 
-Verified with Node.js 24.14.0 and pnpm 11.25.0 on Windows. Install those tools
-through your usual environment; this repository does not install global tools.
-
-From the repository root:
+Verified with Node.js 24.14.0 and npm 11 on Windows. From the repository root:
 
 ```powershell
-pnpm install --frozen-lockfile
-pnpm run setup "C:/Users/elsur/projects/tmog"
-pnpm run dev
+npm install
+npm run dev
 ```
 
 Open [the laboratory](http://127.0.0.1:5110/). No Phoenix, login, database, Docker
-startup, or TMOG API is required. Changes are session-only; reloading starts
-a new document.
+startup, or TMOG API is required. Changes stay in memory; use **Save project** to
+keep them in a file.
 
-The setup command needs a local TMOG checkout containing Timeline411 and built
-Design System packages. It creates ignored directory junctions on Windows
-(symlinks on other systems) in `.external/` and records the source path in
-`.local/upstream.json`. It validates the source layout and refuses to overwrite
-an existing unrelated path. It never copies or modifies the upstream implementation.
-See [the dependency boundary](docs/phase-1-foundations.md#shared-timeline411-and-design-system).
+The repository is self-contained. Timeline411 (with the patch in
+`docs/handoff/tmog-timeline411.patch` applied), the built TMOG Design System
+packages and the TimelinePanel/shared modules used by the compatibility tests
+are vendored in `vendor/tmog`, and `vendor/tmog/SOURCE.json` records the TMOG
+commit they came from. No TMOG checkout is needed to run, test or build.
 
-The production bundle is self-contained. The source checkout still needs the
-TMOG development dependency at build/test time. A published shared package is
-a future distribution task.
+To bring in a newer Timeline411 or Design System, build the Design System in a
+TMOG checkout and run `npm run setup "C:/path/to/tmog"`. It replaces the folders
+in `vendor/tmog` and updates `SOURCE.json`; review and commit the result.
 
 ## Workspace
 
@@ -135,13 +130,13 @@ a future distribution task.
 ## Verify
 
 ```powershell
-pnpm run typecheck
-pnpm run lint
-pnpm run test
-pnpm run test:upstream
-pnpm run build
-pnpm run build:compatibility
-pnpm run format:check
+npm run typecheck
+npm run lint
+npm test
+npm run test:upstream
+npm run build
+npm run build:compatibility
+npm run format:check
 git diff --check
 ```
 

@@ -5,3 +5,5 @@ dist/
 coverage/
 *.tsbuildinfo
 packages/editor3d-lab/public/samples/
+# The vendored TMOG Design System is used from its built dist folders.
+!vendor/tmog/*/dist/

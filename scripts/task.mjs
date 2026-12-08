@@ -26,10 +26,10 @@ if (
   ["dev", "build", "test", "typecheck", "upstream", "compatibility"].includes(
     task,
   ) &&
-  !existsSync(path.join(root, ".local/upstream.json"))
+  !existsSync(path.join(root, "vendor/tmog/SOURCE.json"))
 )
   throw new Error(
-    "Connect the upstream sources first: npm run setup <TMOG checkout path>",
+    "vendor/tmog is missing; restore it from git or run npm run setup <TMOG checkout path>",
   );
 switch (task) {
   case "dev":

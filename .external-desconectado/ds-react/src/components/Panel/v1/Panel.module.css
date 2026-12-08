@@ -1,0 +1,48 @@
+@reference "../../../styles/tailwind.css";
+
+.root {
+  --panel-accent: var(--color-primary);
+  border-color: color-mix(in srgb, var(--panel-accent) 30%, transparent);
+  box-shadow: 0 0 16px -10px
+    color-mix(in srgb, var(--panel-accent) 75%, transparent);
+}
+
+.root:hover {
+  border-color: color-mix(in srgb, var(--panel-accent) 65%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--panel-accent) 12%, transparent),
+    0 10px 34px -14px color-mix(in srgb, var(--panel-accent) 90%, transparent);
+}
+
+.default,
+.primary {
+  --panel-accent: var(--color-primary);
+}
+
+.secondary {
+  --panel-accent: var(--color-secondary);
+}
+
+.danger {
+  --panel-accent: var(--color-danger);
+}
+
+.positive {
+  --panel-accent: var(--color-positive);
+}
+
+.accent {
+  --panel-accent: var(--color-accent);
+}
+
+.third {
+  --panel-accent: var(--color-third);
+}
+
+.dotted {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-foreground) 8%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}

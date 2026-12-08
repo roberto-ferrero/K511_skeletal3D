@@ -5,7 +5,8 @@ export const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-export const external = (name) => path.join(root, ".external", name);
+/** TMOG code kept in the repository; refreshed with `npm run setup <TMOG path>`. */
+export const external = (name) => path.join(root, "vendor/tmog", name);
 export const aliases = [
   {
     find: "@tmog/react/styles.css",
@@ -62,8 +63,4 @@ export const dedupe = [
   ...Object.keys(manifest.dependencies),
   ...Object.keys(manifest.devDependencies),
 ];
-export const sourceRoots = () => [
-  root,
-  JSON.parse(readFileSync(path.join(root, ".local/upstream.json"), "utf8"))
-    .tmogRoot,
-];
+export const sourceRoots = () => [root];

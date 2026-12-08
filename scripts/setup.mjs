@@ -1,10 +1,21 @@
+// Refreshes vendor/tmog from a TMOG checkout.
+//
+// The lab no longer needs TMOG at run time: Timeline411, the built TMOG Design
+// System and the TimelinePanel/shared modules used by the compatibility tests
+// are kept in vendor/tmog. Run this only to bring in a newer version:
+//
+//   npm run setup <absolute TMOG checkout path>
+//
+// The TMOG Design System packages must be built (dist/index.js) first. The
+// script replaces each vendored folder and records where it came from in
+// vendor/tmog/SOURCE.json. It never edits the TMOG checkout.
+import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   readFileSync,
-  realpathSync,
-  symlinkSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -18,62 +29,88 @@ if (!argument) {
   );
 }
 const upstream = path.resolve(argument);
-const targets = {
-  timeline: path.join(upstream, "tmog-frontend-react/src/features/timeline"),
-  "game-editor": path.join(
-    upstream,
+const sources = {
+  timeline: "tmog-frontend-react/src/features/timeline",
+  "game-editor":
     "tmog-frontend-react/src/features/game-editor/components/TimelinePanel",
-  ),
-  "tmog-shared": path.join(upstream, "tmog-frontend-react/src/shared"),
-  "ds-react": path.join(upstream, "tmog-frontend-ds/packages/react"),
-  "ds-icons": path.join(upstream, "tmog-frontend-ds/packages/icons"),
-  "ds-tokens": path.join(upstream, "tmog-frontend-ds/packages/tokens"),
-  "ds-token-contract": path.join(
-    upstream,
-    "tmog-frontend-ds/packages/token-contract",
-  ),
+  "tmog-shared": "tmog-frontend-react/src/shared",
 };
-for (const [name, target] of Object.entries(targets)) {
-  if (!existsSync(target))
-    throw new Error("Missing upstream source: " + target);
-  if (name.startsWith("ds-") && !existsSync(path.join(target, "dist/index.js")))
-    throw new Error("Build the upstream DS package first: " + target);
+const designSystem = {
+  "ds-react": "tmog-frontend-ds/packages/react",
+  "ds-icons": "tmog-frontend-ds/packages/icons",
+  "ds-tokens": "tmog-frontend-ds/packages/tokens",
+  "ds-token-contract": "tmog-frontend-ds/packages/token-contract",
+};
+for (const relative of [
+  ...Object.values(sources),
+  ...Object.values(designSystem),
+]) {
+  if (!existsSync(path.join(upstream, relative)))
+    throw new Error("Missing upstream source: " + relative);
 }
-mkdirSync(path.join(root, ".external"), { recursive: true });
-for (const [name, target] of Object.entries(targets)) {
-  const link = path.join(root, ".external", name);
-  if (existsSync(link)) {
-    if (
-      !lstatSync(link).isSymbolicLink() ||
-      realpathSync(link) !== realpathSync(target)
-    )
-      throw new Error("Refusing to replace an existing external path: " + link);
-  } else {
-    symlinkSync(
-      target,
-      link,
-      process.platform === "win32" ? "junction" : "dir",
-    );
-  }
+for (const relative of Object.values(designSystem))
+  if (!existsSync(path.join(upstream, relative, "dist/index.js")))
+    throw new Error("Build the upstream DS package first: " + relative);
+
+const vendor = path.join(root, "vendor/tmog");
+mkdirSync(vendor, { recursive: true });
+const skip = (source) =>
+  !source.split(path.sep).some((part) => part === "node_modules");
+for (const [name, relative] of Object.entries(sources)) {
+  const target = path.join(vendor, name);
+  rmSync(target, { recursive: true, force: true });
+  cpSync(path.join(upstream, relative), target, {
+    recursive: true,
+    filter: skip,
+  });
 }
-mkdirSync(path.join(root, ".local"), { recursive: true });
+for (const [name, relative] of Object.entries(designSystem)) {
+  const target = path.join(vendor, name);
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  cpSync(
+    path.join(upstream, relative, "package.json"),
+    target + "/package.json",
+  );
+  cpSync(path.join(upstream, relative, "dist"), target + "/dist", {
+    recursive: true,
+  });
+}
+let commit = "unknown",
+  dirty = false;
+try {
+  commit = execFileSync("git", ["-C", upstream, "rev-parse", "HEAD"])
+    .toString()
+    .trim();
+  dirty =
+    execFileSync("git", [
+      "-C",
+      upstream,
+      "status",
+      "--porcelain",
+      "--",
+      ...Object.values(sources),
+    ])
+      .toString()
+      .trim().length > 0;
+} catch {
+  // Not a git checkout: the source stays unknown.
+}
 writeFileSync(
-  path.join(root, ".local/upstream.json"),
+  path.join(vendor, "SOURCE.json"),
   JSON.stringify(
     {
-      tmogRoot: upstream,
+      copiedAt: new Date().toISOString(),
+      tmogCommit: commit,
+      localChanges: dirty,
       timelineDefinitionVersion: "0.4.0",
       dsVersion: JSON.parse(
-        readFileSync(path.join(targets["ds-react"], "package.json"), "utf8"),
+        readFileSync(path.join(vendor, "ds-react/package.json"), "utf8"),
       ).version,
+      folders: { ...sources, ...designSystem },
     },
     null,
     2,
   ) + "\n",
 );
-console.log(
-  "Connected one upstream Timeline411 implementation and the TMOG Design System.",
-);
-console.log(
-  "Links are local development inputs; setup never edits their source.",
-);
+console.log("vendor/tmog refreshed from " + upstream + " (" + commit + ").");

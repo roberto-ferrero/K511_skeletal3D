@@ -1,0 +1,33 @@
+@reference "../../../styles/tailwind.css";
+
+.value {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--stat-accent) 55%, transparent);
+}
+
+.default {
+  --stat-accent: var(--color-foreground);
+}
+
+.primary {
+  --stat-accent: var(--color-primary);
+}
+
+.secondary {
+  --stat-accent: var(--color-secondary);
+}
+
+.danger {
+  --stat-accent: var(--color-danger);
+}
+
+.positive {
+  --stat-accent: var(--color-positive);
+}
+
+.accent {
+  --stat-accent: var(--color-accent);
+}
+
+.third {
+  --stat-accent: var(--color-third);
+}

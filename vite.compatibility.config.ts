@@ -11,7 +11,7 @@ export default defineConfig({
     emptyOutDir: true,
     lib: {
       entry: {
-        gameEditor: ".external/game-editor/TimelineLevel.ts",
+        gameEditor: "vendor/tmog/game-editor/TimelineLevel.ts",
         timelineView: "packages/timeline411/src/view.ts",
       },
       formats: ["es"],

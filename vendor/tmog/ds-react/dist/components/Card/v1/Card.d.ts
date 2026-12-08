@@ -1,0 +1,33 @@
+import { CardProps as MantineCardProps } from '@mantine/core';
+import { HTMLAttributes, ReactNode } from 'react';
+import { BadgeVariant } from '../../Badge';
+export type CardVariant = "default" | "primary" | "secondary" | "danger" | "positive" | "accent" | "third";
+export type CardAppearance = "default" | "glow" | "project" | "pending";
+export type CardProps = Omit<MantineCardProps, "padding" | "radius" | "shadow" | "withBorder" | "unstyled"> & {
+    variant?: CardVariant;
+    appearance?: CardAppearance;
+    title?: ReactNode;
+    subtitle?: ReactNode;
+    icon?: string;
+    actions?: ReactNode;
+    description?: ReactNode;
+    preview?: ReactNode;
+    statusLabel?: ReactNode;
+    statusVariant?: BadgeVariant;
+    tags?: string[];
+    pages?: ReactNode;
+    views?: ReactNode;
+    updatedAt?: ReactNode;
+    done?: boolean;
+    priorityLabel?: ReactNode;
+    priorityVariant?: BadgeVariant;
+    dueLabel?: ReactNode;
+    onToggleDone?: () => void;
+    onClick?: HTMLAttributes<HTMLElement>["onClick"];
+    selected?: boolean;
+    moduleLabel?: ReactNode;
+    moduleVariant?: BadgeVariant;
+    lift?: boolean;
+};
+export declare function Card({ variant: variantProp, appearance, title, subtitle, icon, actions, description, preview, statusLabel, statusVariant, tags, pages, views, updatedAt, done, priorityLabel, priorityVariant, dueLabel, onToggleDone, selected, moduleLabel, moduleVariant, lift, children, className, onClick, ...props }: CardProps): import("react/jsx-runtime").JSX.Element;
+//# sourceMappingURL=Card.d.ts.map

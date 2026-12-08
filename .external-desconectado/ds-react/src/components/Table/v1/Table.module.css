@@ -1,0 +1,34 @@
+@reference "../../../styles/tailwind.css";
+
+.root {
+  --table-highlight-on-hover-color: color-mix(
+    in srgb,
+    var(--color-primary) 6%,
+    transparent
+  );
+}
+
+.root thead tr {
+  @apply border-0;
+}
+
+.root thead th {
+  @apply border-b border-solid border-primary/30 pb-0;
+}
+
+.root tfoot tr {
+  @apply border-0;
+}
+
+.root tfoot th,
+.root tfoot td {
+  @apply border-t border-solid border-primary/30 pt-0;
+}
+
+.root tbody tr:last-child {
+  @apply border-0;
+}
+
+.root tbody tr[data-selected="true"] {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}

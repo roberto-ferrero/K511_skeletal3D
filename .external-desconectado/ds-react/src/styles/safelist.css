@@ -1,0 +1,13 @@
+@source inline("gap-{0,xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("{sm,md,lg,xl,2xl}:gap-{0,xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("gap-x-{0,xxs,xs,sm,md,lg,xl,2xl,3xl} gap-y-{0,xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("{sm,md,lg,xl,2xl}:gap-x-{0,xxs,xs,sm,md,lg,xl,2xl,3xl} {sm,md,lg,xl,2xl}:gap-y-{0,xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("p-{xxs,xs,sm,md,lg,xl,2xl,3xl} px-{xxs,xs,sm,md,lg,xl,2xl,3xl} py-{xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("pt-{xxs,xs,sm,md,lg,xl,2xl,3xl} pb-{xxs,xs,sm,md,lg,xl,2xl,3xl} pl-{xxs,xs,sm,md,lg,xl,2xl,3xl} pr-{xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("{sm,md,lg,xl,2xl}:p-{xxs,xs,sm,md,lg,xl,2xl,3xl} {sm,md,lg,xl,2xl}:px-{xxs,xs,sm,md,lg,xl,2xl,3xl} {sm,md,lg,xl,2xl}:py-{xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("{sm,md,lg,xl,2xl}:pt-{xxs,xs,sm,md,lg,xl,2xl,3xl} {sm,md,lg,xl,2xl}:pb-{xxs,xs,sm,md,lg,xl,2xl,3xl} {sm,md,lg,xl,2xl}:pl-{xxs,xs,sm,md,lg,xl,2xl,3xl} {sm,md,lg,xl,2xl}:pr-{xxs,xs,sm,md,lg,xl,2xl,3xl}");
+@source inline("grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}");
+@source inline("{sm,md,lg,xl,2xl}:grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}");
+@source inline("col-span-{1,2,3,4,5,6,7,8,9,10,11,12} col-span-full col-auto");
+@source inline("{sm,md,lg,xl,2xl}:col-span-{1,2,3,4,5,6,7,8,9,10,11,12}");
+@source inline("{sm,md,lg,xl,2xl}:col-span-full {sm,md,lg,xl,2xl}:col-auto");

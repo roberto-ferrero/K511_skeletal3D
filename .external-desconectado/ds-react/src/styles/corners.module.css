@@ -1,0 +1,101 @@
+@reference './tailwind.css';
+
+.cornerContainer {
+  position: relative;
+}
+
+.corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+}
+
+.corner::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+}
+
+.topLeft {
+  top: 0;
+  left: 0;
+}
+.topLeft::before {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.topRight {
+  top: 0;
+  right: 0;
+}
+.topRight::before {
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+
+.bottomLeft {
+  bottom: 0;
+  left: 0;
+}
+.bottomLeft::before {
+  clip-path: polygon(0 100%, 100% 100%, 0 0);
+}
+
+.bottomRight {
+  bottom: 0;
+  right: 0;
+}
+.bottomRight::before {
+  clip-path: polygon(100% 100%, 0 100%, 100% 0);
+}
+
+/* Variant base colors */
+.cornerContainer:global(.default) .corner {
+  @apply text-foreground;
+}
+.cornerContainer:global(.primary) .corner {
+  @apply text-primary;
+}
+.cornerContainer:global(.secondary) .corner {
+  @apply text-secondary;
+}
+.cornerContainer:global(.danger) .corner {
+  @apply text-danger;
+}
+.cornerContainer:global(.positive) .corner {
+  @apply text-positive;
+}
+.cornerContainer:global(.accent) .corner {
+  @apply text-accent;
+}
+
+/* Active — light variant color + variant glow, overridden by hover/focus below */
+.cornerContainer[data-active]:global(.default) .corner {
+  @apply text-primary-light drop-shadow-glow-primary;
+}
+.cornerContainer[data-active]:global(.primary) .corner {
+  @apply text-primary-light drop-shadow-glow-primary;
+}
+.cornerContainer[data-active]:global(.secondary) .corner {
+  @apply text-secondary-light drop-shadow-glow-secondary;
+}
+.cornerContainer[data-active]:global(.danger) .corner {
+  @apply text-danger-light drop-shadow-glow-danger;
+}
+.cornerContainer[data-active]:global(.positive) .corner {
+  @apply text-positive-light drop-shadow-glow-positive;
+}
+.cornerContainer[data-active]:global(.accent) .corner {
+  @apply text-accent-light drop-shadow-glow-accent;
+}
+
+/* Hover — always secondary, overrides active */
+.cornerContainer:hover .corner {
+  @apply text-secondary-light drop-shadow-glow-secondary;
+}
+
+/* Focus-visible — always primary, wins over hover via source order */
+.cornerContainer:focus-visible .corner {
+  @apply text-primary-light drop-shadow-glow-primary;
+}

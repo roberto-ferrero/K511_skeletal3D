@@ -1,0 +1,13 @@
+@reference "../../../styles/tailwind.css";
+
+.button[data-active="true"] {
+  color: color-mix(in srgb, var(--color-foreground) 92%, white);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-primary) 28%, transparent),
+    color-mix(in srgb, var(--color-primary) 10%, transparent)
+  );
+  box-shadow:
+    inset 0 0 14px -6px var(--color-primary),
+    0 0 14px -6px var(--color-primary);
+}

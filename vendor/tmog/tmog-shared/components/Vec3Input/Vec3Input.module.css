@@ -1,0 +1,11 @@
+.label {
+  width: 16px;
+}
+
+.input {
+  flex: 1;
+}
+
+.rightLabel {
+  min-width: 70px;
+}

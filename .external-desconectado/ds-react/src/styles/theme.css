@@ -1,0 +1,126 @@
+@theme {
+  /* ── Variant-aligned colors ── */
+  --color-primary: var(--tmog-tokens-light-color-primary);
+  --color-primary-fg: var(--tmog-tokens-light-color-primaryForeground);
+  --color-secondary: var(--tmog-tokens-light-color-secondary);
+  --color-secondary-fg: var(--tmog-tokens-light-color-secondaryForeground);
+  --color-danger: var(--tmog-tokens-light-color-danger);
+  --color-danger-fg: var(--tmog-tokens-light-color-dangerForeground);
+  --color-ghost: var(--tmog-tokens-light-color-ghost);
+  --color-ghost-fg: var(--tmog-tokens-light-color-foreground);
+
+  /* ── General semantic colors ── */
+  --color-background: var(--tmog-tokens-light-color-background);
+  --color-foreground: var(--tmog-tokens-light-color-foreground);
+  --color-positive: var(--tmog-tokens-light-color-positive);
+  --color-positive-fg: var(--tmog-tokens-light-color-positiveForeground);
+  --color-accent: var(--tmog-tokens-light-color-accent);
+  --color-accent-fg: var(--tmog-tokens-light-color-accentForeground);
+  --color-third: var(--tmog-tokens-light-color-third);
+  --color-third-fg: var(--tmog-tokens-light-color-thirdForeground);
+  --color-ground: var(--tmog-tokens-light-color-ground);
+  --color-ground-fg: var(--tmog-tokens-light-color-groundForeground);
+  --color-input: var(--tmog-tokens-light-color-input);
+
+  /* ── Light / Muted tokens ── */
+  --color-primary-light: var(--tmog-tokens-light-color-primaryLight);
+  --color-primary-muted: var(--tmog-tokens-light-color-primaryMuted);
+  --color-secondary-light: var(--tmog-tokens-light-color-secondaryLight);
+  --color-secondary-muted: var(--tmog-tokens-light-color-secondaryMuted);
+  --color-danger-light: var(--tmog-tokens-light-color-dangerLight);
+  --color-danger-muted: var(--tmog-tokens-light-color-dangerMuted);
+  --color-positive-light: var(--tmog-tokens-light-color-positiveLight);
+  --color-positive-muted: var(--tmog-tokens-light-color-positiveMuted);
+  --color-accent-light: var(--tmog-tokens-light-color-accentLight);
+  --color-accent-muted: var(--tmog-tokens-light-color-accentMuted);
+  --color-third-light: var(--tmog-tokens-light-color-thirdLight);
+  --color-third-muted: var(--tmog-tokens-light-color-thirdMuted);
+
+  /* ── Hover aliases ── */
+  --color-primary-hover: var(--tmog-tokens-light-color-primaryLight);
+  --color-secondary-hover: var(--tmog-tokens-light-color-secondaryLight);
+  --color-danger-hover: var(--tmog-tokens-light-color-dangerLight);
+  --color-positive-hover: var(--tmog-tokens-light-color-positiveLight);
+  --color-accent-hover: var(--tmog-tokens-light-color-accentLight);
+  --color-third-hover: var(--tmog-tokens-light-color-thirdLight);
+
+  /* ── Input tokens ── */
+  --color-input-muted: var(--tmog-tokens-light-color-inputMuted);
+  --color-input-fg: var(--tmog-tokens-light-color-inputForeground);
+}
+
+@theme inline {
+  /* ── Typography ── */
+  --font-sans: var(--tmog-tokens-fontFamily-sans);
+  --font-body: var(--tmog-tokens-fontFamily-body);
+  --font-mono: var(--tmog-tokens-fontFamily-mono);
+  --text-2xs: var(--tmog-tokens-fontSize-2xs);
+  --text-xs: var(--tmog-tokens-fontSize-xs);
+  --text-sm: var(--tmog-tokens-fontSize-sm);
+  --text-md: var(--tmog-tokens-fontSize-md);
+  --text-lg: var(--tmog-tokens-fontSize-lg);
+  --text-xl: var(--tmog-tokens-fontSize-xl);
+  --text-xxl: var(--tmog-tokens-fontSize-xxl);
+  --text-2xl: var(--tmog-tokens-fontSize-2xl);
+  --text-3xl: var(--tmog-tokens-fontSize-3xl);
+  --font-weight-light: var(--tmog-tokens-fontWeight-light);
+  --font-weight-normal: var(--tmog-tokens-fontWeight-normal);
+  --font-weight-medium: var(--tmog-tokens-fontWeight-medium);
+  --font-weight-semibold: var(--tmog-tokens-fontWeight-semibold);
+  --font-weight-bold: var(--tmog-tokens-fontWeight-bold);
+  --font-weight-extrabold: var(--tmog-tokens-fontWeight-extrabold);
+  --font-weight-black: var(--tmog-tokens-fontWeight-black);
+  --leading-md: var(--tmog-tokens-lineHeight-md);
+  --leading-lg: var(--tmog-tokens-lineHeight-lg);
+  --leading-xl: var(--tmog-tokens-lineHeight-xl);
+  --leading-2xl: var(--tmog-tokens-lineHeight-2xl);
+  --tracking-normal: var(--tmog-tokens-letterSpacing-normal);
+  --tracking-wide: var(--tmog-tokens-letterSpacing-wide);
+  --tracking-wider: var(--tmog-tokens-letterSpacing-wider);
+  --tracking-widest: var(--tmog-tokens-letterSpacing-widest);
+  --tracking-ultra: var(--tmog-tokens-letterSpacing-ultra);
+
+  /* ── Spacing ── */
+  --spacing-xxs: var(--tmog-tokens-spacing-xxs);
+  --spacing-xs: var(--tmog-tokens-spacing-xs);
+  --spacing-sm: var(--tmog-tokens-spacing-sm);
+  --spacing-md: var(--tmog-tokens-spacing-md);
+  --spacing-lg: var(--tmog-tokens-spacing-lg);
+  --spacing-xl: var(--tmog-tokens-spacing-xl);
+  --spacing-2xl: var(--tmog-tokens-spacing-2xl);
+  --spacing-3xl: var(--tmog-tokens-spacing-3xl);
+
+  /* ── Border radius ── */
+  --radius-none: var(--tmog-tokens-radii-none);
+  --radius-md: var(--tmog-tokens-radii-md);
+  --radius-lg: var(--tmog-tokens-radii-lg);
+  --radius-xl: var(--tmog-tokens-radii-xl);
+
+  /* ── Glow shadows ── */
+  --shadow-glow-primary:
+    0 0.344px 6px var(--color-primary), 0 0 6px var(--color-primary-light);
+  --shadow-glow-secondary:
+    0 0.344px 6px var(--color-secondary), 0 0 6px var(--color-secondary-light);
+  --shadow-glow-danger:
+    0 0.344px 6px var(--color-danger), 0 0 6px var(--color-danger-light);
+  --shadow-glow-positive:
+    0 0.344px 6px var(--color-positive), 0 0 6px var(--color-positive-light);
+  --shadow-glow-accent:
+    0 0.344px 6px var(--color-accent), 0 0 6px var(--color-accent-light);
+  --shadow-glow-third:
+    0 0.344px 6px var(--color-third), 0 0 6px var(--color-third-light);
+
+  /* ── Glow text-shadows ── */
+  --text-shadow-glow-primary:
+    0 0.344px 6px var(--color-primary), 0 0 6px var(--color-primary-light);
+  --text-shadow-glow-secondary:
+    0 0.344px 6px var(--color-secondary), 0 0 6px var(--color-secondary-light);
+  --text-shadow-glow-danger:
+    0 0.344px 6px var(--color-danger), 0 0 6px var(--color-danger-light);
+  --text-shadow-glow-positive:
+    0 0.344px 6px var(--color-positive), 0 0 6px var(--color-positive-light);
+  --text-shadow-glow-accent:
+    0 0.344px 6px var(--color-accent), 0 0 6px var(--color-accent-light);
+  --text-shadow-glow-third:
+    0 0.344px 6px var(--color-third), 0 0 6px var(--color-third-light);
+}

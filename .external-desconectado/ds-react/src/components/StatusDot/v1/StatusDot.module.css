@@ -1,0 +1,33 @@
+@reference "../../../styles/tailwind.css";
+
+.root {
+  box-shadow: 0 0 6px var(--dot-accent);
+}
+
+.default {
+  --dot-accent: color-mix(in srgb, var(--color-foreground) 50%, transparent);
+}
+
+.primary {
+  --dot-accent: var(--color-primary);
+}
+
+.secondary {
+  --dot-accent: var(--color-secondary);
+}
+
+.danger {
+  --dot-accent: var(--color-danger);
+}
+
+.positive {
+  --dot-accent: var(--color-positive);
+}
+
+.accent {
+  --dot-accent: var(--color-accent);
+}
+
+.third {
+  --dot-accent: var(--color-third);
+}

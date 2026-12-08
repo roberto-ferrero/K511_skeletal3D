@@ -1,0 +1,35 @@
+@reference "../../../styles/tailwind.css";
+
+.default,
+.primary {
+  color: var(--color-primary);
+  text-shadow: 0 0 16px
+    color-mix(in srgb, var(--color-primary) 60%, transparent);
+}
+
+.secondary {
+  color: var(--color-secondary);
+  text-shadow: 0 0 16px
+    color-mix(in srgb, var(--color-secondary) 60%, transparent);
+}
+
+.danger {
+  color: var(--color-danger);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--color-danger) 60%, transparent);
+}
+
+.positive {
+  color: var(--color-positive);
+  text-shadow: 0 0 16px
+    color-mix(in srgb, var(--color-positive) 60%, transparent);
+}
+
+.accent {
+  color: var(--color-accent);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+
+.third {
+  color: var(--color-third);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--color-third) 60%, transparent);
+}

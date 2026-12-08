@@ -1,0 +1,102 @@
+@reference "../../../styles/tailwind.css";
+
+.root {
+  --media-accent: var(--color-primary);
+  border-color: color-mix(in srgb, var(--media-accent) 30%, transparent);
+  box-shadow: 0 0 16px -10px
+    color-mix(in srgb, var(--media-accent) 75%, transparent);
+}
+
+.root:hover {
+  border-color: color-mix(in srgb, var(--media-accent) 65%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--media-accent) 12%, transparent),
+    0 8px 26px -12px color-mix(in srgb, var(--media-accent) 90%, transparent);
+}
+
+.selected {
+  box-shadow:
+    0 0 0 2px var(--media-accent),
+    0 10px 30px -12px var(--media-accent);
+}
+
+.banner {
+  background-image: linear-gradient(
+    140deg,
+    var(--media-banner-from),
+    var(--media-banner-mid) 70%,
+    var(--media-banner-to)
+  );
+}
+
+.progress {
+  color: var(--media-accent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--media-accent) 55%, transparent);
+}
+
+.default,
+.primary {
+  --media-accent: var(--color-primary);
+  --media-banner-from: var(--color-primary);
+  --media-banner-mid: color-mix(
+    in srgb,
+    var(--color-primary) 35%,
+    var(--color-ground)
+  );
+  --media-banner-to: var(--color-ground);
+}
+
+.secondary {
+  --media-accent: var(--color-secondary);
+  --media-banner-from: var(--color-secondary);
+  --media-banner-mid: color-mix(
+    in srgb,
+    var(--color-secondary) 35%,
+    var(--color-ground)
+  );
+  --media-banner-to: var(--color-ground);
+}
+
+.danger {
+  --media-accent: var(--color-danger);
+  --media-banner-from: var(--color-danger);
+  --media-banner-mid: color-mix(
+    in srgb,
+    var(--color-danger) 35%,
+    var(--color-ground)
+  );
+  --media-banner-to: var(--color-ground);
+}
+
+.positive {
+  --media-accent: var(--color-positive);
+  --media-banner-from: var(--color-positive);
+  --media-banner-mid: color-mix(
+    in srgb,
+    var(--color-positive) 35%,
+    var(--color-ground)
+  );
+  --media-banner-to: var(--color-ground);
+}
+
+.accent {
+  --media-accent: var(--color-accent);
+  --media-banner-from: var(--color-accent);
+  --media-banner-mid: color-mix(
+    in srgb,
+    var(--color-accent) 35%,
+    var(--color-ground)
+  );
+  --media-banner-to: var(--color-ground);
+}
+
+.third {
+  --media-accent: var(--color-third);
+  --media-banner-from: var(--color-third);
+  --media-banner-mid: color-mix(
+    in srgb,
+    var(--color-third) 35%,
+    var(--color-ground)
+  );
+  --media-banner-to: var(--color-ground);
+}

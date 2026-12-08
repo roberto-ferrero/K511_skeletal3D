@@ -1,0 +1,67 @@
+@reference "../../../styles/tailwind.css";
+
+/*
+ * MultiSelect.tsx reads `styles.root`/`styles.label`/`styles.wrapper`/`styles.dropdown`/`styles.pill`
+ * from this module. A rule with no declarations is dropped by the production CSS
+ * minifier, which erases its generated class name too — leaving those lookups
+ * `undefined` and printing the literal text "undefined" into the rendered
+ * `class` attribute. The custom property is a no-op keeping each rule (and
+ * its class) alive.
+ */
+.root {
+  --tmog-cssm-anchor: 1;
+}
+
+.label {
+  --tmog-cssm-anchor: 1;
+}
+
+.wrapper {
+  --tmog-cssm-anchor: 1;
+}
+
+.dropdown {
+  --tmog-cssm-anchor: 1;
+  box-sizing: border-box;
+}
+
+.pill {
+  --tmog-cssm-anchor: 1;
+}
+
+.root :global(.mantine-MultiSelect-pillsList) {
+  padding-block: 0 !important;
+}
+
+.root :global(.mantine-PillsInputField-field) {
+  @apply h-auto;
+}
+
+.root :global(.mantine-Pill-remove) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  padding: 0;
+  line-height: 0;
+}
+
+.root :global(.mantine-Pill-remove) svg {
+  display: block;
+}
+
+.root .pill[data-size="sm"] > span {
+  line-height: 1;
+}
+
+.root .pill[data-size="sm"] :global(.mantine-Pill-remove) {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.root[data-disabled] .pill {
+  @apply pr-xxs;
+}

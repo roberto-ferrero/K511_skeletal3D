@@ -16,11 +16,11 @@
       "@k511/core": ["packages/editor3d-core/src/index.ts"],
       "@k511/ds": ["packages/editor3d-ds/src/index.ts"],
       "@k511/three": ["packages/editor3d-three/src/index.ts"],
-      "@tmog/react": [".external/ds-react/dist/index.d.ts"],
-      "@tmog/icons": [".external/ds-icons/dist/index.d.ts"],
+      "@tmog/react": ["vendor/tmog/ds-react/dist/index.d.ts"],
+      "@tmog/icons": ["vendor/tmog/ds-icons/dist/index.d.ts"],
       "@tmog/timeline411/core": ["packages/timeline411/src/core.ts"],
       "@tmog/timeline411/view": ["packages/timeline411/src/view.ts"],
-      "@timeline411-source/*": [".external/timeline/*"]
+      "@timeline411-source/*": ["vendor/tmog/timeline/*"]
     },
     "types": ["vite/client", "vitest/globals"]
   },
