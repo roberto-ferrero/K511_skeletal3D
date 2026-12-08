@@ -1,7 +1,0 @@
-export {
-  Radio,
-  RadioGroup,
-  type RadioProps,
-  type RadioVariant,
-  type RadioSize,
-} from "./v1";

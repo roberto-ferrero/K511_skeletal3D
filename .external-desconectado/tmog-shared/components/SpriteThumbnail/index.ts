@@ -1,1 +1,0 @@
-export { SpriteThumbnail } from "./SpriteThumbnail";
