@@ -4,3 +4,4 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+packages/editor3d-lab/public/samples/
