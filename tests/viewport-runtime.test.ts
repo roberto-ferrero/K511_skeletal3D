@@ -1,3 +1,11 @@
+import { AssetImport } from "../packages/editor3d-lab/src/assetImport";
+import { skinnedGlbFixture } from "./skinnedGlbFixture";
+import { importedComponents, importedNode } from "@k511/three";
+import { MemoryResourceRepository, type ResourceRepository } from "@k511/core";
+import { arm } from "./rigFixture";
+import { mesh } from "./fixtures";
+import { emptyRigPose, type RigPose } from "@k511/three";
+import type { ProjectDocument } from "@k511/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Quaternion,
@@ -14,7 +22,10 @@ import { createProject, DocumentStore } from "@k511/core";
 import { SceneViewport, type ViewportRenderer } from "@k511/three";
 import { sampleScene } from "../packages/editor3d-lab/src/sampleScene";
 afterEach(() => vi.unstubAllGlobals());
-function mount() {
+function mount(
+  input: ProjectDocument = sampleScene(createProject()),
+  resources?: ResourceRepository,
+) {
   const frames = new Map<number, FrameRequestCallback>();
   let id = 0;
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -46,7 +57,7 @@ function mount() {
   // JSDOM has no pointer-capture implementation; controls still use their real event pipeline.
   renderer.domElement.releasePointerCapture = vi.fn();
   renderer.domElement.setPointerCapture = vi.fn();
-  const store = new DocumentStore(sampleScene(createProject()));
+  const store = new DocumentStore(input);
   let controls!: TransformControls;
   const callbacks = {
     onSelect: vi.fn(),
@@ -55,11 +66,17 @@ function mount() {
     onInvalidTransform: vi.fn(),
     onContextLost: vi.fn(),
   };
-  const viewport = new SceneViewport(host, store, callbacks, {
-    renderer: () => renderer,
-    controls: (camera, canvas) =>
-      (controls = new TransformControls(camera, canvas)),
-  });
+  const viewport = new SceneViewport(
+    host,
+    store,
+    callbacks,
+    {
+      renderer: () => renderer,
+      controls: (camera, canvas) =>
+        (controls = new TransformControls(camera, canvas)),
+    },
+    resources,
+  );
   viewport.setSelection("tower-a");
   function startDrag(mode: TransformControlsMode = "translate") {
     viewport.setMode(mode);
@@ -478,5 +495,165 @@ it("keeps the full ground inside orthographic depth after zoom, orbit alignment,
     expect(f.store.canUndo).toBe(false);
   } finally {
     f.clean();
+  }
+});
+
+it("moves an IK target with real TransformControls, cancels the transient pose and never edits rest/history", () => {
+  const asset = arm(),
+    f = mount({
+      ...createProject(),
+      assets: [mesh(), asset],
+      instances: asset.nodes.map((n) => ({ ...n, overrides: [] })),
+    });
+  const before = f.store.document;
+  let latest: RigPose = emptyRigPose();
+  const callback = vi.fn((pose: RigPose) => {
+    latest = pose;
+  });
+  try {
+    f.viewport.setRigEditing({
+      asset,
+      pose: emptyRigPose(),
+      selected: { kind: "control", id: "goal" },
+      onSelect: vi.fn(),
+      onPose: callback,
+    });
+    f.viewport.graph.root.parent!.updateMatrixWorld(true);
+    f.viewport.camera.updateMatrixWorld(true);
+    f.controls.axis = "X";
+    f.controls.getHelper().updateMatrixWorld(true);
+    const point = f.controls
+      .object!.getWorldPosition(new Vector3())
+      .project(f.viewport.camera);
+    f.controls.pointerDown({
+      x: point.x,
+      y: point.y,
+      button: 0,
+    } as PointerEvent);
+    expect(f.controls.dragging).toBe(true);
+    const camera = f.viewport.camera;
+    f.viewport.setProjection("orthographic");
+    expect(f.viewport.camera).toBe(camera);
+    f.controls.pointerMove({
+      x: point.x + 0.15,
+      y: point.y,
+      button: -1,
+    } as PointerEvent);
+    expect(callback).toHaveBeenCalled();
+    expect(latest.controls.goal[0]).not.toBe(2);
+    expect(f.store.document).toEqual(before);
+    expect(f.store.canUndo).toBe(false);
+    f.viewport.cancel();
+    expect(latest).toEqual(emptyRigPose());
+    const count = callback.mock.calls.length;
+    f.controls.pointerUp(null);
+    expect(callback).toHaveBeenCalledTimes(count);
+    f.viewport.setRigEditing();
+    expect(
+      f.viewport.graph.placements.get("upper")!.position.toArray(),
+    ).toEqual(asset.nodes[0].transform.position);
+    expect(f.store.document).toEqual(before);
+  } finally {
+    f.clean();
+  }
+});
+
+it("locks the animated placement gizmo and restores authoring on rest", () => {
+  const { viewport, store, controls, clean } = mount();
+  const original = store.document.instances[0].transform;
+  viewport.setInstancePoses([
+    { instanceId: "tower-a", transform: { ...original, position: [8, 0, 0] } },
+  ]);
+  expect(controls.object).toBeUndefined();
+  expect(viewport.graph.placements.get("tower-a")!.position.x).toBe(8);
+  viewport.setSelection("tower-b");
+  expect(controls.object).toBe(viewport.graph.placements.get("tower-b"));
+  viewport.setSelection("tower-a");
+  expect(store.document.instances[0].transform).toEqual(original);
+  viewport.setInstancePoses(null);
+  expect(viewport.graph.placements.get("tower-a")!.position.toArray()).toEqual(
+    original.position,
+  );
+  expect(controls.object).toBe(viewport.graph.placements.get("tower-a"));
+  clean();
+});
+
+it("commits imported-node gizmos through their controller and cancels without changing authored instances", async () => {
+  const resources = new MemoryResourceRepository(),
+    store = new DocumentStore(createProject()),
+    bytes = skinnedGlbFixture();
+  await new AssetImport(store, resources).start({
+    name: "Rig.glb",
+    size: bytes.length,
+    arrayBuffer: async () => bytes.slice().buffer,
+  });
+  const fixture = mount(store.document, resources),
+    { viewport, controls } = fixture;
+  try {
+    const instanceId = store.document.instances[0].id;
+    await vi.waitFor(() =>
+      expect(viewport.graph.importedRoot(instanceId)).toBeDefined(),
+    );
+    const root = viewport.graph.importedRoot(instanceId)!;
+    const tip = importedComponents(root).find(
+      (component) => component.name === "Tip",
+    )!;
+    const selected = importedNode(root, tip.nodePath)!;
+    const initial = selected.position.toArray(),
+      commit = vi.fn(),
+      begin = vi.fn();
+    viewport.setImportedEditing({
+      instanceId,
+      selectedPath: tip.nodePath,
+      focusPath: null,
+      canTransform: true,
+      onSelect: vi.fn(),
+      onActivate: vi.fn(),
+      onExit: vi.fn(),
+      onStart: begin,
+      onCommit: commit,
+    });
+    expect(controls.object).toBe(selected);
+    const drag = () => {
+      viewport.setMode("translate");
+      viewport.graph.root.parent!.updateMatrixWorld(true);
+      viewport.camera.updateMatrixWorld(true);
+      controls.axis = "X";
+      controls.getHelper().updateMatrixWorld(true);
+      const point = selected
+        .getWorldPosition(new Vector3())
+        .add(new Vector3(0.2, 0.2, 0.2))
+        .project(viewport.camera);
+      controls.pointerDown({
+        x: point.x,
+        y: point.y,
+        button: 0,
+      } as PointerEvent);
+      expect(controls.dragging).toBe(true);
+      controls.pointerMove({
+        x: point.x + 0.15,
+        y: point.y,
+        button: -1,
+      } as PointerEvent);
+      expect(selected.position.toArray()).not.toEqual(initial);
+    };
+    drag();
+    viewport.cancel();
+    expect(selected.position.toArray()).toEqual(initial);
+    expect(commit).not.toHaveBeenCalled();
+    controls.pointerUp(null);
+    expect(commit).not.toHaveBeenCalled();
+    drag();
+    controls.pointerUp(null);
+    expect(begin).toHaveBeenCalledTimes(2);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0][1]).toBe("position");
+    expect(commit.mock.calls[0][0].position).toEqual(
+      selected.position.toArray(),
+    );
+    expect(fixture.store.document).toEqual(store.document);
+    expect(fixture.callbacks.onInvalidTransform).not.toHaveBeenCalled();
+  } finally {
+    fixture.clean();
   }
 });

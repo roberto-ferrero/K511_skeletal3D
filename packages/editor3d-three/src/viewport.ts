@@ -1,3 +1,8 @@
+import { threePoseAdapter } from "./index";
+import { ImportedView, type ImportedViewportState } from "./importedView";
+import type { InstancePose } from "./instanceClip";
+import { RigView, type RigViewportState } from "./rigView";
+import type { RigPose } from "./rigMath";
 import {
   axisDirections,
   navigationState,
@@ -81,6 +86,20 @@ export class SceneViewport {
   private contextSignature?: string;
   private contextLayer?: ContextLayer;
   private readOnly = false;
+  private rigView?: RigView;
+  private importedView?: ImportedView;
+  private importedGesture?: import("@k511/core").Transform;
+  private rigGesture?: RigPose;
+  private structureGesture?: {
+    state: RigViewportState;
+    draft?: import("@k511/core").AssemblyAsset;
+  };
+  private instancePoses: readonly InstancePose[] | null = null;
+  private importedPose?: {
+    instanceId: string;
+    poses: import("./importedAnimation").ImportedNodePose[];
+  };
+  private importedPreview?: { instanceId: string; clip: number; time: number };
   camera: ViewCamera = new PerspectiveCamera(45, 1, 0.01, 1000);
   private readonly groundAxes = [
     new Line(
@@ -203,6 +222,17 @@ export class SceneViewport {
     if (this.disposed) return;
     this.graph.sync(this.store.document);
     this.syncContext();
+    if (this.instancePoses) this.graph.applyInstancePoses(this.instancePoses);
+    if (this.importedPose)
+      this.graph.applyImportedPose(
+        this.importedPose.instanceId,
+        this.importedPose.poses,
+      );
+    if (this.importedPreview) {
+      const p = this.importedPreview;
+      this.graph.sampleImportedClip(p.instanceId, [], p.clip, p.time);
+    }
+    if (this.nestedPoses) this.graph.applyNested(this.nestedPoses);
     this.callbacks.onMissingParts?.(
       this.graph.diagnostics.some((issue) => issue.feature === "part"),
     );
@@ -212,19 +242,81 @@ export class SceneViewport {
     this.callbacks.onResourcesChanged?.(
       this.models?.states.filter((state) => resourceIds.has(state.id)) ?? [],
     );
+    if (this.rigView) this.rigView.update(this.rigView.state);
+    if (this.importedView) this.importedView.update(this.importedView.state);
     this.attachSelection();
     const hasContent = this.graph.placements.size > 0;
     if (hasContent && !this.hadContent) this.frameAll();
     this.hadContent = hasContent;
     this.invalidate();
   };
+  setImportedEditing(state?: ImportedViewportState) {
+    if (
+      state?.canTransform !== this.importedView?.state.canTransform ||
+      JSON.stringify(state?.focusPath) !==
+        JSON.stringify(this.importedView?.state.focusPath) ||
+      JSON.stringify(state?.selectedPath) !==
+        JSON.stringify(this.importedView?.state.selectedPath)
+    )
+      this.cancel();
+    if (!state) {
+      this.importedView?.dispose();
+      this.importedView = undefined;
+    } else if (this.importedView) this.importedView.update(state);
+    else this.importedView = new ImportedView(this.graph, state);
+    this.attachSelection();
+    this.invalidate();
+  }
   private attachSelection() {
+    if (this.importedView) {
+      const view = this.importedView;
+      if (
+        !this.readOnly &&
+        view.canManipulate &&
+        contextAllowsGizmo(this.graph.root.matrix)
+      ) {
+        if (this.gizmo.object !== view.selectedObject)
+          this.gizmo.attach(view.selectedObject!);
+      } else this.gizmo.detach();
+      this.outline.box.copy(view.bounds());
+      this.outline.visible = !this.outline.box.isEmpty();
+      return;
+    }
+    if (
+      this.rigView &&
+      (this.rigView.state.selected || this.rigView.state.pose)
+    ) {
+      if (
+        !this.readOnly &&
+        this.rigView.canManipulate &&
+        contextAllowsGizmo(this.graph.root.matrix)
+      ) {
+        this.gizmo.setMode(
+          this.rigView.state.selected?.kind === "control"
+            ? "translate"
+            : "rotate",
+        );
+        if (this.gizmo.object !== this.rigView.selectedObject)
+          this.gizmo.attach(this.rigView.selectedObject!);
+      } else if (
+        !this.readOnly &&
+        this.rigView.canEditStructure &&
+        contextAllowsGizmo(this.graph.root.matrix)
+      ) {
+        this.gizmo.setMode("translate");
+        if (this.gizmo.object !== this.rigView.structureObject)
+          this.gizmo.attach(this.rigView.structureObject);
+      } else this.gizmo.detach();
+      this.outline.visible = false;
+      return;
+    }
     const object = this.selected
       ? this.graph.placements.get(this.selected)
       : undefined;
     const visible = object && isWorldVisible(object);
     if (
       !this.readOnly &&
+      !this.instancePoses?.some((p) => p.instanceId === this.selected) &&
       visible &&
       contextAllowsGizmo(this.graph.root.matrix) &&
       supportsGizmo(this.store.document, this.selected!)
@@ -237,6 +329,74 @@ export class SceneViewport {
     this.outline.visible = !this.outline.box.isEmpty();
   }
 
+  /**
+   * While set, clicks are reported here instead of changing the selection.
+   * Used to test a scene: a click is an event for the clicked occurrence.
+   */
+  onPick: ((target: import("./sceneGraph").SceneTarget | null) => void) | null =
+    null;
+  /** GLB of the open authored rig, built from the pieces now on screen. */
+  exportRig(asset: import("@k511/core").AssemblyAsset) {
+    return import("./rigExport").then(({ exportRigGlb }) =>
+      exportRigGlb(asset, (id) => this.graph.placements.get(id)),
+    );
+  }
+  private nestedPoses: readonly import("./nestedPlayback").NestedPose[] | null =
+    null;
+  setNestedPlayback(
+    poses: readonly import("./nestedPlayback").NestedPose[] | null,
+  ) {
+    if (this.disposed) return;
+    this.nestedPoses = poses?.length ? poses : null;
+    this.graph.applyNested(this.nestedPoses);
+    this.invalidate();
+  }
+  setInstancePoses(poses: readonly InstancePose[] | null) {
+    if (this.disposed) return;
+    this.instancePoses = poses;
+    this.graph.applyInstancePoses(poses);
+    this.attachSelection();
+    this.invalidate();
+  }
+  setImportedPose(
+    instanceId: string,
+    poses: import("./importedAnimation").ImportedNodePose[] | null,
+  ) {
+    if (this.disposed) return;
+    if (this.importedPose && this.importedPose.instanceId !== instanceId)
+      this.graph.applyImportedPose(this.importedPose.instanceId, null);
+    this.importedPreview = undefined;
+    this.importedPose = poses ? { instanceId, poses } : undefined;
+    this.graph.applyImportedPose(instanceId, poses);
+    this.invalidate();
+  }
+  setImportedAnimation(instanceId: string, clip: number | null, time = 0) {
+    if (this.disposed) return;
+    const before = this.importedPreview;
+    if (before && before.instanceId !== instanceId)
+      this.graph.sampleImportedClip(before.instanceId, [], null);
+    this.importedPreview =
+      clip === null ? undefined : { instanceId, clip, time };
+    this.graph.sampleImportedClip(instanceId, [], clip, time);
+    this.invalidate();
+  }
+  setRigEditing(state?: RigViewportState) {
+    const previous = this.rigView?.state;
+    if (
+      this.rigGesture &&
+      (JSON.stringify(previous?.selected) !== JSON.stringify(state?.selected) ||
+        !state?.pose)
+    )
+      this.cancel();
+    if (!state?.asset.rig) {
+      this.rigView?.dispose();
+      this.rigView = undefined;
+      this.graph.sync(this.store.document);
+    } else if (this.rigView) this.rigView.update(state);
+    else this.rigView = new RigView(this.graph, state);
+    this.attachSelection();
+    this.invalidate();
+  }
   setReadOnly(value: boolean) {
     this.readOnly = value;
     this.groundAxes.forEach((axis) => {
@@ -315,7 +475,14 @@ export class SceneViewport {
     return navigationState(this.camera);
   }
   setProjection(mode: ProjectionMode) {
-    if (this.store.isPreviewing || this.disposed || this.contextLost) return;
+    if (
+      this.store.isPreviewing ||
+      this.rigGesture ||
+      this.importedGesture ||
+      this.disposed ||
+      this.contextLost
+    )
+      return;
     if (mode === this.getNavigationState().projection) return;
     const previous = this.camera;
     const height = viewHeight(previous, this.orbit.target);
@@ -354,7 +521,14 @@ export class SceneViewport {
     this.invalidate();
   }
   alignView(axis: ViewAxis) {
-    if (this.store.isPreviewing || this.disposed || this.contextLost) return;
+    if (
+      this.store.isPreviewing ||
+      this.rigGesture ||
+      this.importedGesture ||
+      this.disposed ||
+      this.contextLost
+    )
+      return;
     const distance = Math.max(
       this.camera.position.distanceTo(this.orbit.target),
       0.1,
@@ -401,12 +575,27 @@ export class SceneViewport {
       event.button !== 0 ||
       this.readOnly ||
       this.store.isPreviewing ||
+      this.rigGesture ||
+      this.importedGesture ||
       this.consumedClick
     )
       return;
-    const hit = this.graph.pick(this.rayAt(event.clientX, event.clientY));
-    if (hit) this.callbacks.onActivate?.(hit.instanceId);
-    else if (this.context) this.callbacks.onExitContext?.();
+    if (this.onPick) return;
+    const ray = this.rayAt(event.clientX, event.clientY);
+    if (this.rigView?.pick(ray)) return;
+    if (this.importedView) {
+      const path = this.importedView.pick(ray);
+      if (path) this.importedView.state.onActivate(path);
+      else if (this.importedView.state.focusPath)
+        this.importedView.state.onExit();
+      else if (this.context) this.callbacks.onExitContext?.();
+      return;
+    }
+    const hit = this.graph.pick(ray);
+    if (hit) {
+      if (!this.rigView?.state.pose)
+        this.callbacks.onActivate?.(hit.instanceId);
+    } else if (this.context) this.callbacks.onExitContext?.();
   };
   setSelection(id: string | null) {
     if (id !== this.selected) this.cancel();
@@ -415,12 +604,24 @@ export class SceneViewport {
     this.invalidate();
   }
   setMode(mode: TransformControlsMode) {
+    if (this.rigView?.canManipulate || this.rigView?.canEditStructure) {
+      this.attachSelection();
+      return;
+    }
     if (this.gizmo.mode !== mode) this.cancel();
     this.gizmo.setMode(mode);
     this.invalidate();
   }
-  frameSelection() {
-    if (this.selected) this.frameBounds(this.graph.bounds(this.selected));
+  frameSelection(instanceId = this.selected) {
+    if (this.importedView?.selectedObject) {
+      this.frameBounds(this.importedView.bounds());
+      return;
+    }
+    if (this.rigView?.selectedObject) {
+      this.frameBounds(new Box3().setFromObject(this.rigView.selectedObject));
+      return;
+    }
+    if (instanceId) this.frameBounds(this.graph.bounds(instanceId));
   }
   frameAll() {
     this.frameBounds(this.graph.bounds());
@@ -438,11 +639,53 @@ export class SceneViewport {
     }
   }
   private begin = () => {
+    if (this.importedView?.canManipulate && this.importedView.selectedObject) {
+      this.importedView.state.onStart();
+      this.importedGesture = readObjectTransform(
+        this.importedView.selectedObject,
+      );
+      if (this.pointer) this.pointer.consumed = true;
+      return;
+    }
+    if (this.rigView?.canManipulate) {
+      this.rigGesture = structuredClone(this.rigView.state.pose!);
+      if (this.pointer) this.pointer.consumed = true;
+      return;
+    }
+    if (this.rigView?.canEditStructure) {
+      this.structureGesture = { state: this.rigView.state };
+      if (this.pointer) this.pointer.consumed = true;
+      return;
+    }
     if (!this.selected || this.store.isPreviewing) return;
     if (this.pointer) this.pointer.consumed = true;
     this.gesture.begin(this.selected, "Transform instance");
   };
   private preview = () => {
+    if (!this.suppress && this.importedGesture && this.importedView) {
+      this.importedView.refresh();
+      this.outline.box.copy(this.importedView.bounds());
+      this.invalidate();
+      return;
+    }
+    if (!this.suppress && this.rigGesture && this.rigView) {
+      const pose = this.rigView.poseFromHandle();
+      this.rigView.update({ ...this.rigView.state, pose });
+      this.rigView.state.onPose(pose);
+      this.invalidate();
+      return;
+    }
+    if (!this.suppress && this.structureGesture && this.rigView) {
+      const gesture = this.structureGesture;
+      try {
+        gesture.draft = this.rigView.structureFromHandle(gesture.state.asset);
+        this.rigView.update({ ...gesture.state, asset: gesture.draft });
+      } catch {
+        // A degenerate bone (zero length) keeps the last valid shape.
+      }
+      this.invalidate();
+      return;
+    }
     if (this.suppress || !this.gesture.active || !this.gizmo.object) return;
     try {
       this.gesture.preview(readObjectTransform(this.gizmo.object));
@@ -453,12 +696,102 @@ export class SceneViewport {
     }
   };
   private commit = () => {
+    if (this.importedGesture && this.importedView?.selectedObject) {
+      const initial = this.importedGesture;
+      this.importedGesture = undefined;
+      try {
+        this.importedView.state.onCommit(
+          readObjectTransform(this.importedView.selectedObject),
+          this.gizmo.mode === "translate"
+            ? "position"
+            : this.gizmo.mode === "rotate"
+              ? "rotation"
+              : "scale",
+        );
+      } catch {
+        threePoseAdapter.applyTransform(
+          this.importedView.selectedObject,
+          initial,
+        );
+        this.callbacks.onInvalidTransform();
+      }
+      this.orbit.enabled = true;
+      this.importedView.refresh();
+      this.invalidate();
+      return;
+    }
+    if (this.rigGesture) {
+      this.rigGesture = undefined;
+      this.orbit.enabled = true;
+      const state = this.rigView?.state;
+      if (!this.suppress && state?.pose) state.onPoseCommit?.(state.pose);
+      this.invalidate();
+      return;
+    }
+    if (this.structureGesture) {
+      const { draft, state } = this.structureGesture;
+      this.structureGesture = undefined;
+      this.orbit.enabled = true;
+      if (!this.suppress && draft) state.onStructure?.(draft);
+      this.invalidate();
+      return;
+    }
     if (!this.suppress) this.gesture.commit();
     this.orbit.enabled = true;
     this.invalidate();
   };
   /** Also ends the control's pointer session, so a later pointer-up cannot recommit. */
   cancel = () => {
+    if (this.importedGesture && this.importedView?.selectedObject) {
+      const initial = this.importedGesture;
+      this.importedGesture = undefined;
+      this.suppress = true;
+      this.gizmo.reset();
+      threePoseAdapter.applyTransform(
+        this.importedView.selectedObject,
+        initial,
+      );
+      this.gizmo.pointerUp(null);
+      this.gizmo.disconnect();
+      this.gizmo.connect(this.renderer.domElement);
+      this.suppress = false;
+      this.orbit.enabled = true;
+      this.importedView.refresh();
+      if (this.pointer) this.pointer.consumed = true;
+      this.invalidate();
+      return;
+    }
+    if (this.rigGesture && this.rigView) {
+      const pose = this.rigGesture;
+      this.rigGesture = undefined;
+      this.suppress = true;
+      this.gizmo.reset();
+      this.gizmo.pointerUp(null);
+      this.gizmo.disconnect();
+      this.gizmo.connect(this.renderer.domElement);
+      this.suppress = false;
+      this.rigView.update({ ...this.rigView.state, pose });
+      this.rigView.state.onPose(pose);
+      this.orbit.enabled = true;
+      if (this.pointer) this.pointer.consumed = true;
+      this.invalidate();
+      return;
+    }
+    if (this.structureGesture && this.rigView) {
+      const { state } = this.structureGesture;
+      this.structureGesture = undefined;
+      this.suppress = true;
+      this.gizmo.reset();
+      this.gizmo.pointerUp(null);
+      this.gizmo.disconnect();
+      this.gizmo.connect(this.renderer.domElement);
+      this.suppress = false;
+      this.rigView.update(state);
+      this.orbit.enabled = true;
+      if (this.pointer) this.pointer.consumed = true;
+      this.invalidate();
+      return;
+    }
     if (!this.gesture.active) return;
     this.suppress = true;
     this.gizmo.reset();
@@ -472,7 +805,13 @@ export class SceneViewport {
     this.sync();
   };
   private keyboard = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && this.gesture.active) {
+    if (
+      event.key === "Escape" &&
+      (this.gesture.active ||
+        this.rigGesture ||
+        this.structureGesture ||
+        this.importedGesture)
+    ) {
       event.preventDefault();
       event.stopPropagation();
       this.cancel();
@@ -518,6 +857,26 @@ export class SceneViewport {
       Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4
     )
       return;
+    if (this.onPick) {
+      this.onPick(this.graph.pick(this.rayAt(event.clientX, event.clientY)));
+      return;
+    }
+    if (!this.readOnly && this.importedView) {
+      this.importedView.state.onSelect(
+        this.importedView.pick(this.rayAt(event.clientX, event.clientY)),
+      );
+      return;
+    }
+    if (!this.readOnly && this.rigView) {
+      const selected = this.rigView.pick(
+        this.rayAt(event.clientX, event.clientY),
+      );
+      if (selected) {
+        this.rigView.state.onSelect(selected);
+        return;
+      }
+      if (this.rigView.state.pose) return;
+    }
     if (!this.readOnly)
       this.callbacks.onSelect(
         this.graph.pick(this.rayAt(event.clientX, event.clientY))?.instanceId ??
@@ -532,7 +891,13 @@ export class SceneViewport {
       this.orbit.update();
       this.fitDepth();
       this.scene.updateMatrixWorld(true);
-      if (this.selected && this.outline.visible)
+      this.importedView?.syncOverlay(
+        this.camera,
+        this.renderer.domElement.clientHeight,
+      );
+      if (this.importedView && this.outline.visible)
+        this.outline.box.copy(this.importedView.bounds());
+      else if (this.selected && this.outline.visible)
         this.outline.box.copy(this.graph.bounds(this.selected));
       this.renderer.render(this.scene, this.camera);
       this.callbacks.onViewChanged?.(this.getNavigationState());
@@ -557,6 +922,8 @@ export class SceneViewport {
     canvas.removeEventListener("webglcontextlost", this.loseContext);
     this.orbit.dispose();
     this.gizmo.dispose();
+    this.importedView?.dispose();
+    this.rigView?.dispose();
     this.graph.dispose();
     this.contextLayer?.dispose();
     this.unsubscribeModels?.();

@@ -2,9 +2,9 @@
 issue: null
 status: in-progress
 scope_status: approved
-implementation_status: phase-3.3-complete
+implementation_status: phase-5.1.1-5.1.4-5.1.5-5.1.6-complete
 created: 2026-10-28
-updated: 2026-10-29
+updated: 2026-10-30
 repository: K511_skeletal3D
 baseline_repository: tmog
 baseline: c9da6b72cf31cf1cf9d83b1062522b359afc16be
@@ -15,8 +15,11 @@ supersedes: null
 
 Read [the specification](spec.md) for accepted scope, nomenclature, architecture,
 behavior, UI/UX, Design System inventory, and source references. This plan
-records implementation progress. Phases 1, 2, 3.1, 3.2 and 3.3 are implemented and verified;
-phases 3.4–6 remain outstanding. See the evidence below.
+records implementation progress. Phases 1–4.4 are implemented and verified.
+The added 4.5 imported-skeleton support passes automated checks; visual acceptance
+still requires its two-copy visual scenario. Phases 5.1.1, 5.1.4, 5.1.5 and 5.1.6 now deliver
+scope-owned animation collections, editable imported clips/components, on-demand timeline rows and static mesh content editing; the rest of phases 5–6
+remains outstanding. See the evidence below.
 
 The working repository is `K511_skeletal3D`, located at
 `D:/Trabajo/Proyectos_LEGION/26_200_Kaizen/Tarea511_skeletal3D/_Repos/K511_skeletal3D`.
@@ -31,7 +34,7 @@ code and later integration. The recorded baseline commit belongs to TMOG.
 - Check a parent only when every required child and its exit criteria pass.
 - Record validation evidence beside the relevant phase before checking it off.
 - Update this plan and the specification when implementation changes the design.
-- Discovery, accepted decisions, and phases 1–2 and 3.1–3.3 are complete. Later work
+- Discovery, accepted decisions, and the original phases 1–4.4 are complete. Later work
   remains unchecked. No issue number, assignee, estimate, or implementation PR
   is implied by this document.
 
@@ -303,11 +306,11 @@ Phase **2** is complete. Assembly composition followed in **3.1**, verified belo
 
 The approved [GUI refinement plan](../2026-10-29-editor-gui/plan.md) is complete.
 See the [implementation and verification report](../../gui-refinement.md).
-Phase 3.4 remains the next consolidated acceptance checkpoint.
+Phase 3.4 consolidated acceptance is recorded below.
 
 ## 3. Nested assemblies, asset drafts, and overrides
 
-- [ ] **3. Complete reusable assemblies and safe linked-instance updates.**
+- [x] **3. Complete reusable assemblies and safe linked-instance updates.**
   - [x] **3.1 Implement assembly composition.**
     - [x] **3.1.1** Create assemblies from selected objects; add/remove/reorder
           children and nest references to other assembly assets.
@@ -331,16 +334,16 @@ Phase 3.4 remains the next consolidated acceptance checkpoint.
           retain local data and provide explicit resolution instead of partial
           updates or silent deletion.
     - [x] **3.3.4** Make publication and propagation coherently undoable.
-  - [ ] **3.4 Validate and record phase evidence.**
-    - [ ] **3.4.1** Update a nested asset used twice in one assembly and by two
+  - [x] **3.4 Validate and record phase evidence.**
+    - [x] **3.4.1** Update a nested asset used twice in one assembly and by two
           scene instances; verify target identity and override precedence.
-    - [ ] **3.4.2** Verify rename/reorder stability, reset-to-inheritance,
+    - [x] **3.4.2** Verify rename/reorder stability, reset-to-inheritance,
           deletion conflicts, and undo/redo across a published update.
 
 Context: specification sections 3.2 and 4; current prefab types and propagation
 actions as comparison points, not proof that these requirements already work.
 Exit: the library updates linked assemblies without losing local edits.
-Subphases 3.1, 3.2 and 3.3 are verified below. Full phase 3 propagation acceptance remains outstanding.
+Subphases 3.1–3.4 and propagation acceptance are verified below.
 
 ### Phase 3.1 evidence — 2026-10-29
 
@@ -432,62 +435,151 @@ See the [asset-draft guide](../../phase-3.2-asset-drafts.md),
 See the [override and conflict guide](../../phase-3.3-overrides.md),
 [retained conflict](../../evidence/phase-3.3/conflict.png) and
 [resolved scene](../../evidence/phase-3.3/linked-overrides.png).
-**3.3** is complete; phase **3** remains open until **3.4** acceptance is recorded.
+**3.3** is complete; phase **3.4** consolidated acceptance is recorded below.
 No shared TMOG or Timeline411 source was changed.
+
+### Phase 3.4 consolidated acceptance — 2026-10-29
+
+- **3.4.1:** the existing eight-test reconciliation suite was rerun as part of the full 199-test pass. Its fixture uses the same inner asset twice in one outer assembly and two scene instances. Repeated nested publications preserve explicit local position/material values while other occurrences inherit new values; instance placements stay unchanged. Additional assertions verify inner-definition, outer-occurrence and scene-override precedence.
+- **3.4.2:** the same suite verifies stable IDs across rename/reorder, Reset to Asset, serialization, deletion conflict staging, cancel/remap/discard, stale publication and coherent undo/redo. The three override UI tests and contextual workspace tests also pass. Browser evidence from phase 3.3 is linked above; this checkpoint consolidates those scenarios with the current regression run.
+
+Phase **3** is complete and its prerequisite for phase 4 is satisfied.
 
 ## 4. Rigid skeleton authoring, FK, and two-bone IK
 
-- [ ] **4. Complete the first-version rig authoring workflow, including IK.**
-  - [ ] **4.1 Implement rest-skeleton editing.**
-    - [ ] **4.1.1** Add, rename, parent, and remove bones; edit their origin,
+- [x] **4. Complete the first-version rig authoring workflow, including IK.**
+  - [x] **4.1 Implement rest-skeleton editing.**
+    - [x] **4.1.1** Add, rename, parent, and remove bones; edit their origin,
           endpoint/orientation, length, and rest transform.
-    - [ ] **4.1.2** Show selectable bones and hierarchy feedback; separate
+    - [x] **4.1.2** Show selectable bones and hierarchy feedback; separate
           Structure mode from Pose/Animation mode.
-    - [ ] **4.1.3** Validate parent cycles, invalid lengths, unsupported scale,
+    - [x] **4.1.3** Validate parent cycles, invalid lengths, unsupported scale,
           and references affected by structural edits.
-  - [ ] **4.2 Implement rigid bindings.**
-    - [ ] **4.2.1** Bind each piece to one bone with a preserved rest offset;
+  - [x] **4.2 Implement rigid bindings.**
+    - [x] **4.2.1** Bind each piece to one bone with a preserved rest offset;
           allow one bone to control multiple pieces.
-    - [ ] **4.2.2** Unbind/rebind without jumping where the transform is
+    - [x] **4.2.2** Unbind/rebind without jumping where the transform is
           representable; keep semantic ownership and transform binding explicit.
-    - [ ] **4.2.3** Verify nested assembly placement is applied exactly once.
-  - [ ] **4.3 Implement FK and analytic two-bone IK.**
-    - [ ] **4.3.1** Support direct FK posing and two fixed-length segment chains
+    - [x] **4.2.3** Verify nested assembly placement is applied exactly once.
+  - [x] **4.3 Implement FK and analytic two-bone IK.**
+    - [x] **4.3.1** Support direct FK posing and two fixed-length segment chains
           with end-effector and pole controls.
-    - [ ] **4.3.2** Resolve targets in rig-local space, clamp unreachable goals,
+    - [x] **4.3.2** Resolve targets in rig-local space, clamp unreachable goals,
           and handle straight/folded/collinear cases deterministically.
-    - [ ] **4.3.3** Display target, pole, chain, and reach feedback with numeric
+    - [x] **4.3.3** Display target, pole, chain, and reach feedback with numeric
           input alternatives to 3D manipulation.
-    - [ ] **4.3.4** Enforce one transform writer per controlled chain and
+    - [x] **4.3.4** Enforce one transform writer per controlled chain and
           validate conflicting/cyclic constraints.
-  - [ ] **4.4 Validate and record phase evidence.**
-    - [ ] **4.4.1** Test length preservation, attainable end positions,
+  - [x] **4.4 Validate and record phase evidence.**
+    - [x] **4.4.1** Test length preservation, attainable end positions,
           unreachable targets, pole direction, singularities, and transformed
           parent assemblies with numerical tolerances documented in the tests.
-    - [ ] **4.4.2** Build and pose an articulated arm, then undo its binding and
+    - [x] **4.4.2** Build and pose an articulated arm, then undo its binding and
           rest edits; verify that preview did not mutate rest data.
 
 Context: specification section 5 and its Blender references. Exit: an author
 can build a rigid articulated object and control it through FK and two-bone
 IK. Imported skeletal playback alone is not sufficient. Phase 4 validation
-has not run.
+is recorded below.
+
+### Phase 4 implementation evidence — 2026-10-29
+
+All tasks 4.1–4.4 are verified. See the [rig authoring guide](../../phase-4-rigging.md) for controls, contracts, limitations and screenshots.
+
+- **4.1:** the existing inspector creates a rig, edits a selectable bone hierarchy, names, parents, rest origin/orientation and length, and separates Structure from transient Pose. Reparenting preserves world rest placement. Domain validation rejects cycles, invalid lengths, unsupported scale and dangling references atomically.
+- **4.2:** direct definition pieces, including complete nested assemblies, bind to one bone with a preserved rest offset; one bone can drive multiple pieces. Rebind/unbind and rest edits preserve authored placement. Semantic ownership remains unchanged. Nested parent translation, rotation and uniform scale are applied exactly once.
+- **4.3:** deterministic analytic two-bone IK provides target/pole handles and numeric controls, reach/clamp feedback and fixed segment lengths. FK rotation input and gizmos are available for FK-owned bones. Active IK chains reject competing writers; independent rig-local controls avoid feedback cycles.
+- **4.4:** 14 mathematical/contract tests, four rig inspector tests and a real TransformControls cancellation regression pass. The two-piece arm fixture verifies lengths to eight decimal places and endpoint error below 0.0000001 units. The browser flow creates and poses a two-bone rig, tests FK in context, undoes binding/rest edits and restores both linked instances to rest. Preview changes neither serialized rest nor authored history.
+- **Checks:** 199 tests in 27 files pass; core/app TypeScript, lint and module boundaries, production build and formatting pass. The existing Vite bundle-size warning remains. No shared TMOG or Timeline411 source was changed.
+
+Phase **4** is complete. Pose preview does not author clips; phase **5** remains outstanding.
+
+### 4.5 Follow-up: imported GLB skeletons and clip preview
+
+- [ ] **4.5 Complete imported skeleton support and visual acceptance.**
+  - [x] **4.5.1** Accept and validate GLB skins, retain source clips and serializable metadata.
+  - [x] **4.5.2** Isolate cloned skeletons, materials and animation state per occurrence; preserve shared immutable resources and disposal.
+  - [x] **4.5.3** Expose skeleton identification and transient clip selection, play/pause, seeking and rest reset in the inspector.
+  - [ ] **4.5.4** Complete verification.
+    - [x] **4.5.4.1** Verify invalid data, deformation, independent copies, unnamed targets, resource lifetime, serialization, undo, the import dialog and actual supplied files.
+    - [ ] **4.5.4.2** Finish the two-copy browser placement/isolation scenario. Character/fox texture rendering and playback are now verified by 5.1.4.
+
+Automated evidence: **205 tests in 29 files** in the full run, followed by
+**12 passing tests in 3 files** after adding two regression cases. The real
+character imports with 11 bones and three clips; both byte-identical fox files
+import with 32 bones and one clip. CPU sampling is finite. The headless fox
+check substitutes its image texture, so it does not verify texture appearance.
+The original browser attempt stopped at URL verification. Phase 5.1.4 later
+verified real character/fox rendering and playback in isolated Chromium; the
+separate two-copy placement/isolation visual scenario is still pending.
+
+See the [imported skeleton guide](../../phase-4.5-imported-skeletons.md) for the
+workflow, limits and evidence. Imported MeshObjects retain their skeleton and
+clips; they are not converted into editable rigid rigs. Timeline411 authoring
+remains phase 5.
+
+### 4.6 Follow-up: legacy specular/glossiness materials
+
+- [x] **4.6.1** Identify the supplied butterfly's required legacy material extension.
+- [x] **4.6.2** Support its BRDF inputs, textures and clone lifetime in the Three.js adapter without rewriting source bytes.
+- [x] **4.6.3** Verify material regressions and import/play the actual file with real image decoding and shader compilation.
+- [x] **4.6.4** Complete regression/build/lint/format checks and record evidence.
+
+All 215 tests in 30 files pass; core/app TypeScript, production build, lint,
+module boundaries, formatting and whitespace checks pass. The existing bundle-size
+warning remains. No shared TMOG or Timeline411 source was changed.
+
+See the [legacy material guide](../../phase-4.6-legacy-materials.md). Browser
+verification uses an isolated Chromium test session with WebGL2/SwiftShader;
+the butterfly displays its textures and plays its 9.6-second clip without
+JavaScript or shader errors. This material compatibility extension does not
+complete Timeline411 authoring or the separate outstanding 4.5 visual checklist.
 
 ## 5. Multiple animation clips with Timeline411
 
 - [ ] **5. Complete asset-local animation authoring and independent playback.**
   - [ ] **5.1 Implement clip collection and authoring bindings.**
-    - [ ] **5.1.1** Create, rename, duplicate, select, and remove clips with
-          stable clip IDs and Timeline411 sheets.
-    - [ ] **5.1.2** Add selected parts, bones, and IK controls to the timeline;
+    - [x] **5.1.1** Create, rename, duplicate, select, and remove clips with
+          stable clip IDs and Timeline411 sheets. See the [collection guide](../../phase-5.1.1-animation-collections.md).
+      - [x] **5.1.1.1** Stable-ID collection contracts, source overlays and suppression, independent copies and legacy compatibility.
+      - [x] **5.1.1.2** New/Duplicate/Rename/Delete controls, named forms, validation, deletion confirmation and empty states.
+      - [x] **5.1.1.3** Scene/draft publication, history and referenced-clip protection.
+      - [x] **5.1.1.4** Complete automated, browser and build verification.
+      - [x] **5.1.1.5** Record evidence and update the documentation.
+    - [ ] **5.1.2** Add selected Scene/assembly instances, bones, and IK controls to the open scope timeline;
           edit keyframes, duration, frame grid, and supported easing curves.
+      - [x] **5.1.2.1** Move animation collection management to an Inspector list above Rig.
+      - [x] **5.1.2.2** Add selected Scene/assembly instances with stable IDs and undoable references; activate properties individually (5.1.6).
+      - [x] **5.1.2.3** Preview instance tracks, reveal/highlight selection and restore authored transforms.
+      - [x] **5.1.2.4** Complete automated/browser verification and the [instance track guide](../../phase-5.1.2-instance-tracks.md).
+      - [ ] **5.1.2.5** Add authored rigid-rig bone and IK control target authoring and evaluation integration; imported bone editing is covered by 5.1.6.
     - [ ] **5.1.3** Add Insert Pose as one undoable multi-channel edit and
           preserve the distinction between rest data, static values, and keys.
+    - [x] **5.1.4** Deliver the accepted [imported animation workbench](../../phase-5.1.4-imported-timeline.md).
+      - [x] **5.1.4.1** Full-height sidebars, central viewport and resizable Timeline411.
+      - [x] **5.1.4.2** Serializable GLB clip import with stable bone/node bindings.
+      - [x] **5.1.4.3** Editable keys, easing, scrubbing and isolated preview.
+      - [x] **5.1.4.4** Save/discard, guarded navigation and undoable asset publication.
+      - [x] **5.1.4.5** Automated and real-browser evidence and compatibility checks.
+    - [x] **5.1.5** Deliver [asset content editing and timeline scopes](../../phase-5.1.5-asset-scopes.md).
+      - [x] **5.1.5.1** Serializable private mesh elements, imported assemblies, Scene clips and legacy migration.
+      - [x] **5.1.5.2** Mesh element selection, transforms/materials, origin-relative publication and history.
+      - [x] **5.1.5.3** Canonical imported Assembly3D/RiggedAssembly classification and intact skeleton rendering.
+      - [x] **5.1.5.4** Scope-owned timeline: selection retains scope; entering an asset changes scope.
+      - [x] **5.1.5.5** Automated regression, real-browser selection/gizmo/clip evidence, builds and documentation.
+    - [x] **5.1.6** Deliver [component editing and on-demand timeline rows](../../phase-5.1.6-component-editing.md).
+      - [x] **5.1.6.1** Reference-only addition, native property catalog and collapsed, lazily mounted rows/keyframes.
+      - [x] **5.1.6.2** Independent MeshObject copies in either context with private IDs, undo and publication.
+      - [x] **5.1.6.3** Imported component hierarchy, selectable meshes/bones and isolation with intact skin bindings.
+      - [x] **5.1.6.4** Base overrides, Animation transform keys, controller/gizmo integration and selection synchronization.
+      - [x] **5.1.6.5** Automated/browser verification, production/compatibility builds and documentation.
   - [ ] **5.2 Complete quaternion/interpolation integration.**
-    - [ ] **5.2.1** Prove a quaternion value/interpolator path through the core
+    - [x] **5.2.1** Prove a quaternion value/interpolator path through the core
           and its editor; verify normalization and shortest-path interpolation.
-    - [ ] **5.2.2** Preserve existing document and Euler-track behavior. Close
+    - [x] **5.2.2** Preserve existing document and Euler-track behavior. Close
           this investigation with round-trip and interpolation regression tests,
           not merely a viewport demonstration.
+    - [ ] **5.2.3** Import and edit glTF CUBICSPLINE tangents without changing interpolation.
   - [ ] **5.3 Implement isolated runtime evaluation.**
     - [ ] **5.3.1** Give each instance independent playback time and pose;
           keep shared definitions immutable to players.
@@ -512,6 +604,39 @@ Context: specification section 6.1; Timeline411 evaluator, property types,
 player, object API, view, and existing editor integration tests. Exit: several
 editable clips work with independent instances and deterministic nested timing.
 Phase 5 validation has not run.
+
+### 5.1.5 Evidence — 2026-10-30
+
+237 tests in 36 files pass. Production and compatibility builds, TypeScript,
+lint and dependency boundaries pass. Chromium verifies the real character GLB
+as RiggedAssembly, scoped selection/entry, edited clip save/reopening/playback,
+Scene collection isolation, static textured submesh picking, gizmo dragging and
+undo, numeric position/rotation/scale, Save Asset and reopening. Source bytes
+remain unchanged. See the [guide and screenshots](../../phase-5.1.5-asset-scopes.md).
+Scene/assembly target authoring, rigid-rig channels and nested playback remain
+unchecked in 5.1.2/5.3/5.4. No shared Timeline411 source changes were needed.
+
+### 5.1.1 Evidence — 2026-10-29
+
+The [collection guide](../../phase-5.1.1-animation-collections.md) records contracts,
+controls and evidence. New, duplicate, rename, select and delete work with stable
+IDs for imported and authored asset clips. Scene publication and draft Save Asset
+are reversible; deleted source clips stay suppressed while the GLB stays intact.
+229 tests in 34 files pass, followed by 7 targeted keyboard/history tests. TypeScript,
+lint, production/compatibility builds, formatting and whitespace checks pass.
+The real-character browser flow verifies all operations, isolated copy edits,
+dirty guards, publication and playback. No new shared Timeline411 changes.
+
+### 5.1.4 Evidence — 2026-10-29
+
+The [workbench guide](../../phase-5.1.4-imported-timeline.md) records the new layout,
+editable GLB tracks, publication workflow, source preservation and scope limits.
+220 laboratory tests and 134 shared Timeline411/TMOG tests pass. Targeted checks
+also pass after the row-window optimization. TypeScript, lint, production and
+compatibility builds pass. Real character, fox and butterfly clips render/play;
+character editing, both save workflows, undo/redo and resizing are verified.
+Quaternion integration preserves the existing Euler/document tests. Phase 5
+remains open for authored rig clips, IK channels, CUBICSPLINE and nested schedules.
 
 ## 6. Events, portable projects, and integration readiness
 
@@ -611,3 +736,27 @@ The checked discovery/decision tasks refer to the conversation and source
 inspection at the recorded baseline. Checked phase 1 tasks refer to the
 implementation and evidence in section 1.7. Existing unrelated files in TMOG,
 including the #511 draft, are outside this implementation.
+
+### 5.1.2 Instance increment evidence — 2026-10-30
+
+Inspector Animations now owns collection management; the center retains the shared
+timeline and compact controls. Scene and assembly instances can be added with
+position/rotation/scale keys. Selection highlights/reveals existing rows without
+duplicates. 244 K511 tests, 135 upstream tests, targeted preview-isolation tests,
+TypeScript/lint/format checks, production and compatibility builds pass.
+Chromium verifies body/cap tracks, interpolated preview, persistence/reopening,
+scope isolation and real character.glb regression without browser errors.
+See the [guide and screenshots](../../phase-5.1.2-instance-tracks.md).
+The parent 5.1.2 checkbox stays open for bone/IK authoring; 5.3/5.4 retain runtime
+scheduling and nested playback work.
+
+### 5.1.6 Component editing evidence — 2026-10-30
+
+The [component guide](../../phase-5.1.6-component-editing.md) records reference-only
+target addition and native property activation, private MeshObject copies, imported
+component selection/isolation, Base overrides and Animation transform keying.
+253 K511 tests and 136 upstream tests pass, plus 19 focused runtime regressions.
+Actual character.glb is verified in Chromium without browser errors. TypeScript,
+lint, formatting, production and TMOG compatibility builds pass. Shared Timeline411
+adds opt-in initial collapse/lazy keyframe DOM while preserving its default behavior.
+Rigid-rig bone/IK channels, Insert Pose and nested playback remain unchecked.

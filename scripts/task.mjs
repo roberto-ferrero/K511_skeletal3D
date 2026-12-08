@@ -29,7 +29,7 @@ if (
   !existsSync(path.join(root, ".local/upstream.json"))
 )
   throw new Error(
-    "Connect the upstream sources first: pnpm run setup <TMOG checkout path>",
+    "Connect the upstream sources first: npm run setup <TMOG checkout path>",
   );
 switch (task) {
   case "dev":

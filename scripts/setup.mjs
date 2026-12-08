@@ -14,7 +14,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argument = process.argv[2] ?? process.env.TMOG_SOURCE_ROOT;
 if (!argument) {
   throw new Error(
-    "Run pnpm run setup <absolute TMOG checkout path> or set TMOG_SOURCE_ROOT.",
+    "Run npm run setup <absolute TMOG checkout path> or set TMOG_SOURCE_ROOT.",
   );
 }
 const upstream = path.resolve(argument);

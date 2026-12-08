@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, NumberInput } from "@tmog/react";
 import { useTranslation } from "react-i18next";
 import {
@@ -101,7 +101,7 @@ function TransformField({
   value: number;
 }) {
   const { t } = useTranslation();
-  const [gesture] = useState(() => new InstanceTransformGesture(store));
+  const gesture = useMemo(() => new InstanceTransformGesture(store), [store]);
   const [draft, setDraft] = useState<string | number>(value);
   const [error, setError] = useState(false);
   const editing = useRef(false);

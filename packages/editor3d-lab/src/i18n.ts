@@ -1,8 +1,18 @@
+import { componentMessages } from "./componentMessages";
+import { animationMessages } from "./animationMessages";
+import { importedMessages } from "./importedMessages";
+import { rigMessages } from "./rigMessages";
+import { eventMessages } from "./eventMessages";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 export const messages = {
   en: {
     translation: {
+      components: componentMessages.en,
+      rig: rigMessages.en,
+      events: eventMessages.en,
+      imported: importedMessages.en,
+      animation: animationMessages.en,
       provisional: "Provisional",
       provisionalControl: "Provisional · laboratory control",
       resizeLibraryHierarchy: "Resize library and instances",
@@ -31,7 +41,7 @@ export const messages = {
         "The original context no longer exists. The draft is shown in isolation.",
       assetDefinition: "Asset definition",
       assetType: "Asset type",
-      assetTypeMesh: "Mesh asset without editable child objects",
+      assetTypeMesh: "Static mesh block with private editable elements",
       assetTypeAssembly: "Compound asset with editable child instances",
       assetTypeRigged: "Compound asset with a rig component",
       localField: "Local",
@@ -219,8 +229,6 @@ export const messages = {
         busy: "Finish the active transform edit, then retry the import.",
       },
       importWarnings: {
-        animationsIgnored:
-          "Imported as a static model; animation clips are not played.",
         camerasIgnored: "Imported cameras are not used by the editor.",
         extraScenesIgnored:
           "Only the default GLB scene is displayed. The complete original file is retained.",
@@ -265,6 +273,32 @@ export const messages = {
       nameError: "Use 1–160 characters.",
       theme: "Dark theme",
       loadExample: "Load example scene",
+      extract: {
+        toMesh: "New MeshObject from selection ({{count}})",
+        toAssembly: "New Assembly3D from selection ({{count}})",
+        hint: "Copy the selected parts into a new library asset. This MeshObject does not change. Ctrl/Cmd + click selects several parts.",
+        part: "part",
+        meshType: "MeshObject",
+        assemblyType: "Assembly3D",
+        done: 'Created {{type}} "{{name}}" in the library.',
+        failed: "Could not create the new asset.",
+        empty: "Select at least one part.",
+      },
+      projectFile: {
+        save: "Save project",
+        saveHint:
+          "Download the scene, library, animations and models as one file.",
+        open: "Open project",
+        openHint:
+          "Replace the current project with a saved file. Undo restores it.",
+        file: "Project file",
+        saved: "Project file downloaded.",
+        opened: "Project opened.",
+        invalidFile: "This is not a valid K511 project file.",
+        unsupportedVersion: "This project file was made by a newer version.",
+        missingResource: "A model used by the project is missing.",
+        invalidBytes: "A model inside the project file is damaged.",
+      },
       localSpace: "Local coordinates",
       transformTools: "Transform tools",
       translate: "Move",
@@ -295,11 +329,16 @@ export const messages = {
       scaledParent:
         "This parent has non-uniform or reflected scale. Edit local values here; the gizmo is disabled.",
       partialRendering:
-        "Separate texture overrides, other property overrides and rig poses are not evaluated in this phase.",
+        "Separate texture overrides and unsupported property overrides are not evaluated in this phase.",
     },
   },
   es: {
     translation: {
+      components: componentMessages.es,
+      rig: rigMessages.es,
+      events: eventMessages.es,
+      imported: importedMessages.es,
+      animation: animationMessages.es,
       provisional: "Provisional",
       provisionalControl: "Provisional · control de laboratorio",
       resizeLibraryHierarchy: "Ajustar librería e instancias",
@@ -330,7 +369,8 @@ export const messages = {
         "El contexto original ya no existe. El borrador se muestra aislado.",
       assetDefinition: "Definición del asset",
       assetType: "Tipo de asset",
-      assetTypeMesh: "Asset de malla sin objetos hijos editables",
+      assetTypeMesh:
+        "Bloque de mallas estáticas con elementos internos editables",
       assetTypeAssembly: "Asset compuesto con instancias hijas editables",
       assetTypeRigged: "Asset compuesto con un componente de rig",
       localField: "Local",
@@ -522,8 +562,6 @@ export const messages = {
         busy: "Termina la edición de la transformación y reintenta la importación.",
       },
       importWarnings: {
-        animationsIgnored:
-          "Importado como modelo estático; los clips de animación no se reproducen.",
         camerasIgnored: "El editor no utiliza las cámaras importadas.",
         extraScenesIgnored:
           "Solo se muestra la escena predeterminada del GLB. Se conserva el archivo original completo.",
@@ -570,6 +608,32 @@ export const messages = {
       nameError: "Usa entre 1 y 160 caracteres.",
       theme: "Tema oscuro",
       loadExample: "Cargar escena de ejemplo",
+      extract: {
+        toMesh: "Nuevo MeshObject con la selección ({{count}})",
+        toAssembly: "Nuevo Assembly3D con la selección ({{count}})",
+        hint: "Copia las partes seleccionadas en un asset nuevo de la librería. Este MeshObject no cambia. Ctrl/Cmd + clic selecciona varias partes.",
+        part: "parte",
+        meshType: "MeshObject",
+        assemblyType: "Assembly3D",
+        done: 'Creado el {{type}} "{{name}}" en la librería.',
+        failed: "No se pudo crear el asset nuevo.",
+        empty: "Selecciona al menos una parte.",
+      },
+      projectFile: {
+        save: "Guardar proyecto",
+        saveHint:
+          "Descarga la escena, la librería, las animaciones y los modelos en un solo archivo.",
+        open: "Abrir proyecto",
+        openHint:
+          "Sustituye el proyecto actual por un archivo guardado. Deshacer lo recupera.",
+        file: "Archivo de proyecto",
+        saved: "Archivo de proyecto descargado.",
+        opened: "Proyecto abierto.",
+        invalidFile: "No es un archivo de proyecto K511 válido.",
+        unsupportedVersion: "Este archivo es de una versión más nueva.",
+        missingResource: "Falta un modelo que usa el proyecto.",
+        invalidBytes: "Un modelo dentro del archivo está dañado.",
+      },
       localSpace: "Coordenadas locales",
       transformTools: "Herramientas de transformación",
       translate: "Mover",
@@ -601,7 +665,7 @@ export const messages = {
       scaledParent:
         "El padre tiene escala no uniforme o reflejada. Edita los valores locales aquí; el gizmo está desactivado.",
       partialRendering:
-        "Las texturas externas al GLB, otras modificaciones locales y poses de rig quedan para fases posteriores.",
+        "Las texturas externas al GLB y otras modificaciones locales no soportadas quedan para fases posteriores.",
     },
   },
 };

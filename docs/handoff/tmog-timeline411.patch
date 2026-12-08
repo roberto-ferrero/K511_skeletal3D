@@ -1,0 +1,526 @@
+diff --git a/tmog-frontend-react/src/features/timeline/core/objectApi.ts b/tmog-frontend-react/src/features/timeline/core/objectApi.ts
+index 545eaa00504ca459a29c35a83358315d9f7be555..599940514ccbbb15b55931f39a1db9ad2ec2a180 100644
+--- a/tmog-frontend-react/src/features/timeline/core/objectApi.ts
++++ b/tmog-frontend-react/src/features/timeline/core/objectApi.ts
+@@ -402,9 +402,15 @@ export class TimelineComposition {
+     }
+     if (existing) this.detachObject(id)
+ 
+-    this.timeline.store.transaction('Declarar objeto', (transaction) => {
+-      transaction.ensureObject({sheetId: this.id, objectKey: id})
+-    })
++    const sheet = this.timeline.document.sheetsById[this.id]
++    if (
++      !Object.hasOwn(sheet.staticOverrides.byObject, id) ||
++      !Object.hasOwn(sheet.sequence?.tracksByObject ?? {}, id)
++    ) {
++      this.timeline.store.transaction('Declarar objeto', (transaction) => {
++        transaction.ensureObject({sheetId: this.id, objectKey: id})
++      })
++    }
+     const object = new TimelineObject<Props>(this, id, normalized)
+     this.objects.set(id, object as TimelineObject)
+     this.timeline.registerObject(object as TimelineObject)
+diff --git a/tmog-frontend-react/src/features/timeline/core/propTypes.ts b/tmog-frontend-react/src/features/timeline/core/propTypes.ts
+index eb3d2aed8faecb6e821827a3814d9564f0dd2e15..b9dd713f78528867ec2042489fff897700597eb2 100644
+--- a/tmog-frontend-react/src/features/timeline/core/propTypes.ts
++++ b/tmog-frontend-react/src/features/timeline/core/propTypes.ts
+@@ -1,5 +1,7 @@
+ import type {PropertyPath, SerializableMap, SerializableValue} from './model'
+ import {encodePropertyPath} from './paths'
++import {interpolateQuaternion, sanitizeQuaternion} from './quaternion'
++import type {QuaternionValue} from './quaternion'
+ 
+ export interface RgbaValue extends SerializableMap {
+   r: number
+@@ -30,6 +32,7 @@ export type TimelinePropTypeName =
+   | 'string'
+   | 'stringLiteral'
+   | 'rgba'
++  | 'quaternion'
+   | 'image'
+   | 'file'
+   | 'compound'
+@@ -68,6 +71,7 @@ export interface StringLiteralPropTypeConfig<Value extends string = string>
+ }
+ 
+ export type RgbaPropTypeConfig = SimplePropTypeConfig<'rgba', RgbaValue>
++export type QuaternionPropTypeConfig = SimplePropTypeConfig<'quaternion', QuaternionValue>
+ 
+ export type ImagePropTypeConfig = SimplePropTypeConfig<'image', ImageValue>
+ 
+@@ -85,6 +89,7 @@ export type TimelinePropTypeConfig =
+   | StringPropTypeConfig
+   | StringLiteralPropTypeConfig
+   | RgbaPropTypeConfig
++  | QuaternionPropTypeConfig
+   | ImagePropTypeConfig
+   | FilePropTypeConfig
+   | CompoundPropTypeConfig
+@@ -145,6 +150,17 @@ interface CommonOptions<Value> {
+ }
+ 
+ export const timelineTypes = {
++  quaternion(
++    defaultValue: QuaternionValue = {x: 0, y: 0, z: 0, w: 1},
++    options: {readonly label?: string} = {},
++  ): QuaternionPropTypeConfig {
++    const value = sanitizeQuaternion(defaultValue)
++    if (!value) throw new Error('Quaternion necesita cuatro componentes finitos y longitud distinta de cero')
++    return markConfig({
++      type: 'quaternion', default: value, label: options.label,
++      sanitize: sanitizeQuaternion, interpolate: interpolateQuaternion,
++    })
++  },
+   number(
+     defaultValue: number,
+     options: {
+diff --git a/tmog-frontend-react/src/features/timeline/core/quaternion.ts b/tmog-frontend-react/src/features/timeline/core/quaternion.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..526a5f677d68ec267ee0eab19bee3a93d067d2d6
+--- /dev/null
++++ b/tmog-frontend-react/src/features/timeline/core/quaternion.ts
+@@ -0,0 +1,50 @@
++import type { SerializableMap } from "./model";
++
++export interface QuaternionValue extends SerializableMap {
++  x: number;
++  y: number;
++  z: number;
++  w: number;
++}
++
++/** Serializable rotations are normalized at the authoring boundary. */
++export function sanitizeQuaternion(
++  input: unknown,
++): QuaternionValue | undefined {
++  if (!input || typeof input !== "object") return undefined;
++  const { x, y, z, w } = input as QuaternionValue;
++  if (
++    ![x, y, z, w].every(
++      (value) => typeof value === "number" && Number.isFinite(value),
++    )
++  )
++    return undefined;
++  const length = Math.hypot(x, y, z, w);
++  if (length < 1e-12) return undefined;
++  return { x: x / length, y: y / length, z: z / length, w: w / length };
++}
++
++/** Shortest-arc SLERP, including antipodal representations and near-zero angles. */
++export function interpolateQuaternion(
++  a: QuaternionValue,
++  b: QuaternionValue,
++  t: number,
++): QuaternionValue {
++  let dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
++  const sign = dot < 0 ? -1 : 1;
++  dot = Math.min(1, Math.abs(dot));
++  const angle = Math.acos(dot);
++  const denominator = Math.sin(angle);
++  const left =
++    denominator < 1e-6 ? 1 - t : Math.sin((1 - t) * angle) / denominator;
++  const right =
++    (denominator < 1e-6 ? t : Math.sin(t * angle) / denominator) * sign;
++  return (
++    sanitizeQuaternion({
++      x: a.x * left + b.x * right,
++      y: a.y * left + b.y * right,
++      z: a.z * left + b.z * right,
++      w: a.w * left + b.w * right,
++    }) ?? a
++  );
++}
+diff --git a/tmog-frontend-react/src/features/timeline/tests/quaternion.test.ts b/tmog-frontend-react/src/features/timeline/tests/quaternion.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0eb3065cb2f9d22191dc0b1221ad877380cde25
+--- /dev/null
++++ b/tmog-frontend-react/src/features/timeline/tests/quaternion.test.ts
+@@ -0,0 +1,86 @@
++import { describe, expect, it, vi } from "vitest";
++import { types } from "../core/propTypes";
++import { createTimeline, Timeline411 } from "../core/timeline";
++import { Timeline411HtmlView } from "../view/htmlView";
++
++describe("atomic quaternion animation", () => {
++  it("normalizes rotations, rejects invalid values and interpolates the shortest arc", () => {
++    const type = types.quaternion();
++    expect(type.sanitize({ x: 0, y: 2, z: 0, w: 2 })?.y).toBeCloseTo(
++      Math.SQRT1_2,
++    );
++    expect(type.sanitize({ x: 0, y: 0, z: 0, w: 0 })).toBeUndefined();
++    expect(type.sanitize({ x: NaN, y: 0, z: 0, w: 1 })).toBeUndefined();
++    const identity = { x: 0, y: 0, z: 0, w: 1 };
++    const halfway = type.interpolate(
++      identity,
++      { x: 0, y: Math.sqrt(3) / 2, z: 0, w: 0.5 },
++      0.5,
++    );
++    expect(halfway.y).toBeCloseTo(0.5);
++    expect(halfway.w).toBeCloseTo(Math.sqrt(3) / 2);
++    expect(
++      type.interpolate(identity, { x: 0, y: 0, z: 0, w: -1 }, 0.5),
++    ).toEqual(identity);
++    expect(
++      Math.hypot(
++        ...Object.values(
++          type.interpolate(identity, { x: 0, y: 1e-9, z: 0, w: 1 }, 0.5),
++        ),
++      ),
++    ).toBeCloseTo(1);
++  });
++
++  it("registers persisted schemas without document transactions and retains reversible editing", () => {
++    const source = createTimeline({ id: "source" });
++    source.composition("clip").object("bone", { rotation: types.quaternion() });
++    const restored = new Timeline411(source.document);
++    const changed = vi.fn();
++    const off = restored.on("document:change", changed);
++    const document = restored.document;
++    const object = restored
++      .composition("clip")
++      .object("bone", { rotation: types.quaternion() });
++    expect(restored.document).toBe(document);
++    expect(changed).not.toHaveBeenCalled();
++    restored.editor.transaction((tx) =>
++      tx.set(object.props.rotation, { x: 0, y: 1, z: 0, w: 0 }),
++    );
++    expect(object.value.rotation.y).toBe(1);
++    restored.editor.history.undo();
++    expect(object.value.rotation.w).toBe(1);
++    off();
++    restored.dispose();
++    source.dispose();
++  });
++
++  it("edits all four components as one normalized value and optionally hides event rows", () => {
++    const timeline = createTimeline({ id: "ui-quaternion" });
++    const bone = timeline
++      .composition("clip")
++      .object("bone", { rotation: types.quaternion() });
++    timeline.editor.transaction((tx) => tx.sequence(bone.props.rotation));
++    const host = document.createElement("div");
++    document.body.append(host);
++    const view = new Timeline411HtmlView(timeline, "clip", {
++      showEvents: false,
++    });
++    view.mount(host);
++    expect(host.textContent).not.toContain("Eventos");
++    const input = host.querySelector<HTMLInputElement>(
++      '[aria-label="Editar valor de rotation"]',
++    )!;
++    expect(input.title).toContain("x, y, z, w");
++    input.value = "0, 2, 0, 2";
++    input.dispatchEvent(new Event("input", { bubbles: true }));
++    input.dispatchEvent(
++      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
++    );
++    expect(bone.value.rotation.y).toBeCloseTo(Math.SQRT1_2);
++    timeline.editor.history.undo();
++    expect(bone.value.rotation.w).toBe(1);
++    view.dispose();
++    timeline.dispose();
++    host.remove();
++  });
++});
+diff --git a/tmog-frontend-react/src/features/timeline/tests/virtualRows.test.ts b/tmog-frontend-react/src/features/timeline/tests/virtualRows.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b3b3a3c8d7d8a0c9b5066b2af6eae6d87376ae83
+--- /dev/null
++++ b/tmog-frontend-react/src/features/timeline/tests/virtualRows.test.ts
+@@ -0,0 +1,87 @@
++import {expect, it} from 'vitest'
++import {createTimeline} from '../core/timeline'
++import {Timeline411HtmlView} from '../view/htmlView'
++
++it('renders a bounded row window while retaining all data and editing after scrolling', () => {
++  const timeline = createTimeline({id: 'large-clip'})
++  const sheet = timeline.composition('clip')
++  for (let i = 0; i < 80; i++) {
++    const object = sheet.object('bone-' + String(i).padStart(3, '0'), {x: 0})
++    timeline.editor.transaction(tx => tx.sequence(object.props.x))
++  }
++  const before = timeline.stringify()
++  const host = document.createElement('div')
++  document.body.append(host)
++  const view = new Timeline411HtmlView(timeline, 'clip', {virtualizeRows: true, showEvents: false})
++  view.mount(host)
++  expect(host.querySelectorAll('.k411-timeline-lane').length).toBeLessThan(20)
++  expect(host.textContent).toContain('bone-000')
++  const scroller = host.querySelector<HTMLElement>('.k411-timeline-scroll')!
++  scroller.scrollTop = 2800
++  scroller.dispatchEvent(new Event('scroll'))
++  expect(host.querySelectorAll('.k411-timeline-lane').length).toBeLessThan(20)
++  expect(host.textContent).not.toContain('bone-000')
++  expect(timeline.stringify()).toBe(before)
++  const input = host.querySelector<HTMLInputElement>('[aria-label="Editar valor de x"]')!
++  input.value = '4'
++  input.dispatchEvent(new Event('input', {bubbles: true}))
++  input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
++  expect(sheet.getObjects().some(object => object.value.x === 4)).toBe(true)
++  timeline.editor.history.undo()
++  expect(sheet.getObjects().every(object => object.value.x === 0)).toBe(true)
++  view.dispose()
++  timeline.dispose()
++  host.remove()
++})
++
++it('reveals external object selections without changing keyframe selection or the document', () => {
++  const timeline = createTimeline({id: 'external-selection'})
++  const sheet = timeline.composition('clip')
++  for (let i = 0; i < 60; i++) {
++    const object = sheet.object('item-' + String(i).padStart(3, '0'), {x: 0})
++    timeline.editor.transaction(tx => tx.addKeyframeAt(object.props.x, {position: 0.5, value: 2}))
++  }
++  const host = document.createElement('div')
++  document.body.append(host)
++  const view = new Timeline411HtmlView(timeline, 'clip', {virtualizeRows: true, showEvents: false})
++  view.mount(host)
++  host.querySelector<HTMLButtonElement>('button.k411-timeline-keyframe')!.click()
++  const selection = view.selection
++  expect(selection.selection).toBeDefined()
++  const before = timeline.stringify()
++  view.setActiveObject('item-059', {reveal: true})
++  expect(host.querySelector('.k411-timeline-tree-row[data-active-object="true"]')?.textContent).toContain('item-059')
++  expect(host.querySelector('.k411-timeline-lane[data-active-object="true"]')).not.toBeNull()
++  expect(host.querySelector<HTMLElement>('.k411-timeline-scroll')!.scrollTop).toBeGreaterThan(0)
++  expect(timeline.stringify()).toBe(before)
++  expect(view.selection).toEqual(selection)
++  view.refreshLabels()
++  expect(host.querySelector('.k411-timeline-tree-row[data-active-object="true"]')?.textContent).toContain('item-059')
++  view.setActiveObject()
++  expect(host.querySelector('[data-active-object="true"]')).toBeNull()
++  view.dispose(); timeline.dispose(); host.remove()
++})
++
++it('starts with collapsed objects and groups, mounting descendants only while expanded', () => {
++ const timeline=createTimeline({id:'lazy'}),sheet=timeline.composition('clip')
++ for(let i=0;i<80;i++) {
++  const object=sheet.object('part-'+String(i).padStart(3,'0'),{position:{x:0,y:0,z:0}})
++  timeline.editor.transaction(tx=>{tx.addKeyframeAt(object.props.position.x,{position:0,value:0});tx.addKeyframeAt(object.props.position.y,{position:1,value:2})})
++ }
++ const host=document.createElement('div');document.body.append(host)
++ const view=new Timeline411HtmlView(timeline,'clip',{showEvents:false,virtualizeRows:true,initiallyCollapsed:true,deferCollapsedContent:true})
++ view.mount(host)
++ const before=timeline.stringify()
++ expect(host.querySelectorAll('.k411-timeline-tree-row--track')).toHaveLength(0)
++ expect(host.querySelectorAll('.k411-timeline-keyframe')).toHaveLength(0)
++ expect(host.querySelectorAll('.k411-timeline-tree-row').length).toBeLessThan(20)
++ host.querySelector<HTMLButtonElement>('[aria-label="Desplegar objeto part-000"]')!.click()
++ expect(host.querySelectorAll('.k411-timeline-tree-row--track')).toHaveLength(0)
++ host.querySelector<HTMLButtonElement>('[aria-label="Desplegar grupo position"]')!.click()
++ expect(host.querySelectorAll('.k411-timeline-tree-row--track')).toHaveLength(2)
++ host.querySelector<HTMLButtonElement>('[aria-label="Colapsar objeto part-000"]')!.click()
++ expect(host.querySelectorAll('.k411-timeline-tree-row--track')).toHaveLength(0)
++ expect(host.querySelectorAll('.k411-timeline-keyframe')).toHaveLength(0)
++ expect(timeline.stringify()).toBe(before)
++ view.dispose();timeline.dispose();host.remove()
++})
+diff --git a/tmog-frontend-react/src/features/timeline/view/htmlView.ts b/tmog-frontend-react/src/features/timeline/view/htmlView.ts
+index 9a43b9365219cd5d74b2c7ee7ee1c8adff3d9114..96a7bee2e3449e752abfdddeae89d784cf6742cc 100644
+--- a/tmog-frontend-react/src/features/timeline/view/htmlView.ts
++++ b/tmog-frontend-react/src/features/timeline/view/htmlView.ts
+@@ -147,6 +147,8 @@ export class Timeline411HtmlView {
+   private suppressSurfaceClick = false
+   private suppressSurfaceClickTimer?: number
+   private currentRows: readonly TimelineRow[] = []
++  private activeObjectKey: string | undefined
++  private initializedExpansionRows = new Set<string>()
+   private readonly treeRowElements = new Map<string, HTMLElement>()
+   private readonly unsubscribers: Array<() => void> = []
+ 
+@@ -169,6 +171,10 @@ export class Timeline411HtmlView {
+       getObjectLabel?: (objectKey: string) => string | undefined
+       toolbarActions?: HTMLElement
+       objectListFooter?: HTMLElement
++      showEvents?: boolean
++      virtualizeRows?: boolean
++      initiallyCollapsed?: boolean
++      deferCollapsedContent?: boolean
+     } = {},
+   ) {
+     this.viewport = new TimelineViewport({
+@@ -604,7 +610,17 @@ export class Timeline411HtmlView {
+     this.updateKeyframeTimeInput()
+     this.updateEventCueInputs()
+     this.updateInterpolationPicker()
+-    const allRows = buildTimelineRows(this.timeline.document, this.sheetId)
++    const allRows = buildTimelineRows(this.timeline.document, this.sheetId).filter(
++      row => this.options.showEvents !== false ||
++        (row.kind !== 'eventGroup' && row.kind !== 'eventTrack'),
++    )
++    if (this.options.initiallyCollapsed) {
++      for (const row of allRows) {
++        if (!isTimelineRowCollapsible(row) || this.initializedExpansionRows.has(row.id)) continue
++        this.initializedExpansionRows.add(row.id)
++        this.rowExpansionState.collapse(row.id)
++      }
++    }
+     this.rowExpansionState.retain(
+       allRows.filter(isTimelineRowCollapsible).map(({id}) => id),
+     )
+@@ -613,6 +629,11 @@ export class Timeline411HtmlView {
+     const viewport = this.viewport.snapshot
+     const desiredScrollLeft = getViewportScrollLeft(viewport)
+     const desiredScrollTop = this.timelineScroll.scrollTop
++    const firstRow = this.options.virtualizeRows
++      ? Math.max(0, Math.floor(desiredScrollTop / rowHeight) - 3) : 0
++    const lastRow = this.options.virtualizeRows
++      ? Math.min(rows.length, Math.ceil((desiredScrollTop + (this.timelineScroll.clientHeight || 240)) / rowHeight) + 3)
++      : rows.length
+     this.surfaceWidth = getViewportVirtualWidth(viewport)
+     const rowCount = rows.length + (this.options.objectListFooter ? 1 : 0)
+     const contentHeight = rulerHeight + rowCount * rowHeight
+@@ -627,9 +648,11 @@ export class Timeline411HtmlView {
+     const treeSurface = document.createElement('div')
+     treeSurface.className = 'k411-timeline-tree__surface'
+     treeSurface.style.height = `${rowCount * rowHeight}px`
++    treeSurface.style.boxSizing = 'border-box'
++    treeSurface.style.paddingTop = `${firstRow * rowHeight}px`
+     const position = this.timeline.getPlayer(this.sheetId).position
+     const evaluated = this.timeline.evaluate(this.sheetId, position)
+-    for (const row of rows) {
++    for (const row of rows.slice(firstRow, lastRow)) {
+       treeSurface.appendChild(
+         this.createTreeRow(
+           row,
+@@ -643,7 +666,7 @@ export class Timeline411HtmlView {
+         ),
+       )
+     }
+-    if (this.options.objectListFooter) {
++    if (this.options.objectListFooter && lastRow === rows.length) {
+       const footer = this.options.objectListFooter
+       footer.classList.add('k411-timeline-tree__footer')
+       footer.style.height = `${rowHeight}px`
+@@ -684,10 +707,12 @@ export class Timeline411HtmlView {
+     }
+ 
+     rows.forEach((row, index) => {
++      if (index < firstRow || index >= lastRow) return
+       const y = rulerHeight + index * rowHeight
+       const lane = document.createElement('div')
+       lane.className = `k411-timeline-lane k411-timeline-lane--${row.kind}`
+       lane.dataset.rowId = row.id
++      if (row.kind === 'object' && row.objectKey === this.activeObjectKey) lane.dataset.activeObject = 'true'
+       lane.style.top = `${y}px`
+       lane.style.height = `${rowHeight}px`
+       if (isEditableTimelineTrackRow(row)) {
+@@ -698,6 +723,7 @@ export class Timeline411HtmlView {
+       }
+       this.surface?.appendChild(lane)
+ 
++      if (this.options.deferCollapsedContent && this.rowExpansionState.isCollapsed(row.id)) return
+       const keyframes = collectRowKeyframes(this.timeline.document, this.sheetId, row)
+       if (row.trackId && row.kind !== 'eventTrack') {
+         for (let keyframeIndex = 0; keyframeIndex < keyframes.length - 1; keyframeIndex += 1) {
+@@ -838,6 +864,7 @@ export class Timeline411HtmlView {
+     element.style.height = `${rowHeight}px`
+     element.style.paddingLeft = `${10 + row.depth * 16}px`
+     element.dataset.rowId = row.id
++    if (row.kind === 'object' && row.objectKey === this.activeObjectKey) element.dataset.activeObject = 'true'
+ 
+     const collapsible = isTimelineRowCollapsible(row)
+     const icon = collapsible
+@@ -1310,6 +1337,23 @@ export class Timeline411HtmlView {
+     return this.getPropertyRef(row)?.config.label ?? row.label
+   }
+ 
++  /** Highlight a host selection independently of keyframe selection, optionally revealing its row. */
++  setActiveObject(objectKey?: string, options: {reveal?: boolean} = {}): void {
++    if (this.activeObjectKey === objectKey && !options.reveal) return
++    this.activeObjectKey = objectKey
++    if (!this.root || !this.timelineScroll) return
++    if (options.reveal) {
++      const index = this.currentRows.findIndex(row => row.kind === 'object' && row.objectKey === objectKey)
++      if (index >= 0) {
++        const top = index * rowHeight
++        const height = Math.max(rowHeight, (this.timelineScroll.clientHeight || 240) - rulerHeight)
++        const scroll = this.timelineScroll.scrollTop
++        if (top < scroll || top + rowHeight > scroll + height) this.timelineScroll.scrollTop = top
++      }
++    }
++    this.render()
++  }
++
+   /** Refresh host-provided labels without replacing the view or document. */
+   refreshLabels(): void {
+     if (this.root) this.render()
+@@ -1902,7 +1946,7 @@ export class Timeline411HtmlView {
+     const editor = createValueEditor(projection.value, property?.config)
+     editor.element.classList.add('k411-timeline-value-editor')
+     editor.element.setAttribute('aria-label', `Editar valor de ${row.label}`)
+-    editor.element.title =
++    editor.element.title ||=
+       projection.mode === 'keyframe'
+         ? 'Editar valor del keyframe'
+         : 'Editar valor estático'
+@@ -2508,6 +2552,7 @@ export class Timeline411HtmlView {
+     this.syncTreeScroll()
+     this.lastScrollTop = this.timelineScroll.scrollTop
+     this.emitViewportChange('scroll')
++    if (this.options.virtualizeRows) this.render()
+   }
+ 
+   private readonly onTimelineWheel = (event: WheelEvent): void => {
+@@ -2784,7 +2829,10 @@ export class Timeline411HtmlView {
+         : false
+     const verticalChanged = this.timelineScroll.scrollTop !== this.lastScrollTop
+     this.lastScrollTop = this.timelineScroll.scrollTop
+-    if (!viewportChanged && verticalChanged) this.emitViewportChange('scroll')
++    if (!viewportChanged && verticalChanged) {
++      this.emitViewportChange('scroll')
++      if (this.options.virtualizeRows) this.render()
++    }
+   }
+ 
+   private readonly onKeyDown = (event: KeyboardEvent): void => {
+@@ -2930,6 +2978,38 @@ function createValueEditor(
+     }
+   }
+ 
++  if (config?.type === "quaternion") {
++    input.type = "text";
++    input.value = isSerializableMap(value)
++      ? [value.x, value.y, value.z, value.w].map(String).join(", ")
++      : "";
++    input.title = "Quaternion: x, y, z, w";
++    return {
++      element: input,
++      read: () => {
++        const channels = input.value
++          .split(",")
++          .map((channel) => channel.trim());
++        const parsed = channels.map(Number);
++        if (
++          channels.length !== 4 ||
++          channels.some((channel) => !channel) ||
++          parsed.some((channel) => !Number.isFinite(channel))
++        ) {
++          throw new Error("Quaternion: x, y, z, w");
++        }
++        const result = config.sanitize({
++          x: parsed[0],
++          y: parsed[1],
++          z: parsed[2],
++          w: parsed[3],
++        });
++        if (!result) throw new Error("Quaternion: x, y, z, w");
++        return result;
++      },
++    };
++  }
++
+   if (config?.type === 'rgba') {
+     input.type = 'text'
+     input.value = isSerializableMap(value)
+@@ -2978,6 +3058,9 @@ function formatPropertyValue(
+   if (typeof value === 'number') return formatNumber(value)
+   if (typeof value === 'boolean') return value ? 'true' : 'false'
+   if (typeof value === 'string') return value
++  if (config?.type === 'quaternion' && isSerializableMap(value)) {
++    return [value.x, value.y, value.z, value.w].map(formatUnknownNumber).join(', ')
++  }
+   if (config?.type === 'rgba' && isSerializableMap(value)) {
+     return [value.r, value.g, value.b, value.a].map(formatUnknownNumber).join(', ')
+   }

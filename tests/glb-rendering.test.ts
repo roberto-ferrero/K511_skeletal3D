@@ -122,11 +122,11 @@ describe("GLB validation and actual Three.js decoding", () => {
       "unsupportedFeature",
     ],
     [
-      "skin",
+      "invalid skin",
       (d: Record<string, unknown>) => {
         d.skins = [{}];
       },
-      "unsupportedFeature",
+      "invalidGlb",
     ],
     [
       "cycle",
@@ -179,7 +179,7 @@ describe("GLB validation and actual Three.js decoding", () => {
           d.scenes = [{ nodes: [0] }, { nodes: [0] }];
         }, true),
       ),
-    ).toEqual(["animationsIgnored", "camerasIgnored", "extraScenesIgnored"]);
+    ).toEqual(["camerasIgnored", "extraScenesIgnored"]);
   });
   it("shares source geometry with private materials and disposes each source resource once", async () => {
     const model = await decodeGlb(glbFixture());

@@ -1,3 +1,4 @@
+import { normalizeAssetScopes, sceneAnimationScope } from "./assetScopes";
 import {
   projectSchema,
   targetKey,
@@ -8,6 +9,7 @@ import {
   type PropertyOverride,
 } from "./model";
 import { overrideIssue } from "./overrides";
+import { assetClipOptions } from "./clipSchedules";
 
 export class DocumentValidationError extends Error {
   constructor(message: string) {
@@ -176,7 +178,7 @@ export function parseProject(input: unknown): ProjectDocument {
         .map((issue) => issue.path.join(".") + ": " + issue.message)
         .join("; "),
     );
-  const project = parsed.data;
+  const project = normalizeAssetScopes(parsed.data);
   const assets = unique(project.assets, "asset");
   if (project.library) {
     const folders = hierarchy(project.library.folders, "library folder");
@@ -212,6 +214,19 @@ export function parseProject(input: unknown): ProjectDocument {
   }
   for (const asset of project.assets) {
     if (asset.kind === "mesh") {
+      unique(asset.elements ?? [], "mesh element");
+      for (const element of asset.elements ?? []) {
+        if (element.source.type === "resource")
+          check(
+            resources.has(element.source.resourceId),
+            "Missing element resource",
+          );
+        if (element.material.textureResourceId)
+          check(
+            resources.has(element.material.textureResourceId),
+            "Missing element texture",
+          );
+      }
       if (asset.source.type === "resource")
         check(resources.has(asset.source.resourceId), "Missing model resource");
       if (asset.material.textureResourceId)
@@ -220,6 +235,36 @@ export function parseProject(input: unknown): ProjectDocument {
           "Missing texture resource",
         );
       continue;
+    }
+    unique(asset.importedClips ?? [], "imported clip");
+    check(
+      new Set(asset.hiddenImportedClips ?? []).size ===
+        (asset.hiddenImportedClips ?? []).length,
+      "Duplicate hidden source clip",
+    );
+    if ((asset.hiddenImportedClips?.length ?? 0) > 0)
+      check(Boolean(asset.importedModel), "Hidden clips require a whole GLB");
+    for (const clip of asset.importedClips ?? []) {
+      check(
+        clip.resourceId === asset.importedModel?.resourceId,
+        "Imported clip resource mismatch",
+      );
+      check(
+        Object.hasOwn(clip.timeline.sheetsById, clip.sheetId),
+        "Missing imported clip sheet",
+      );
+      check(
+        new Set(clip.bindings.map((b) => b.objectKey)).size ===
+          clip.bindings.length,
+        "Duplicate imported target",
+      );
+    }
+    if (asset.importedModel) {
+      check(
+        resources.has(asset.importedModel.resourceId),
+        "Missing model resource",
+      );
+      check(!asset.rig, "Imported and rigid rigs cannot share an asset");
     }
     const nodes = hierarchy(asset.nodes, "definition node");
     const clips = unique(asset.clips, "clip");
@@ -247,16 +292,26 @@ export function parseProject(input: unknown): ProjectDocument {
       const bound = new Set<string>();
       for (const bone of asset.rig.bones)
         check(
-          uniform(bone.rest),
-          "Bone rest scale must be positive and uniform",
+          bone.rest.scale.every((value) => Math.abs(value - 1) < 1e-9),
+          "Bone rest scale must be one; scale the containing assembly instead",
         );
       for (const binding of asset.rig.bindings) {
         check(
-          binding.target.kind === "node",
-          "Rigid bindings must address a piece node",
+          binding.target.kind === "node" &&
+            binding.target.occurrenceIds.length === 0,
+          "Rigid bindings must address a direct piece in their owning assembly",
         );
         resolveTarget(project.assets, asset.id, binding.target);
         check(bones.has(binding.boneId), "Missing binding bone");
+        let parentId = nodes.get(binding.target.id)!.parentId;
+        while (parentId) {
+          const parent = nodes.get(parentId)!;
+          check(
+            uniform(parent.transform),
+            "Bound piece parents require positive uniform scale",
+          );
+          parentId = parent.parentId;
+        }
         const key = targetKey(binding.target);
         check(!bound.has(key), "Piece bound to multiple bones");
         bound.add(key);
@@ -268,6 +323,13 @@ export function parseProject(input: unknown): ProjectDocument {
         check(
           root && middle && middle.parentId === root.id,
           "IK requires two directly connected bones",
+        );
+        check(
+          middle.rest.position.every(
+            (value, axis) =>
+              Math.abs(value - (axis === 1 ? root.length : 0)) < 1e-7,
+          ),
+          "IK middle origin must coincide with the root endpoint",
         );
         check(
           controls.has(chain.targetControlId) &&
@@ -294,12 +356,35 @@ export function parseProject(input: unknown): ProjectDocument {
       for (const binding of clip.targets) {
         check(!keys.has(binding.objectKey), "Duplicate animation object key");
         keys.add(binding.objectKey);
-        resolveTarget(project.assets, asset.id, binding.target);
+        const resolved = resolveTarget(
+          project.assets,
+          asset.id,
+          binding.target,
+        );
+        if (
+          binding.target.kind === "bone" &&
+          resolved.asset.kind === "assembly"
+        ) {
+          const id = binding.target.id;
+          check(
+            !resolved.asset.rig?.chains.some(
+              (chain) =>
+                chain.mode === "ik" &&
+                (chain.rootBoneId === id || chain.midBoneId === id),
+            ),
+            "Animate IK controls instead of bones owned by an IK chain",
+          );
+        }
       }
     }
     for (const rule of asset.rules) {
+      // Imported assets list their clips from the GLB, not from `clips`.
+      const own = new Set(assetClipOptions(asset).map((clip) => clip.id));
       if ("clipId" in rule.source)
-        check(clips.has(rule.source.clipId), "Missing event source clip");
+        check(
+          clips.has(rule.source.clipId) || own.has(rule.source.clipId),
+          "Missing event source clip",
+        );
       const targetAsset = resolveTarget(project.assets, asset.id, {
         kind: "root",
         occurrenceIds: rule.action.occurrenceIds,
@@ -308,7 +393,9 @@ export function parseProject(input: unknown): ProjectDocument {
       if (action.type === "play")
         check(
           targetAsset.kind === "assembly" &&
-            targetAsset.clips.some((clip) => clip.id === action.clipId),
+            assetClipOptions(targetAsset).some(
+              (clip) => clip.id === action.clipId,
+            ),
           "Missing event action clip",
         );
     }
@@ -328,6 +415,20 @@ export function parseProject(input: unknown): ProjectDocument {
           : undefined;
       }
     }
+  }
+  const scene = sceneAnimationScope(project);
+  unique(scene.clips, "scene clip");
+  for (const clip of scene.clips) {
+    check(
+      Object.hasOwn(clip.timeline.sheetsById, clip.sheetId),
+      "Missing scene clip sheet",
+    );
+    unique(
+      clip.targets.map((t) => ({ id: t.objectKey })),
+      "scene target",
+    );
+    for (const binding of clip.targets)
+      resolveTarget([...project.assets, scene], scene.id, binding.target);
   }
   return project;
 }

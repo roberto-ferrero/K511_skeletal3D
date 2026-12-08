@@ -141,12 +141,12 @@ describe("unified library and contextual workspace", () => {
     expect(
       screen.getByRole("heading", { name: "Instances in: Cube" }),
     ).toBeInTheDocument();
+    // A MeshObject lists its own parts here, so they can be selected.
     expect(
-      screen.getByText("This asset contains no instances."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("tree", { name: "Instances in: Cube" }),
-    ).not.toBeInTheDocument();
+      within(
+        screen.getByRole("tree", { name: "Instances in: Cube" }),
+      ).getAllByRole("treeitem").length,
+    ).toBeGreaterThan(0);
     expect(screen.getByRole("group", { name: "Asset type" })).toHaveTextContent(
       "MeshObject",
     );

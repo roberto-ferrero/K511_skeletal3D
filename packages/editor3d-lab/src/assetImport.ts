@@ -1,5 +1,7 @@
 import {
   addAsset,
+  normalizeAssetScopes,
+  createProject,
   DocumentStore,
   type ResourceRepository,
   type ResourceRecord,
@@ -73,6 +75,7 @@ export class AssetImport {
       if (generation !== this.generation) return;
       const model = await this.decode(bytes);
       const warnings = model.warnings;
+      const info = model.info;
       model.dispose();
       if (generation !== this.generation) return;
       const resourceId = "resource-" + this.id(),
@@ -95,7 +98,7 @@ export class AssetImport {
         name,
         revision: 1,
         kind: "mesh",
-        source: { type: "resource", resourceId },
+        source: { type: "resource", resourceId, ...(info ? { info } : {}) },
         material: { color: "#ffffff" },
       };
       if (await this.resources.get(resourceId))
@@ -109,7 +112,11 @@ export class AssetImport {
         return;
       }
       if (this.store.isPreviewing) throw new GlbImportError("busy");
-      this.store.execute(addAsset(asset, instanceId, record));
+      const normalized = normalizeAssetScopes({
+        ...createProject(),
+        assets: [asset],
+      }).assets[0];
+      this.store.execute(addAsset(normalized, instanceId, record));
       stagedId = undefined; // Keep bytes through undo/redo until the session ends.
       this.publish({
         status: "ready",

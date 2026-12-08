@@ -24,3 +24,10 @@ export type {
   EvaluatedSheet,
   SerializableMap,
 } from "@timeline411-source/core/model";
+
+export { timelineTypes } from "@timeline411-source/core/propTypes";
+
+export {
+  registerTimelineObjectPropertyCatalog,
+  getTimelineObjectPropertyCatalog,
+} from "@timeline411-source/core/propertyCatalog";

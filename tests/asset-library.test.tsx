@@ -7,6 +7,7 @@ import {
   MemoryResourceRepository,
 } from "@k511/core";
 import { EditorLab } from "../packages/editor3d-lab/src/EditorLab";
+import { skinnedGlbFixture } from "./skinnedGlbFixture";
 import { glbFixture } from "./glbFixture";
 
 function setup() {
@@ -22,6 +23,41 @@ async function upload(user: ReturnType<typeof userEvent.setup>, file: File) {
   await user.upload(await screen.findByLabelText("GLB file"), file);
 }
 describe("asset library flow", () => {
+  it("imports a skin through the dialog, exposes its internal clips only in asset editing, and undoes publication", async () => {
+    const { user, store } = setup(),
+      bytes = skinnedGlbFixture();
+    const file = new File([bytes.slice().buffer], "character.glb", {
+      type: "model/gltf-binary",
+    });
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => bytes.slice().buffer,
+    });
+    await upload(user, file);
+    expect(await screen.findByText("Imported")).toBeInTheDocument();
+    expect(screen.getByText(/Imported skeleton · 2 bones/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Convert GLB parts" }),
+    ).not.toBeInTheDocument();
+    const saved = store.document;
+    await user.dblClick(
+      within(screen.getByRole("tree", { name: "Library items" })).getByRole(
+        "treeitem",
+        { name: "character" },
+      ),
+    );
+    expect(
+      screen.getByText("Assembly with an imported skeleton"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tree", { name: "Animations" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save Asset" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Back to scene" }));
+    expect(store.document).toEqual(saved);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(store.document.assets).toHaveLength(0);
+  });
+
   it("creates a named sphere, selects its instance, edits transforms and undoes atomically", async () => {
     const { user, store } = setup();
     expect(screen.getByText("Your library is empty")).toBeInTheDocument();

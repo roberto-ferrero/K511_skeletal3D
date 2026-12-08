@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@k511/core": "workspace:*",
+    "@k511/core": "*",
     "three": "0.175.0"
   }
 }

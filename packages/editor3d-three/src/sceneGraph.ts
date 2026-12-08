@@ -1,3 +1,15 @@
+import { applyImportedOverrides } from "./importedComponents";
+import type { InstancePose } from "./instanceClip";
+import { ImportedAnimation, type ImportedNodePose } from "./importedAnimation";
+import {
+  emptyRigPose,
+  evaluateRig,
+  rebaseRigBindings,
+  rigPieceLocalTransforms,
+  type RigPose,
+} from "./rigMath";
+import { representableTransform } from "./assemblyComposition";
+import { readObjectTransform } from "./transformMath";
 import {
   Box3,
   Color,
@@ -8,6 +20,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   Raycaster,
+  SkinnedMesh,
 } from "three";
 import {
   parseProject,
@@ -17,6 +30,7 @@ import {
   isRootMaterialColorOverride,
   targetKey,
   type AssetDefinition,
+  type AssemblyAsset,
   type ProjectDocument,
   type TargetAddress,
 } from "@k511/core";
@@ -48,9 +62,30 @@ export function isWorldVisible(object: Object3D): boolean {
 export class SceneGraph {
   readonly root = new Group();
   readonly placements = new Map<string, Group>();
+  private posedPlacements = new Set<string>();
+  private authoredPlacements = new Map<
+    string,
+    import("@k511/core").Transform
+  >();
   readonly targets = new Map<string, Object3D>();
   readonly diagnostics: RenderDiagnostic[] = [];
   private meshes: Mesh[] = [];
+  private imported = new Map<
+    string,
+    { instanceId: string; animation: ImportedAnimation }
+  >();
+  private rigs = new Map<
+    string,
+    {
+      instanceId: string;
+      path: string[];
+      asset: AssemblyAsset;
+      nodes: Map<string, Group>;
+      bones: Map<string, Group>;
+      controls: Map<string, Group>;
+      rest?: AssemblyAsset;
+    }
+  >();
   private identities = new WeakMap<Object3D, SceneTarget>();
   private readonly geometry = new PrimitiveGeometryPool();
   private readonly signatures = new Map<string, string>();
@@ -75,6 +110,9 @@ export class SceneGraph {
   sync(input: ProjectDocument) {
     if (this.disposed) throw new Error("SceneGraph has been disposed");
     const document = parseProject(input);
+    this.authoredPlacements = new Map(
+      document.instances.map((i) => [i.id, i.transform]),
+    );
     const assets = new Map(document.assets.map((asset) => [asset.id, asset]));
     const resources = new Set<string>(),
       visited = new Set<string>();
@@ -85,7 +123,13 @@ export class SceneGraph {
       if (asset.kind === "mesh") {
         if (asset.source.type === "resource")
           resources.add(asset.source.resourceId);
-      } else asset.nodes.forEach((node) => collect(node.assetId));
+        for (const element of asset.elements ?? [])
+          if (element.source.type === "resource")
+            resources.add(element.source.resourceId);
+      } else {
+        if (asset.importedModel) resources.add(asset.importedModel.resourceId);
+        asset.nodes.forEach((node) => collect(node.assetId));
+      }
     };
     document.instances.forEach((instance) => collect(instance.assetId));
     for (const id of resources)
@@ -108,7 +152,7 @@ export class SceneGraph {
                 ),
               ]
             : [];
-      const result = JSON.stringify([asset, dependency]);
+      const result = JSON.stringify([asset, dependency, this.models?.version]);
       fingerprints.set(id, result);
       return result;
     };
@@ -180,6 +224,16 @@ export class SceneGraph {
         ? this.placements.get(instance.parentId)!
         : this.root
       ).add(this.placements.get(instance.id)!);
+    for (const entry of this.rigs.values()) {
+      if (!entry.rest)
+        entry.rest = rebaseRigBindings({
+          ...entry.asset,
+          nodes: entry.asset.nodes.map((n) => ({
+            ...n,
+            transform: readObjectTransform(entry.nodes.get(n.id)!),
+          })),
+        });
+    }
     this.geometry.sweep(new Set(this.meshes.map((mesh) => mesh.geometry)));
     for (const [id, release] of this.leases)
       if (!resources.has(id)) {
@@ -194,12 +248,61 @@ export class SceneGraph {
     parent: Group,
     instanceId: string,
     path: string[],
+    importedOverrides: readonly import("@k511/core").ImportedComponentOverride[] = [],
   ) {
     // Identity content root prevents an instance placement from being applied twice.
     const content = new Group();
     content.name = asset.name;
     parent.add(content);
+    if (asset.kind === "assembly" && asset.importedModel) {
+      this.content(
+        {
+          version: 1,
+          revision: asset.revision,
+          id: asset.id,
+          name: asset.name,
+          kind: "mesh",
+          source: {
+            type: "resource",
+            resourceId: asset.importedModel.resourceId,
+          },
+          material: { color: "#ffffff" },
+        },
+        assets,
+        content,
+        instanceId,
+        path,
+        asset.importedModel.overrides,
+      );
+    }
     if (asset.kind === "mesh") {
+      if (asset.elements) {
+        for (const element of asset.elements) {
+          const placement = new Group();
+          threePoseAdapter.applyTransform(placement, element.transform);
+          placement.visible = element.visible;
+          content.add(placement);
+          this.content(
+            {
+              version: 1,
+              revision: asset.revision,
+              kind: "mesh",
+              id: element.id,
+              name: element.name,
+              source: element.source,
+              material: element.material,
+              ...(element.overrideMaterial === undefined
+                ? {}
+                : { overrideMaterial: element.overrideMaterial }),
+            },
+            assets,
+            placement,
+            instanceId,
+            path,
+          );
+        }
+        return;
+      }
       if (asset.source.type === "resource") {
         const model = this.models?.get(asset.source.resourceId);
         if (model) {
@@ -218,10 +321,28 @@ export class SceneGraph {
             }
           } else clone = cloneModel(model);
           if (clone) {
+            applyImportedOverrides(clone, importedOverrides);
             content.add(clone);
+            if (!asset.source.part)
+              this.imported.set(JSON.stringify([instanceId, path]), {
+                instanceId,
+                animation: new ImportedAnimation(clone),
+              });
 
             clone.traverse((object) => {
               if (object instanceof Mesh) {
+                if (asset.overrideMaterial) {
+                  for (const material of Array.isArray(object.material)
+                    ? object.material
+                    : [object.material]) {
+                    const surface = material as MeshStandardMaterial;
+                    surface.color?.set(asset.material.color);
+                    if (asset.material.roughness !== undefined)
+                      surface.roughness = asset.material.roughness;
+                    if (asset.material.metalness !== undefined)
+                      surface.metalness = asset.material.metalness;
+                  }
+                }
                 this.meshes.push(object);
                 this.identities.set(object, {
                   instanceId,
@@ -260,7 +381,6 @@ export class SceneGraph {
       content.add(mesh);
       return;
     }
-    if (asset.rig) this.diagnostics.push({ instanceId, feature: "rig" });
     const nodes = new Map<string, Group>();
     for (const node of asset.nodes) {
       const placement = new Group();
@@ -295,6 +415,48 @@ export class SceneGraph {
       (node.parentId ? nodes.get(node.parentId)! : content).add(
         nodes.get(node.id)!,
       );
+    if (asset.rig) {
+      const bones = new Map<string, Group>(),
+        controls = new Map<string, Group>();
+      const rest = evaluateRig(asset.rig, emptyRigPose(), false);
+      for (const bone of asset.rig.bones) {
+        const object = new Group();
+        object.name = bone.name;
+        threePoseAdapter.applyTransform(
+          object,
+          representableTransform(rest.bones.get(bone.id)!),
+        );
+        content.add(object);
+        bones.set(bone.id, object);
+        this.register(object, {
+          instanceId,
+          address: { kind: "bone", occurrenceIds: [...path], id: bone.id },
+        });
+      }
+      for (const control of asset.rig.controls) {
+        const object = new Group();
+        object.name = control.name;
+        threePoseAdapter.applyTransform(object, control.transform);
+        content.add(object);
+        controls.set(control.id, object);
+        this.register(object, {
+          instanceId,
+          address: {
+            kind: "control",
+            occurrenceIds: [...path],
+            id: control.id,
+          },
+        });
+      }
+      this.rigs.set(JSON.stringify([instanceId, path]), {
+        instanceId,
+        path: [...path],
+        asset,
+        nodes,
+        bones,
+        controls,
+      });
+    }
   }
 
   private applyOverrides(
@@ -348,6 +510,124 @@ export class SceneGraph {
         });
     }
   }
+  /** Runtime pose belongs to one occurrence, never to the authored asset or sibling copies. */
+  setRigPose(
+    instanceId: string,
+    occurrenceIds: string[],
+    pose: RigPose | null,
+  ) {
+    const entry = this.rigs.get(JSON.stringify([instanceId, occurrenceIds]));
+    if (!entry?.rest?.rig) throw new Error("Rig occurrence no longer exists");
+    const evaluated = evaluateRig(
+      entry.rest.rig,
+      pose ?? emptyRigPose(),
+      pose !== null,
+    );
+    const transforms = rigPieceLocalTransforms(
+      entry.rest,
+      pose ?? emptyRigPose(),
+      pose !== null,
+    );
+    for (const [id, transform] of transforms)
+      threePoseAdapter.applyTransform(entry.nodes.get(id)!, transform);
+    for (const [id, matrix] of evaluated.bones)
+      threePoseAdapter.applyTransform(
+        entry.bones.get(id)!,
+        representableTransform(matrix),
+      );
+    for (const [id, position] of evaluated.controls)
+      entry.controls.get(id)!.position.copy(position);
+    this.root.updateMatrixWorld(true);
+    return evaluated;
+  }
+  applyInstancePoses(poses: readonly InstancePose[] | null) {
+    for (const id of this.posedPlacements) {
+      const object = this.placements.get(id),
+        transform = this.authoredPlacements.get(id);
+      if (object && transform)
+        threePoseAdapter.applyTransform(object, transform);
+    }
+    this.posedPlacements = new Set(poses?.map((p) => p.instanceId) ?? []);
+    for (const pose of poses ?? []) {
+      const object = this.placements.get(pose.instanceId);
+      if (object) threePoseAdapter.applyTransform(object, pose.transform);
+    }
+    this.root.updateMatrixWorld(true);
+  }
+  private nestedRigs = new Set<string>();
+  private nestedImported = new Set<string>();
+  private nestedNodes = new Map<Object3D, import("@k511/core").Transform>();
+  /** Pose nested occurrences from scheduled child clips; null restores them. */
+  applyNested(poses: readonly import("./nestedPlayback").NestedPose[] | null) {
+    for (const key of this.nestedImported)
+      this.imported.get(key)?.animation.sample(null);
+    for (const [object, transform] of this.nestedNodes)
+      threePoseAdapter.applyTransform(object, transform);
+    for (const key of this.nestedRigs) {
+      const [instanceId, path] = JSON.parse(key) as [string, string[]];
+      if (this.rigs.get(key)?.rest?.rig)
+        this.setRigPose(instanceId, path, null);
+    }
+    this.nestedRigs.clear();
+    this.nestedImported.clear();
+    this.nestedNodes.clear();
+    for (const pose of poses ?? []) {
+      if (pose.kind === "rig") continue;
+      if (pose.kind === "nodes") {
+        for (const item of pose.poses) {
+          const object = this.lookup({
+            instanceId: pose.instanceId,
+            address: { kind: "node", occurrenceIds: pose.path, id: item.id },
+          });
+          if (!object) continue;
+          if (!this.nestedNodes.has(object))
+            this.nestedNodes.set(object, readObjectTransform(object));
+          threePoseAdapter.applyTransform(object, item.transform);
+        }
+        continue;
+      }
+      const key = JSON.stringify([pose.instanceId, pose.path]),
+        animation = this.imported.get(key)?.animation;
+      if (!animation) continue;
+      this.nestedImported.add(key);
+      if (pose.kind === "imported") animation.applyPose(pose.poses);
+      else if (animation.root.animations[pose.index])
+        animation.sample(pose.index, pose.time);
+    }
+    // Rig poses go last: bound pieces are placed by their bones.
+    for (const pose of poses ?? []) {
+      if (pose.kind !== "rig") continue;
+      const key = JSON.stringify([pose.instanceId, pose.path]);
+      if (!this.rigs.get(key)?.rest?.rig) continue;
+      this.setRigPose(pose.instanceId, pose.path, pose.pose);
+      this.nestedRigs.add(key);
+    }
+    this.root.updateMatrixWorld(true);
+  }
+  importedRoot(instanceId: string) {
+    return this.imported.get(JSON.stringify([instanceId, []]))?.animation.root;
+  }
+  refreshImported(instanceId: string) {
+    this.imported
+      .get(JSON.stringify([instanceId, []]))
+      ?.animation.updateBounds();
+  }
+  applyImportedPose(instanceId: string, poses: ImportedNodePose[] | null) {
+    this.imported
+      .get(JSON.stringify([instanceId, []]))
+      ?.animation.applyPose(poses);
+  }
+  sampleImportedClip(
+    instanceId: string,
+    path: string[],
+    clipIndex: number | null,
+    time = 0,
+  ) {
+    const entry = this.imported.get(JSON.stringify([instanceId, path]));
+    if (!entry) return false;
+    entry.animation.sample(clipIndex, time);
+    return true;
+  }
   pick(raycaster: Raycaster): SceneTarget | null {
     this.root.updateWorldMatrix(true, true);
     const hits = raycaster.intersectObjects(
@@ -371,21 +651,30 @@ export class SceneGraph {
     const bounds = new Box3();
     root?.traverse((object) => {
       if (!(object instanceof Mesh) || !isWorldVisible(object)) return;
-      object.geometry.computeBoundingBox();
-      if (object.geometry.boundingBox)
-        bounds.union(
-          object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld),
-        );
+      if (object instanceof SkinnedMesh) object.computeBoundingBox();
+      else object.geometry.computeBoundingBox();
+      const box =
+        object instanceof SkinnedMesh
+          ? object.boundingBox
+          : object.geometry.boundingBox;
+      if (box) bounds.union(box.clone().applyMatrix4(object.matrixWorld));
     });
     return bounds;
   }
   private remove(id: string) {
     const root = this.placements.get(id);
     if (!root) return;
+    for (const [key, entry] of this.imported)
+      if (entry.instanceId === id) {
+        entry.animation.dispose();
+        this.imported.delete(key);
+      }
     disposeInstanceModel(root);
     root.removeFromParent();
     root.clear();
     this.placements.delete(id);
+    for (const [key, entry] of this.rigs)
+      if (entry.instanceId === id) this.rigs.delete(key);
     this.signatures.delete(id);
     this.appliedColors.delete(id);
     this.meshes = this.meshes.filter(

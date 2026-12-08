@@ -122,6 +122,14 @@ export function glbPartsToAssembly(
   name: string,
   nextId: () => string,
 ): { assembly: AssemblyAsset; partAssets: AssetDefinition[] } {
+  let skinned = false;
+  source.traverse((object) => {
+    if ("isSkinnedMesh" in object && object.isSkinnedMesh) skinned = true;
+  });
+  if (skinned || source.animations.length)
+    throw new Error(
+      "Animated models must retain their skeleton and clips. Use Group selection to wrap the complete model in an assembly.",
+    );
   const assembly = assemblyAsset(id, name),
     partAssets: AssetDefinition[] = [],
     names = new Set<string>();
@@ -174,7 +182,10 @@ export function resourcePart(source: Object3D, path: number[]): Mesh {
     if (!child) throw new Error("Missing GLB part");
     object = child;
   }
-  if (!(object instanceof Mesh))
-    throw new Error("GLB part must identify a mesh");
+  if (
+    !(object instanceof Mesh) ||
+    ("isSkinnedMesh" in object && object.isSkinnedMesh)
+  )
+    throw new Error("GLB part must identify a static mesh");
   return object;
 }

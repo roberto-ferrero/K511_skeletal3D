@@ -56,18 +56,18 @@ general multi-track animation blending is not.
 
 ## 2. Vocabulary
 
-| Name               | Meaning                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Object3D`         | Common domain concept for spatial entities: identity, name, local transform, visibility, and hierarchy. Distinct from the renderer's `THREE.Object3D`. |
-| `MeshObject`       | One or more render meshes treated as one logical object, with materials/textures and no editable semantic children. Replaces `SimpleMesh`.             |
-| `Assembly3D`       | An editable hierarchy of mesh objects and nested assembly instances, with clips and event rules. Replaces `MeshGroup`.                                 |
-| `RiggedAssembly3D` | User-facing specialization of an assembly with an optional `Rig` component. Replaces `RiggingBody`.                                                    |
-| `AssetDefinition`  | A reusable library definition. An assembly asset is a `Prefab`. Assets and clips are data, not spatial nodes.                                          |
-| `AssetInstance`    | A placed occurrence of a definition, with independent identity, overrides, and runtime state.                                                          |
-| `Rig`              | Rest skeleton, rigid bindings, and controls that articulate an assembly.                                                                               |
-| `Bone`             | A spatial node in the rig, with parent, local rest transform, and length.                                                                              |
-| `IKControl`        | A spatial target or pole control for a two-segment chain.                                                                                              |
-| `AnimationClip`    | A named animation definition, mapped to a Timeline411 sheet. Distinct from a live player or a Three.js animation object.                               |
+| Name              | Meaning                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Object3D`        | Common domain concept for spatial entities: identity, name, local transform, visibility, and hierarchy. Distinct from the renderer's `THREE.Object3D`. |
+| `MeshObject`      | One or more static render meshes with private editable elements, a fixed local origin and no internal timeline. Replaces `SimpleMesh`.                 |
+| `Assembly3D`      | An editable hierarchy of mesh objects and nested assembly instances, with clips and event rules. Replaces `MeshGroup`.                                 |
+| `RiggedAssembly`  | Assembly specialization with an editable rigid Rig or imported skeletal model. Replaces `RiggingBody`.                                                 |
+| `AssetDefinition` | A reusable library definition. An assembly asset is a `Prefab`. Assets and clips are data, not spatial nodes.                                          |
+| `AssetInstance`   | A placed occurrence of a definition, with independent identity, overrides, and runtime state.                                                          |
+| `Rig`             | Rest skeleton, rigid bindings, and controls that articulate an assembly.                                                                               |
+| `Bone`            | A spatial node in the rig, with parent, local rest transform, and length.                                                                              |
+| `IKControl`       | A spatial target or pole control for a two-segment chain.                                                                                              |
+| `AnimationClip`   | A named animation definition, mapped to a Timeline411 sheet. Distinct from a live player or a Three.js animation object.                               |
 
 Use composition for the optional rig rather than a deep inheritance hierarchy.
 Reserve `RigidBody` for physics, consistent with existing TMOG terminology.
@@ -156,7 +156,7 @@ Users can create primitives, import GLB files, create assemblies, and place
 multiple instances in the scene. Preserve an imported model's internal offsets;
 framing the camera must not rewrite authored geometry or rest transforms.
 
-An imported multi-mesh model initially behaves as one `MeshObject`. An explicit
+An imported static multi-mesh model initially behaves as one `MeshObject`. An explicit
 conversion can expose existing mesh parts as editable assembly children while
 preserving their transforms. A single fused mesh is not automatically segmented;
 prepare separate parts externally until mesh editing is introduced.
@@ -214,11 +214,38 @@ gizmo, clip, and solver independently write the same transform. Seamless IK/FK
 blending and arbitrary-length solvers are later features; both direct FK posing
 and two-bone IK authoring are part of the first delivery.
 
+The delivered phase 4 profile uses local +Y bones, length >= 0.000001 and unit
+local rest scale. The assembly and bound-piece ancestors require positive
+uniform scale. Bindings address direct owning-definition nodes, including whole
+nested assemblies. Rest edits rebase offsets to keep authored pieces stationary;
+bind/rebind/unbind operate in Structure. IK controls are independent rig-local
+positions, and middle origins must coincide with root endpoints. FK/IK mode is
+authored configuration; pose overrides are transient and do not enter history
+or published data. Reset pose reevaluates authored controls; Structure restores
+rest. See the [phase 4 guide](../../phase-4-rigging.md) for verified behavior.
+
+### 5.1 Imported skeletons (phase 4.5 extension)
+
+A GLB with a skeleton is a RiggedAssembly (kind=assembly with importedModel).
+An animated GLB without a skeleton is an Assembly3D.
+Serializable metadata records bone count and clip names/durations; the retained
+binary remains the unmodified import source. The Three.js adapter clones bones/skeletons per
+occurrence, shares immutable geometry/textures, and previews clips without
+modifying the document. The inspector identifies the imported skeleton and
+keeps the skeleton summary. Clip selection, editing, playback, time and rest reset
+now live in the central Timeline411 panel (phase 5.1.4). Static part conversion
+rejects skinned/animated sources; whole-model assembly wrapping is supported.
+
+This import path does not create editable rigid bones/bindings. Imported
+weight/bone authoring and retargeting remain later work.
+See the [phase 4.5 guide](../../phase-4.5-imported-skeletons.md) for verification
+and the outstanding real-browser visual check.
+
 ## 6. Animation and events
 
 ### 6.1 Timeline411 integration
 
-Each assembly owns a clip collection. Each clip has a stable ID, editable name,
+Scene and each assembly own an internal clip collection. MeshObject has none. Each clip has a stable ID, editable name,
 and a Timeline411 sheet with duration, frame grid, property tracks, keyframes,
 interpolation, and event markers. The timeline panel edits one selected clip.
 An Insert Pose action creates a grouped, undoable edit across selected channels.
@@ -247,6 +274,124 @@ the active clip and child schedules, solve IK, compute rigid piece poses, apply
 the Three.js adapter, then dispatch queued runtime events. Scrubbing uses the
 same pose evaluation without gameplay dispatch.
 
+### 6.1.1 Implemented imported animation workbench (5.1.4)
+
+Imported assemblies store optional serializable importedClips: a versioned
+Timeline411 snapshot, stable source clip index/ID and child-index node bindings
+with rest transforms. GLB bytes remain unchanged. Only LINEAR/STEP position,
+quaternion and scale tracks are currently supported; unsupported tracks show an
+explicit error. Quaternion is one normalized value with shortest-arc SLERP, not
+four independently interpolated scalar channels. The editor accepts x/y/z/w.
+
+A private Timeline411 session owns the selected clip edit and playback. Preview
+applies evaluated transforms only to the selected occurrence. Local history
+edits keys; Save animation updates the active asset draft. Save Asset publishes
+that draft through the existing revision command. Discard restores
+the saved snapshot. Dirty clips block switching until saved/discarded. Runtime
+node targets use stable source child-index paths, and placement remains outside
+internal animation. Source key times are retained, not snapped to a new frame grid.
+
+See the [workbench guide](../../phase-5.1.4-imported-timeline.md) for scope/evidence.
+IK channels, schedules and events remain pending. The original Euler paths remain compatible with the generic core.
+
+### 6.1.2 Asset animation collections (5.1.1)
+
+The Animations list in Inspector, above Rig, uses stable animation IDs. New, Duplicate, Rename and Delete
+work for the open scope: Scene itself or the current assembly definition in
+Edit Asset. Selecting an instance never changes the collection owner. Enter
+a child assembly to edit its internal clips; MeshObject has no internal clips.
+
+Imported source clips retain IDs glb-clip-N and immutable source bytes. Authored
+overrides and duplicates live in importedClips; duplicates get new IDs while
+retaining sourceIndex as provenance. New imported clips use sourceIndex null.
+Optional hiddenImportedClips records source indices removed from the collection.
+Resolution merges by ID, never by name or shared sourceIndex. Renaming preserves
+ID/order, copying deep-clones the snapshot and bindings, and deletion is undoable.
+Scene uses project.clips; assemblies use clips or importedClips. Legacy
+MeshObject animation owners migrate to assemblies without losing their clips.
+
+Names are trimmed, nonempty, at most 160 characters and unique ignoring case.
+New clips start empty (one second, 30 fps). Scene collection changes enter project
+history; assembly collection changes remain in the active draft until Save Asset. Pending key edits and open collection forms guard background history
+and navigation. Deletion does not silently remove referencing event rules.
+
+Adding Scene/assembly instances is implemented in 5.1.2. Imported bone channels are editable in 5.1.6; authored rigid-rig bone/IK channels
+remain pending. Insert Pose remains 5.1.3.
+See the [collection guide](../../phase-5.1.1-animation-collections.md).
+
+Instance bindings use target IDs and capture a rest transform for schema defaults.
+Add selection creates an object reference in one undoable transaction. The native
+Timeline411 property catalog activates position XYZ, atomic quaternion rotation
+or scale XYZ independently, with initial keys at zero. Save/discard
+uses the existing scope draft workflow. Selecting a bound instance highlights and
+reveals its object row without changing keyframe selection. Preview is transient;
+controlled transforms are protected against competing inspector/gizmo writes.
+Rest pose restores only previously controlled instances. See the
+[instance track guide](../../phase-5.1.2-instance-tracks.md).
+
+### 6.1.3 Editing scopes and private mesh content (5.1.5)
+
+The timeline belongs to the open editing scope. Scene serializes its collection
+in project.clips. Selecting any scene instance leaves the Scene timeline visible.
+Entering an Assembly3D opens that definition's internal collection; selecting
+a child keeps the parent collection. Entering a MeshObject shows an explicit
+no-internal-timeline state. A MeshObject or assembly placement can be animated
+by its parent. Current-scope instance target authoring and preview are implemented;
+nested playback and runtime scheduling remain 5.3/5.4.
+
+MeshObject.elements stores private static geometry sources, local transforms,
+visibility and material settings. These IDs are not public occurrence addresses.
+Static GLB elements retain immutable source-part paths; existing source materials
+are preserved until a material override is edited. The mesh editor projects
+elements into a private working document to reuse gizmos, numeric transforms
+and history. Synthetic working assets/instances never enter the library.
+Element transforms are relative to the fixed asset origin, separate from
+scene placement; publishing updates linked copies while preserving overrides.
+
+Animated GLBs use kind=assembly with an importedModel component. A nonzero
+imported bone count gives the canonical UI type RiggedAssembly, independently
+of clip count. The same assetType function drives icons and the inspector.
+The imported graph, skin weights, bones, source bindings and clip edits remain
+intact. This component is distinct from the existing editable rigid Rig.
+Imported nodes/bones appear as animation channels; promoting them to authored
+library child instances, changing weights/topology, and rig retargeting are
+outside this increment. Imported assembly editing keeps the intact model
+preview instead of exposing its synthetic preview placement as a public child.
+
+Legacy animated MeshObjects are normalized on document load without changing
+their asset IDs, instance placements, resource bytes or clip IDs. Imported
+overlays/suppression move to the assembly. A legacy primitive/part with clips
+becomes an assembly with a static geometry child; root material overrides are
+redirected to that child. Legacy clip fields remain accepted only at schema
+ingress and are absent from canonical static MeshObjects.
+
+See the [scope implementation guide](../../phase-5.1.5-asset-scopes.md).
+
+### 6.1.4 Component editing and on-demand timeline rows (5.1.6)
+
+MeshObject editing accepts only other MeshObjects, flattened into private copies
+with fresh element IDs and unique internal names. Source asset definitions remain
+independent; geometry/textures are immutable shared resources. Addition works in
+context and isolation, including drag/drop and undo/publication.
+
+Imported topology appears in Instances as original groups, meshes and bones with
+stable child-index paths. It remains one intact imported model, not extracted
+library assets. A mesh/group can be isolated for editing while siblings are dimmed
+and excluded from picking. Empty-space double-click returns to its parent. This
+does not change the internal animation owner.
+
+Explicit Base mode writes serializable importedModel.overrides for local
+transforms, visibility and material. Animation mode keys the edited transform
+channel at the current playhead, adding the node reference if necessary. Material
+and visibility remain static in this increment. Animated channels replace Base
+values during playback; unanimated channels retain Base. Inverse bind matrices
+are not rewritten. Save animation changes the draft; Save Asset publishes it.
+
+Timeline411's native property catalog activates channels individually. Objects and
+property groups begin collapsed. Only expanded descendants produce rows/keyframe
+DOM; collapse preserves serialized tracks and keys. Existing row virtualization
+remains active. Shared view defaults preserve other consumers.
+
 ### 6.2 Event behavior
 
 The first rule editor exposes source event, target instance, action, and clip.
@@ -270,25 +415,24 @@ saved as asset overrides.
 ## 7. UI/UX
 
 Surfaces: standalone laboratory screen, asset library/import flow, scene tree,
-asset-draft editor, viewport, inspector, rig controls, clip selector/timeline,
+asset-draft editor, viewport, inspector, rig controls, animation list/timeline,
 event-rule editor/log, export/import flow, and update-conflict dialog. A visible
 breadcrumb identifies scene instance versus asset draft and the current mode.
 
 ```text
-[Project] [Undo] [Redo]                    [Save asset] [Test scene]
-Context: Scene > robot_1 > Editing asset Robot     [Draft / Published]
+[Editor Lab]                                    [Undo] [Redo] [Language]
 +-------------------+--------------------------+--------------------+
-| Library           |                          | Inspector          |
-| [Import] [+Shape] |        3D viewport       | Transform/material |
-| Assets and search |                          | Inherited/override |
-+-------------------+ Scene / Structure /      | Bone / IK target   |
-| Scene hierarchy   | Pose / Animation         | Event rules        |
-| Parts / bones     |                          |                    |
+| Library           | Viewport / breadcrumb    | Inspector          |
+| Preview / folders |                          | Asset definition   |
+| Import / shapes   |        3D viewport       | Animations list    |
+|                   |                          | Rig / bone / IK    |
++-------------------+--------------------------+                    |
+| Instances in: ... | Timeline + Add selection | Transform/material |
+| Parts / bones     | Save / Discard / Rest    | Inherited/override |
+|                   | Timeline411 controls     |                    |
+|                   | Target / property tracks |                    |
 +-------------------+--------------------------+--------------------+
-| Clip [Wave v] [+] [Duplicate]        [Play] [Pause] [Loop]          |
-| Timeline411: target rows, property tracks, keys, event markers     |
-+------------------------------------------------------------------+
-| Event log / import diagnostics / update conflicts                 |
+| Session status                                                   |
 +------------------------------------------------------------------+
 ```
 
@@ -340,8 +484,8 @@ The shell follows the panel layout above. Phase 2.1 replaces the viewport
 placeholder with a Three.js scene, stable instance selection, local transform
 gizmos and numeric fields, visibility, orbit/pan/zoom, and framing. A sample
 assembly can be loaded into an empty project to verify these interactions.
-Manipulations commit once or cancel to their baseline. The separate Timeline411
-calibration players and ES/EN switching remain available.
+Manipulations commit once or cancel to their baseline. The diagnostic calibration
+players have been removed from the UI. ES/EN switching remains available.
 
 Phase 2.2 adds primitive authoring (box, sphere, cylinder, plane) with color,
 roughness and metalness, plus static GLB import with embedded PNG/JPEG textures.
@@ -410,9 +554,10 @@ losing data; conflict reconciliation remains in 3.3. See the
 
 Gizmos do not operate through non-uniform/reflected parent scale; the inspector
 explains the limitation and keeps local numeric editing available. Standalone
-texture overrides, other instance overrides and rig poses still produce an explicit
-notice. Override conflict reconciliation, rigging, clip editing and
-events remain in later subphases. See
+texture overrides and unsupported property overrides still produce an explicit
+notice. Override reconciliation is delivered in phase 3.3 and rigid rig authoring,
+FK/IK preview and occurrence-scoped pose evaluation in phase 4. Clip editing and
+events remain in phases 5–6. See
 [phase 2.1 behavior and evidence](../../phase-2.1-viewport.md) and the historical
 [phase 1 report](../../phase-1-foundations.md).
 
@@ -424,7 +569,7 @@ current remote default branch or an implemented laboratory.
 | Existing source                                                                                                                                                                                                    | Reuse and limitation                                                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | [Timeline411 core](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/timeline/core/timeline.ts)                                                                                                        | Sheets, players, bindings, serialization, and event triggers exist. No assembly-level controller is provided by this alone. |
-| [Timeline model](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/timeline/core/model.ts), [property types](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/timeline/core/propTypes.ts) | Reuse the document format; quaternion is not currently a named property type.                                               |
+| [Timeline model](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/timeline/core/model.ts), [property types](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/timeline/core/propTypes.ts) | Reuse the document format; quaternion is now a named atomic property type (phase 5.1.4).                                    |
 | [TimelineLevel](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/game-editor/components/TimelinePanel/TimelineLevel.ts)                                                                               | Current editor binding is per project/level; keep that integration compatible.                                              |
 | [Transform adapter](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/features/game-editor/components/TimelinePanel/timelineTransforms.ts)                                                                      | Current transform channels use Euler angles; migration must not reinterpret existing data.                                  |
 | [Prefab model](C:/Users/elsur/projects/tmog/tmog-frontend-react/src/shared/types/prefab.ts)                                                                                                                        | Existing linked-instance and override concepts; nested rig/clip compatibility still needs assessment.                       |

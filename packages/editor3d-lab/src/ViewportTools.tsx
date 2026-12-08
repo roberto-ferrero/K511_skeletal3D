@@ -12,11 +12,13 @@ export function ViewportTools({
   selectedId,
   viewport,
   navigation,
+  transformDisabled,
 }: {
   store: DocumentStore;
   selectedId: string | null;
   viewport: SceneViewport | null;
   navigation: NavigationState | null;
+  transformDisabled?: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -87,12 +89,17 @@ export function ViewportTools({
             <PanelHeader title={t("viewportItem")} level={3} />
             <div className="viewport-item-body">
               {selected ? (
-                <TransformInspector
-                  key={selected.id}
-                  instance={selected}
-                  store={store}
-                  compact
-                />
+                <fieldset
+                  className="animation-transform-fields"
+                  disabled={transformDisabled}
+                >
+                  <TransformInspector
+                    key={selected.id}
+                    instance={selected}
+                    store={store}
+                    compact
+                  />
+                </fieldset>
               ) : (
                 <p className="muted">{t("noSelection")}</p>
               )}

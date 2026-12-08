@@ -189,7 +189,9 @@ export function AssemblyWorkbench({
         )}
         {asset?.kind === "mesh" &&
           asset.source.type === "resource" &&
-          !asset.source.part && (
+          !asset.source.part &&
+          !asset.source.info?.boneCount &&
+          !asset.source.info?.clips.length && (
             <Button
               aria-label={t("convertGlbParts")}
               title={t("convertGlbParts")}

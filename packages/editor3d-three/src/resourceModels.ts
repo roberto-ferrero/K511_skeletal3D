@@ -1,4 +1,13 @@
-import { Material, Mesh, Object3D } from "three";
+import {
+  AnimationClip,
+  Material,
+  Mesh,
+  Object3D,
+  PropertyBinding,
+  Skeleton,
+  SkinnedMesh,
+} from "three";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { ResourceRepository } from "@k511/core";
 import { decodeGlb, GlbImportError, type DecodedGlb } from "./glb";
 export type ModelState = {
@@ -122,10 +131,35 @@ export class ResourceModels {
 }
 /** Pose nodes and materials are private; source geometry/textures must remain immutable. */
 export function cloneModel(source: Object3D, recursive = true): Object3D {
-  const clone = source.clone(recursive),
-    materials = new Map<Material, Material>();
+  if (!recursive && source instanceof SkinnedMesh)
+    throw new Error("Skinned parts must retain their complete skeleton");
+  const clone = recursive ? cloneSkeleton(source) : source.clone(false);
+  // Unnamed glTF nodes can be addressed by source UUID instead of name.
+  const uuids = new Map<string, string>();
+  const pair = (a: Object3D, b: Object3D) => {
+    uuids.set(a.uuid, b.uuid);
+    if (recursive) a.children.forEach((child, i) => pair(child, b.children[i]));
+  };
+  pair(source, clone);
+  clone.animations = source.animations.map((clip) => {
+    let changed = false;
+    const tracks = clip.tracks.map((track) => {
+      const name = PropertyBinding.parseTrackName(track.name).nodeName;
+      const replacement = uuids.get(name);
+      if (!replacement) return track;
+      changed = true;
+      const copy = track.clone();
+      copy.name = track.name.replace(name, replacement);
+      return copy;
+    });
+    return changed
+      ? new AnimationClip(clip.name, clip.duration, tracks, clip.blendMode)
+      : clip;
+  });
   clone.traverse((object) => {
     if (!(object instanceof Mesh)) return;
+    // Component overrides and focus dimming must not affect sibling meshes.
+    const materials = new Map<Material, Material>();
     const copy = (material: Material) => {
       if (!materials.has(material)) materials.set(material, material.clone());
       return materials.get(material)!;
@@ -136,15 +170,18 @@ export function cloneModel(source: Object3D, recursive = true): Object3D {
   });
   return clone;
 }
-/** Release only private material state. The source owner releases geometry/textures. */
+/** Release private materials and skeleton textures. The source owner releases geometry/textures. */
 export function disposeInstanceModel(root: Object3D) {
-  const materials = new Set<Material>();
+  const materials = new Set<Material>(),
+    skeletons = new Set<Skeleton>();
   root.traverse((object) => {
+    if (object instanceof SkinnedMesh) skeletons.add(object.skeleton);
     if (object instanceof Mesh)
       for (const material of Array.isArray(object.material)
         ? object.material
         : [object.material])
         materials.add(material);
   });
+  skeletons.forEach((s) => s.dispose());
   materials.forEach((material) => material.dispose());
 }

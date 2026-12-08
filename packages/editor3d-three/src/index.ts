@@ -22,3 +22,25 @@ export * from "./assemblyComposition";
 export * from "./contextLayer";
 
 export * from "./viewNavigation";
+
+export * from "./rigMath";
+export * from "./importedAnimation";
+
+export type { RigViewportState } from "./rigView";
+
+export * from "./importedClip";
+
+export * from "./meshContent";
+
+export * from "./instanceClip";
+
+export * from "./transformChannels";
+
+export * from "./importedComponents";
+
+export type { ImportedViewportState } from "./importedView";
+
+export * from "./nestedPlayback";
+export * from "./rigClip";
+export * from "./rigExport";
+export * from "./scenePlayer";

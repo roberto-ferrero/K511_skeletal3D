@@ -30,6 +30,8 @@ vi.mock("@k511/three", () => ({
       setProjection: vi.fn(),
       alignView: vi.fn(),
       setReadOnly: vi.fn(),
+      setRigEditing: vi.fn(),
+      setImportedEditing: vi.fn(),
       setContext: vi.fn(),
       frameAll: vi.fn(),
       setSelection: vi.fn(),

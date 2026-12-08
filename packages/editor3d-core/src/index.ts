@@ -12,3 +12,10 @@ export * from "./overrides";
 export * from "./publicationConflicts";
 
 export * from "./libraryCommands";
+
+export * from "./animationCollections";
+export * from "./clipSchedules";
+export * from "./animationTrack";
+export * from "./projectPackage";
+
+export * from "./assetScopes";

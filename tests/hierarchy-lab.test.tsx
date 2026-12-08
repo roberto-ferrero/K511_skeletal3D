@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "@tmog/react";
 import { HierarchyTree } from "@k511/ds";
@@ -60,7 +60,7 @@ describe("reusable hierarchy and lab shell", () => {
         .filter((element) => element.tabIndex === 0),
     ).toHaveLength(1);
   });
-  it("embeds without services, edits/undoes the host document and isolates timeline readouts", async () => {
+  it("embeds without services, edits/undoes the document and exposes the central timeline", async () => {
     const user = userEvent.setup();
     const store = new DocumentStore(createProject());
     render(<EditorLab documentStore={store} />);
@@ -77,22 +77,15 @@ describe("reusable hierarchy and lab shell", () => {
     await user.click(screen.getByRole("button", { name: "Redo" }));
     expect(store.document.instances).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    const a = screen.getByRole("article", { name: "Probe A" });
-    const b = screen.getByRole("article", { name: "Probe B" });
-    for (const panel of [a, b]) {
-      for (const control of within(panel).getAllByRole("button")) {
-        expect(control).toHaveAttribute("data-provisional", "true");
-        expect(control).toHaveAttribute(
-          "title",
-          "Provisional · laboratory control",
-        );
-      }
-    }
-    await user.click(
-      within(a).getByRole("button", { name: "Seek to midpoint" }),
-    );
-    expect(within(a).getAllByText("2.00")).toHaveLength(2);
-    expect(within(b).getAllByText("0.00")).toHaveLength(2);
+    expect(
+      screen.queryByRole("article", { name: "Probe A" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Timeline411" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("separator", { name: "Resize viewport and timeline" }),
+    ).toBeInTheDocument();
     expect(store.canUndo).toBe(false);
     expect(store.canRedo).toBe(true);
     await user.click(screen.getByRole("button", { name: "Español" }));

@@ -1,13 +1,27 @@
+import { ImportedComponentInspector } from "./ImportedComponentInspector";
+import {
+  useImportedComponents,
+  type ComponentAnimationController,
+  type ComponentEditMode,
+} from "./importedComponentEditing";
+import {
+  projectMeshElements,
+  meshDraftCandidate,
+  appendMeshContent,
+  selectedMeshElements,
+  meshFromElements,
+  assemblyFromElements,
+} from "./meshDraft";
+import { MeshElementInspector } from "./MeshElementInspector";
+import {
+  ImportedTimeline,
+  type RigAnimationController,
+} from "./ImportedTimeline";
+import { ImportedModelInspector } from "./ImportedModelInspector";
+import { RigInspector } from "./RigInspector";
 import { assetIcon } from "./assetPresentation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Button,
-  Input,
-  ColorInput,
-  NumberInput,
-  Select,
-  Modal,
-} from "@tmog/react";
+import { Button, Input, Select, Modal } from "@tmog/react";
 import { useTranslation } from "react-i18next";
 import {
   HierarchyTree,
@@ -17,6 +31,13 @@ import {
 } from "@k511/ds";
 import {
   DocumentStore,
+  assetType,
+  sceneAnimationScope,
+  type MeshElement,
+  type ImportedComponentOverride,
+  type Transform,
+  parseProject,
+  type AssemblyAsset,
   editableProperty,
   createProject,
   assemblyPlacement,
@@ -36,11 +57,22 @@ import {
   type ProjectDocument,
 } from "@k511/core";
 import {
+  decodeGlb,
+  importedNodeId,
+  type ImportedViewportState,
+  meshElements,
+  type RigPose,
+  type RigSelection,
+  type RigViewportState,
   type SceneViewport,
   type ViewportContext,
   type ViewState,
+  ScenePlayer,
 } from "@k511/three";
 import { LabHeader } from "./LabHeader";
+import { ProjectFile } from "./ProjectFile";
+import { InstanceClips } from "./InstanceClips";
+import { EventRules } from "./EventRules";
 import { AssetLibrary } from "./AssetLibrary";
 import { AssemblyWorkbench } from "./AssemblyWorkbench";
 import { TransformInspector } from "./TransformInspector";
@@ -61,20 +93,33 @@ type Draft = {
   base: AssetDefinition;
   definition: AssetDefinition;
   store: DocumentStore;
+  meshInitial?: MeshElement[];
 };
-function makeDraft(project: ProjectDocument, id: string): Draft {
+function makeDraft(
+  project: ProjectDocument,
+  id: string,
+  prepared?: MeshElement[],
+): Draft {
   const { base, candidate } = openAssetDraft(project, id);
+  const elements =
+    base.kind === "mesh"
+      ? (base.elements ?? prepared ?? meshElements(base))
+      : undefined;
+  const projection =
+    base.kind === "mesh" ? projectMeshElements(project, base, elements!) : null;
   return {
     base,
     definition: candidate,
+    ...(elements ? { meshInitial: elements } : {}),
     store: new DocumentStore({
       ...createProject("asset-workspace", project.name),
-      assets: project.assets,
+      assets: projection?.assets ?? project.assets,
       resources: project.resources,
       instances:
-        base.kind === "assembly"
+        projection?.instances ??
+        (base.kind === "assembly" && !base.importedModel
           ? base.nodes.map((n) => ({ ...n, overrides: n.overrides ?? [] }))
-          : [assemblyPlacement(id, "asset-preview", base.name)],
+          : [assemblyPlacement(id, "asset-preview", base.name)]),
     }),
   };
 }
@@ -103,7 +148,34 @@ export function Workspace({
   useEffect(() => store.subscribe(() => refresh((v) => v + 1)), [store]);
   useEffect(() => active.subscribe(() => refresh((v) => v + 1)), [active]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [pending, setPending] = useState(false);
+  const [instancePending, setPending] = useState(false);
+  const [rigPending, setRigPending] = useState(false);
+  const [timelinePending, setTimelinePending] = useState(false);
+  const [animationPanel, setAnimationPanel] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const [componentId, setComponentId] = useState<string | null>(null);
+  const [componentFocus, setComponentFocus] = useState<number[] | null>(null);
+  const [componentMode, setComponentMode] =
+    useState<ComponentEditMode>("animation");
+  const [componentController, setComponentController] =
+    useState<ComponentAnimationController | null>(null);
+  const [controlledInstances, setControlledInstances] = useState<string[]>([]);
+  const onControlledInstances = useCallback((ids: string[]) => {
+    setControlledInstances((before) =>
+      JSON.stringify(before) === JSON.stringify(ids) ? before : ids,
+    );
+  }, []);
+  const [opening, setOpening] = useState(false);
+  const navigationToken = useRef(0);
+  const pending = instancePending || rigPending || timelinePending || opening;
+  const [rigPose, setRigPose] = useState<RigPose | null>(null);
+  const [rigSelection, setRigSelection] = useState<RigSelection | null>(null);
+  // Test mode runs the event rules against the scene without editing it.
+  const [testing, setTesting] = useState(false);
+  const [testEvent, setTestEvent] = useState("");
+  const [rigController, setRigController] =
+    useState<RigAnimationController | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [destination, setDestination] = useState<Destination | null>(null);
@@ -121,10 +193,39 @@ export function Workspace({
   const selected =
     document.instances.find((i) => i.id === selectedIds.at(-1)) ?? null;
   const candidate = editor
-    ? editor.draft.definition.kind === "assembly"
-      ? { ...editor.draft.definition, nodes: document.instances }
-      : editor.draft.definition
+    ? editor.draft.definition.kind === "mesh"
+      ? meshDraftCandidate(
+          editor.draft.definition,
+          document,
+          editor.draft.meshInitial!,
+        )
+      : editor.draft.definition.importedModel
+        ? editor.draft.definition
+        : { ...editor.draft.definition, nodes: document.instances }
     : null;
+  const importedAsset =
+    candidate ?? project.assets.find((a) => a.id === selected?.assetId);
+  const importedInfo =
+    importedAsset?.kind === "assembly"
+      ? importedAsset.importedModel?.info
+      : undefined;
+  const importedEditing = Boolean(
+    editor && candidate?.kind === "assembly" && candidate.importedModel,
+  );
+  const components = useImportedComponents(
+    resources,
+    importedEditing && candidate?.kind === "assembly" ? candidate : null,
+  );
+  const selectedComponent =
+    components.nodes.find((n) => n.id === componentId) ?? null;
+  const focusedComponent = componentFocus
+    ? components.nodes.find((n) => n.id === importedNodeId(componentFocus))
+    : null;
+  const importedInstance = importedEditing ? "asset-preview" : selected?.id;
+  const animationAsset = editor
+    ? candidate
+    : sceneAnimationScope(project, t("structure"));
+  const animationInstance = importedEditing ? "asset-preview" : undefined;
   const dirty = Boolean(
     editor &&
       candidate &&
@@ -141,8 +242,7 @@ export function Workspace({
     ) ||
     document.assets.some((a) =>
       a.kind === "assembly"
-        ? Boolean(a.rig) ||
-          a.nodes.some((n) =>
+        ? a.nodes.some((n) =>
             n.overrides?.some(
               (o) => !editableProperty(document.assets, n.assetId, o),
             ),
@@ -150,12 +250,21 @@ export function Workspace({
         : Boolean(a.material.textureResourceId),
     );
   const primitiveEditing = Boolean(editor && candidate?.kind === "mesh");
+  useEffect(() => {
+    if (
+      primitiveEditing &&
+      selectedIds.length &&
+      !document.instances.some((i) => selectedIds.includes(i.id))
+    )
+      setSelectedIds(document.instances[0] ? [document.instances[0].id] : []);
+  }, [primitiveEditing, document.instances, selectedIds]);
   const setSelected = useCallback(
     (id: string | null, additive = false) => {
-      if (pending) {
+      if (instancePending || rigPending || opening) {
         setError(t("pendingChildFields"));
         return;
       }
+      setRigSelection(null);
       setSelectedIds((before) =>
         id === null
           ? []
@@ -166,7 +275,7 @@ export function Workspace({
             : [id],
       );
     },
-    [pending, t],
+    [instancePending, rigPending, opening, t],
   );
   useEffect(() => {
     if (!pending) setError("");
@@ -180,7 +289,8 @@ export function Workspace({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  function go(next: Destination) {
+  async function go(next: Destination) {
+    const token = ++navigationToken.current;
     try {
       if (!next.route) {
         setEditor(null);
@@ -210,10 +320,27 @@ export function Workspace({
           }).asset.id !== route.levels.at(-1)!.assetId
         )
           throw new Error(t("contextMissing"));
-        const draft = makeDraft(
-          store.authoredDocument,
-          next.route.levels.at(-1)!.assetId,
-        );
+        const id = next.route.levels.at(-1)!.assetId;
+        const asset = source.assets.find((a) => a.id === id)!;
+        let elements: MeshElement[] | undefined;
+        if (
+          asset.kind === "mesh" &&
+          !asset.elements &&
+          asset.source.type === "resource" &&
+          !asset.source.part
+        ) {
+          setOpening(true);
+          const resource = await resources.get(asset.source.resourceId);
+          if (!resource) throw new Error(t("animation.missingResource"));
+          const model = await decodeGlb(resource.bytes);
+          try {
+            elements = meshElements(asset, model.scene);
+          } finally {
+            model.dispose();
+          }
+          if (token !== navigationToken.current) return;
+        }
+        const draft = makeDraft(store.authoredDocument, id, elements);
         const isolated =
           route.origin === "library" && route.levels.length === 1;
         // Each destination owns its memory; outgoing cleanup must not overwrite it.
@@ -226,13 +353,19 @@ export function Workspace({
           next.selectedId &&
             draft.store.document.instances.some((i) => i.id === next.selectedId)
             ? [next.selectedId]
-            : draft.base.kind === "assembly" &&
+            : !("importedModel" in draft.base && draft.base.importedModel) &&
                 draft.store.document.instances[0]
               ? [draft.store.document.instances[0].id]
               : [],
         );
       }
+      setComponentId(null);
+      setComponentFocus(null);
+      setComponentMode("animation");
       setPending(false);
+      setRigPending(false);
+      setRigPose(null);
+      setRigSelection(null);
       setDestination(null);
       setConflicts(null);
       setError("");
@@ -240,6 +373,8 @@ export function Workspace({
     } catch (error) {
       setDestination(null);
       setError(String(error));
+    } finally {
+      if (token === navigationToken.current) setOpening(false);
     }
   }
   function request(next: Destination) {
@@ -262,9 +397,69 @@ export function Workspace({
         },
       });
   }
+  function selectComponent(id: string | null) {
+    if (instancePending || rigPending || opening) return;
+    setComponentId(id);
+    setError("");
+  }
+  function enterComponent(id: string) {
+    const node = components.nodes.find((n) => n.id === id);
+    if (!node) return;
+    selectComponent(id);
+    if (node.kind !== "bone") setComponentFocus(node.nodePath);
+  }
+  function leaveComponent() {
+    if (!componentFocus) return;
+    const parent = componentFocus.slice(0, -1);
+    setComponentFocus(parent.length ? parent : null);
+    setComponentId(parent.length ? importedNodeId(parent) : null);
+  }
+  function updateComponent(patch: Omit<ImportedComponentOverride, "nodePath">) {
+    if (
+      !selectedComponent ||
+      candidate?.kind !== "assembly" ||
+      !candidate.importedModel
+    )
+      return;
+    const overrides = candidate.importedModel.overrides ?? [];
+    const existing = overrides.find(
+      (o) => importedNodeId(o.nodePath) === selectedComponent.id,
+    );
+    const next = {
+      ...existing,
+      nodePath: selectedComponent.nodePath,
+      ...patch,
+    };
+    definition({
+      ...candidate,
+      importedModel: {
+        ...candidate.importedModel,
+        overrides: existing
+          ? overrides.map((o) => (o === existing ? next : o))
+          : [...overrides, next],
+      },
+    });
+  }
+  function transformComponent(transform: Transform, channel: keyof Transform) {
+    if (componentMode === "base") updateComponent({ transform });
+    else if (selectedComponent)
+      componentController?.edit(selectedComponent, channel, transform);
+  }
+  function componentNodes(parent: string | null): HierarchyNode[] {
+    return components.nodes
+      .filter((n) => n.parentId === parent)
+      .map((n) => ({
+        id: n.id,
+        label: n.name,
+        labelClassName: "instance-name",
+        description: t("components.kind." + n.kind),
+        icon: n.kind === "bone" ? "bone" : n.kind === "mesh" ? "box" : "boxes",
+        children: componentNodes(n.id),
+      }));
+  }
   function activate(id: string) {
     const instance = active.document.instances.find((i) => i.id === id);
-    if (!instance || primitiveEditing) return;
+    if (!instance || primitiveEditing || importedEditing) return;
     if (editor)
       request({
         route: {
@@ -310,7 +505,11 @@ export function Workspace({
     store.execute(command);
     if (next) go(next);
     else if (editor) {
-      const draft = makeDraft(store.authoredDocument, editor.draft.base.id);
+      const draft = makeDraft(
+        store.authoredDocument,
+        editor.draft.base.id,
+        editor.draft.meshInitial,
+      );
       setEditor({ ...editor, draft });
       setPending(false);
       setConflicts(null);
@@ -342,6 +541,36 @@ export function Workspace({
       } else setError(t("assetSaveFailed") + " " + String(error));
     }
   }
+  function saveAnimationAsset(next: AssetDefinition) {
+    if (!animationAsset || next.id !== animationAsset.id)
+      throw new Error("Missing animation asset");
+    if (!editor) {
+      if (next.kind !== "assembly") throw new Error("Invalid Scene scope");
+      store.execute({
+        label: "Edit Scene animations",
+        apply(doc) {
+          doc.clips = next.clips;
+          return doc;
+        },
+      });
+    } else if (candidate?.id === next.id) {
+      parseProject({
+        ...active.authoredDocument,
+        assets: active.authoredDocument.assets.map((a) =>
+          a.id === next.id ? next : a,
+        ),
+      });
+      definition(next);
+    } else
+      store.execute(
+        prepareAssetPublication(store.authoredDocument, {
+          base: animationAsset,
+          candidate: next,
+        }),
+      );
+    setTimelinePending(false);
+    setNotice(t("animation.saved"));
+  }
   function definition(next: AssetDefinition) {
     if (!editor) return;
     setEditor({ ...editor, draft: { ...editor.draft, definition: next } });
@@ -364,6 +593,8 @@ export function Workspace({
   }
   function history(direction: "undo" | "redo") {
     if (pending) return;
+    setRigPose(null);
+    setRigSelection(null);
     active[direction]();
     if (editor) {
       const definition = active.document.assets.find(
@@ -372,14 +603,56 @@ export function Workspace({
       setEditor({ ...editor, draft: { ...editor.draft, definition } });
     }
   }
-  function place(
+  async function place(
     assetId: string,
     position: [number, number, number] = [0, 0, 0],
   ) {
     try {
+      if (rigPose) throw new Error(t("rig.structureRequired"));
       if (pending || active.isPreviewing)
         throw new Error(t("pendingChildFields"));
-      if (primitiveEditing) throw new Error(t("dropRequiresAssembly"));
+      if (primitiveEditing && candidate?.kind === "mesh") {
+        const source = project.assets.find((a) => a.id === assetId);
+        if (!source || source.kind !== "mesh")
+          throw new Error(t("components.meshOnly"));
+        const token = navigationToken.current;
+        let elements: MeshElement[];
+        if (
+          !source.elements &&
+          source.source.type === "resource" &&
+          !source.source.part
+        ) {
+          setOpening(true);
+          const resource = await resources.get(source.source.resourceId);
+          if (!resource) throw new Error(t("animation.missingResource"));
+          const model = await decodeGlb(resource.bytes);
+          try {
+            elements = meshElements(source, model.scene);
+          } finally {
+            model.dispose();
+          }
+          if (token !== navigationToken.current) return;
+        } else elements = meshElements(source);
+        let added: string | undefined;
+        active.execute({
+          label: "Add mesh content",
+          apply(doc) {
+            const result = appendMeshContent(
+              doc,
+              candidate,
+              elements,
+              position,
+              project.resources,
+            );
+            added = result.selectedId;
+            return result.document;
+          },
+        });
+        setSelectedIds(added ? [added] : []);
+        setError("");
+        return;
+      }
+      if (importedEditing) throw new Error(t("dropRequiresAssembly"));
       if (
         editor &&
         [
@@ -412,6 +685,8 @@ export function Workspace({
       setError("");
     } catch (error) {
       setError(String(error));
+    } finally {
+      setOpening(false);
     }
   }
   let context: ViewportContext | undefined;
@@ -478,7 +753,7 @@ export function Workspace({
       if (
         !element.closest(".lab") ||
         element.closest(
-          'input,textarea,[contenteditable="true"],[role="dialog"]',
+          'input,textarea,[contenteditable="true"],[role="dialog"],.animation-view',
         )
       )
         return;
@@ -493,7 +768,8 @@ export function Workspace({
         event.key.toLowerCase()
       ];
       if (tool) setMode(tool as typeof mode);
-      else if (event.key.toLowerCase() === "f") viewport?.frameSelection();
+      else if (event.key.toLowerCase() === "f")
+        viewport?.frameSelection(selected?.id);
       else return;
       event.preventDefault();
     }
@@ -502,11 +778,13 @@ export function Workspace({
   });
   const isolatedRoot =
     editor?.route.origin === "library" && editor.route.levels.length === 1;
-  const instanceContextName = !editor
-    ? t("structure")
-    : isolatedRoot
-      ? candidate?.name.trim() || editor.draft.base.name
-      : currentLevel!.label;
+  const instanceContextName = focusedComponent
+    ? focusedComponent.name
+    : !editor
+      ? t("structure")
+      : isolatedRoot
+        ? candidate?.name.trim() || editor.draft.base.name
+        : currentLevel!.label;
   const instancePanelTitle = t("instancesIn", { name: instanceContextName });
   const sourcePath =
     editor?.route.origin === "scene"
@@ -514,6 +792,122 @@ export function Workspace({
       : [];
   const selectedPath = ancestry(document.instances, selected?.id ?? null);
   const impact = editor ? assetDependents(project, editor.draft.base.id) : null;
+  function changeRigAsset(next: AssemblyAsset) {
+    if (!editor) return;
+    const checked = parseProject({
+      ...active.document,
+      assets: active.document.assets.map((a) => (a.id === next.id ? next : a)),
+      instances: next.nodes.map((n) => ({
+        ...n,
+        overrides: n.overrides ?? [],
+      })),
+    });
+    active.execute({ label: "Edit rig structure", apply: () => checked });
+    setEditor({ ...editor, draft: { ...editor.draft, definition: next } });
+  }
+  const testActive = testing && !editor && Boolean(viewport);
+  const testDocument = useRef(project);
+  testDocument.current = project;
+  useEffect(() => {
+    if (!testActive || !viewport) return;
+    const player = new ScenePlayer(
+      testDocument.current.assets,
+      testDocument.current.instances,
+    );
+    const started = performance.now();
+    const now = () => (performance.now() - started) / 1000;
+    viewport.onPick = (target) => {
+      if (!target) return;
+      const handled = player.click(
+        {
+          instanceId: target.instanceId,
+          path: target.address.occurrenceIds,
+        },
+        now(),
+      );
+      setTestEvent(handled ? (player.log.at(-1) ?? "") : t("events.noRule"));
+    };
+    let frame = 0,
+      logged = player.log.length;
+    const tick = () => {
+      const time = now();
+      player.advance(time);
+      if (player.log.length !== logged) {
+        logged = player.log.length;
+        setTestEvent(player.log.at(-1) ?? "");
+      }
+      viewport.setNestedPlayback(player.poses(time));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.onPick = null;
+      viewport.setNestedPlayback(null);
+      player.dispose();
+    };
+  }, [testActive, viewport]);
+  const selectedRigTarget =
+    candidate?.kind === "assembly" &&
+    candidate.rig &&
+    rigSelection &&
+    (rigSelection.kind === "bone"
+      ? candidate.rig.bones
+      : candidate.rig.controls
+    ).some((n) => n.id === rigSelection.id)
+      ? rigSelection
+      : null;
+  const blockedPiece =
+    candidate?.kind === "assembly" &&
+    candidate.rig?.bindings.some((binding) => {
+      if (binding.target.kind !== "node") return false;
+      const boundId = binding.target.id;
+      let node = candidate.nodes.find((n) => n.id === boundId);
+      while (node) {
+        if (node.id === selected?.id) return true;
+        node = candidate.nodes.find((n) => n.id === node!.parentId);
+      }
+      return false;
+    });
+  const effectiveMode = rigPose
+    ? selectedRigTarget?.kind === "bone"
+      ? "rotate"
+      : "translate"
+    : mode;
+  const rigEditing: RigViewportState | undefined =
+    candidate?.kind === "assembly" && candidate.rig
+      ? {
+          asset: candidate,
+          pose: rigPose,
+          selected: selectedRigTarget,
+          onSelect: (selection) => {
+            if (!pending) setRigSelection(selection);
+          },
+          onPose: setRigPose,
+          onStructure: (next) => {
+            if (!pending) changeRigAsset(next);
+          },
+          onPoseCommit: (pose) => {
+            if (selectedRigTarget)
+              rigController?.poseEdited(selectedRigTarget, pose);
+          },
+        }
+      : undefined;
+
+  const importedViewport: ImportedViewportState | undefined = importedEditing
+    ? {
+        instanceId: "asset-preview",
+        selectedPath: selectedComponent?.nodePath ?? null,
+        focusPath: componentFocus,
+        canTransform: componentMode === "base" || Boolean(componentController),
+        onSelect: (path) => selectComponent(path ? importedNodeId(path) : null),
+        onActivate: (path) => enterComponent(importedNodeId(path)),
+        onExit: leaveComponent,
+        onStart: () => componentController?.pause(),
+        onCommit: transformComponent,
+      }
+    : undefined;
+
   return (
     <div
       className="unified-workspace"
@@ -533,6 +927,28 @@ export function Workspace({
             : undefined
         }
       >
+        {!editor && (
+          <Button
+            size="sm"
+            variant={testing ? "primary" : "ghost"}
+            icon={testing ? "square" : "play"}
+            aria-pressed={testing}
+            disabled={pending || !project.instances.length}
+            title={t("events.testHint")}
+            onClick={() => {
+              setTestEvent("");
+              setTesting((value) => !value);
+            }}
+          >
+            {t(testing ? "events.stopTest" : "events.test")}
+          </Button>
+        )}
+        <ProjectFile
+          store={store}
+          resources={resources}
+          disabled={Boolean(editor) || pending}
+          onOpened={() => setSelectedIds([])}
+        />
         <Button
           size="sm"
           variant="ghost"
@@ -552,6 +968,12 @@ export function Workspace({
           {t(editor ? "redoChildEdit" : "redo")}
         </Button>
       </LabHeader>
+      {testActive && (
+        <p role="status" className="test-banner">
+          {t("events.testing")}
+          {testEvent ? " " + t("events.last", { event: testEvent }) : ""}
+        </p>
+      )}
       <div className="lab-workspace">
         <VerticalSplit
           className="lab-left"
@@ -580,7 +1002,11 @@ export function Workspace({
                   <>
                     {t("instancesIn", { name: "" })}
                     <span
-                      className={isolatedRoot ? "asset-name" : "instance-name"}
+                      className={
+                        isolatedRoot && !focusedComponent
+                          ? "asset-name"
+                          : "instance-name"
+                      }
                     >
                       {instanceContextName}
                     </span>
@@ -599,174 +1025,308 @@ export function Workspace({
                     onSelect={setSelected}
                   />
                 )}
+                {importedEditing && components.loading && (
+                  <p role="status">{t("components.loading")}</p>
+                )}
+                {importedEditing && components.error && (
+                  <p role="alert">{components.error}</p>
+                )}
                 <HierarchyTree
-                  nodes={primitiveEditing ? [] : nodes(null)}
-                  selectedId={selected?.id ?? null}
-                  selectedIds={editor ? undefined : selectedIds}
-                  onSelect={setSelected}
-                  onActivate={activate}
+                  nodes={
+                    primitiveEditing
+                      ? // A MeshObject's parts: selectable, several with Ctrl/Cmd.
+                        document.instances.map((i) => ({
+                          id: i.id,
+                          label:
+                            i.name + (i.visible ? "" : " · " + t("hidden")),
+                          labelClassName: "instance-name",
+                          icon: "box",
+                        }))
+                      : importedEditing
+                        ? componentNodes(focusedComponent?.id ?? null)
+                        : nodes(null)
+                  }
+                  selectedId={
+                    importedEditing ? componentId : (selected?.id ?? null)
+                  }
+                  selectedIds={
+                    editor && !primitiveEditing ? undefined : selectedIds
+                  }
+                  onSelect={importedEditing ? selectComponent : setSelected}
+                  onActivate={importedEditing ? enterComponent : activate}
                   ariaLabel={instancePanelTitle}
                   emptyLabel={t(
-                    primitiveEditing ? "assetNoInstances" : "empty",
+                    primitiveEditing || importedEditing
+                      ? "assetNoInstances"
+                      : "empty",
                   )}
                 />
               </div>
             </section>
           }
         />
-        <section className="lab-viewport" aria-label={t("viewport")}>
-          <PanelHeader title={t("viewport")} />
-          <div className="viewport-navigation">
-            <nav className="editor-breadcrumbs" aria-label={t("editingPath")}>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() =>
-                  editor ? request({ route: null }) : setSelected(null)
-                }
-              >
-                {t(
-                  editor?.route.origin === "library"
-                    ? "libraryRoot"
-                    : "structure",
-                )}
-              </Button>
-              {sourcePath.map((item) => (
-                <span key={item.id}>
-                  {" "}
-                  / <span className="instance-name">{item.name}</span>
-                </span>
-              ))}
-              {editor?.route.levels.map((level, index) => (
-                <span key={level.path.join("/") + level.assetId}>
-                  {" "}
-                  /{" "}
+        <VerticalSplit
+          className="lab-center"
+          label={t("animation.resize")}
+          initialRatio={0.63}
+          minFirst={220}
+          minSecond={270}
+          first={
+            <section className="lab-viewport" aria-label={t("viewport")}>
+              <PanelHeader title={t("viewport")} />
+              <div className="viewport-navigation">
+                <nav
+                  className="editor-breadcrumbs"
+                  aria-label={t("editingPath")}
+                >
                   <Button
                     size="xs"
                     variant="ghost"
-                    aria-current={
-                      index === editor.route.levels.length - 1
-                        ? "page"
-                        : undefined
-                    }
                     onClick={() =>
-                      index < editor.route.levels.length - 1 &&
-                      request({
-                        route: {
-                          ...editor.route,
-                          levels: editor.route.levels.slice(0, index + 1),
-                        },
-                      })
+                      editor ? request({ route: null }) : setSelected(null)
                     }
                   >
-                    <span
-                      className={
-                        editor.route.origin === "library" && index === 0
-                          ? "asset-name"
-                          : "instance-name"
-                      }
-                    >
-                      {level.label}
-                    </span>
+                    {t(
+                      editor?.route.origin === "library"
+                        ? "libraryRoot"
+                        : "structure",
+                    )}
                   </Button>
-                </span>
-              ))}
-              {!primitiveEditing &&
-                selectedPath.map((item) => (
-                  <span key={item.id}>
-                    {" "}
-                    /{" "}
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => setSelected(item.id)}
-                    >
-                      <span className="instance-name">{item.name}</span>
-                    </Button>
-                  </span>
-                ))}
-            </nav>
-            <div
-              className="viewport-toolbar"
-              role="toolbar"
-              aria-label={t("transformTools")}
-            >
-              {(["translate", "rotate", "scale"] as const).map((tool) => (
-                <Button
-                  key={tool}
-                  size="xs"
-                  variant={mode === tool ? "primary" : "ghost"}
-                  aria-pressed={mode === tool}
-                  disabled={active.isPreviewing || primitiveEditing}
-                  onClick={() => setMode(tool)}
+                  {sourcePath.map((item) => (
+                    <span key={item.id}>
+                      {" "}
+                      / <span className="instance-name">{item.name}</span>
+                    </span>
+                  ))}
+                  {editor?.route.levels.map((level, index) => (
+                    <span key={level.path.join("/") + level.assetId}>
+                      {" "}
+                      /{" "}
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        aria-current={
+                          index === editor.route.levels.length - 1
+                            ? "page"
+                            : undefined
+                        }
+                        onClick={() =>
+                          importedEditing &&
+                          componentFocus &&
+                          index === editor.route.levels.length - 1
+                            ? setComponentFocus(null)
+                            : index < editor.route.levels.length - 1 &&
+                              request({
+                                route: {
+                                  ...editor.route,
+                                  levels: editor.route.levels.slice(
+                                    0,
+                                    index + 1,
+                                  ),
+                                },
+                              })
+                        }
+                      >
+                        <span
+                          className={
+                            editor.route.origin === "library" && index === 0
+                              ? "asset-name"
+                              : "instance-name"
+                          }
+                        >
+                          {level.label}
+                        </span>
+                      </Button>
+                    </span>
+                  ))}
+                  {importedEditing && componentFocus && (
+                    <span>
+                      {" "}
+                      /{" "}
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        title={t("components.up")}
+                        onClick={leaveComponent}
+                      >
+                        {focusedComponent?.name}
+                      </Button>
+                    </span>
+                  )}
+                  {importedEditing &&
+                    selectedComponent &&
+                    selectedComponent.id !== focusedComponent?.id && (
+                      <span className="instance-name">
+                        {" "}
+                        / {selectedComponent.name}
+                      </span>
+                    )}
+                  {!primitiveEditing &&
+                    selectedPath.map((item) => (
+                      <span key={item.id}>
+                        {" "}
+                        /{" "}
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => setSelected(item.id)}
+                        >
+                          <span className="instance-name">{item.name}</span>
+                        </Button>
+                      </span>
+                    ))}
+                </nav>
+                <div
+                  className="viewport-toolbar"
+                  role="toolbar"
+                  aria-label={t("transformTools")}
                 >
-                  {t(tool)}
-                </Button>
-              ))}
-              <Button
-                size="xs"
-                variant="ghost"
-                disabled={!selected || !viewport || primitiveEditing}
-                onClick={() => viewport?.frameSelection()}
-              >
-                {t("frameSelection")}
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                disabled={!document.instances.length || !viewport}
-                onClick={() => viewport?.frameAll()}
-              >
-                {t("frameAll")}
-              </Button>
-            </div>
-          </div>
-          {editor && (
-            <p className="context-notice" aria-label={t("draftContext")}>
-              {t(
-                editor.route.origin === "scene" ||
-                  editor.route.levels.length > 1
-                  ? "contextEditing"
-                  : "isolatedEditing",
-              )}{" "}
-              ·{" "}
-              <span className="asset-name">
-                {candidate?.name.trim() || editor.draft.base.name}
-              </span>
-            </p>
-          )}
-          <Viewport
-            store={active}
-            resources={resources}
-            context={context}
-            viewMemory={editor?.view ?? sceneView}
-            selectedId={primitiveEditing ? null : (selected?.id ?? null)}
-            mode={mode}
-            onSelect={setSelected}
-            onActivate={activate}
-            onExitContext={exitContext}
-            onDropAsset={place}
-            onReady={setViewport}
-          />
-          <p className="viewport-help">{t("viewportControls")}</p>
-          {partial && (
-            <p className="viewport-support-note" role="status">
-              {t("partialRendering")}
-            </p>
-          )}
-          {contextMissing && <p role="alert">{t("contextMissing")}</p>}
-          {notice && (
-            <p className="workspace-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {error && (
-            <p className="workspace-notice" role="alert">
-              {error}
-            </p>
-          )}
-          {!sourceExists && <p role="alert">{t("draftSourceMissing")}</p>}
-        </section>
+                  {(["translate", "rotate", "scale"] as const).map((tool) => (
+                    <Button
+                      key={tool}
+                      size="xs"
+                      variant={effectiveMode === tool ? "primary" : "ghost"}
+                      aria-pressed={effectiveMode === tool}
+                      disabled={
+                        active.isPreviewing ||
+                        (importedEditing && !importedViewport?.canTransform) ||
+                        Boolean(rigPose || selectedRigTarget || blockedPiece)
+                      }
+                      onClick={() => setMode(tool)}
+                    >
+                      {t(tool)}
+                    </Button>
+                  ))}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={
+                      (!selected && !selectedRigTarget && !selectedComponent) ||
+                      !viewport
+                    }
+                    onClick={() => viewport?.frameSelection(selected?.id)}
+                  >
+                    {t("frameSelection")}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={
+                      (!document.instances.length &&
+                        !rigEditing?.asset.rig?.bones.length) ||
+                      !viewport
+                    }
+                    onClick={() => viewport?.frameAll()}
+                  >
+                    {t("frameAll")}
+                  </Button>
+                </div>
+              </div>
+              {editor && (
+                <p className="context-notice" aria-label={t("draftContext")}>
+                  {t(
+                    editor.route.origin === "scene" ||
+                      editor.route.levels.length > 1
+                      ? "contextEditing"
+                      : "isolatedEditing",
+                  )}{" "}
+                  ·{" "}
+                  <span className="asset-name">
+                    {candidate?.name.trim() || editor.draft.base.name}
+                  </span>
+                </p>
+              )}
+              <Viewport
+                store={active}
+                resources={resources}
+                context={context}
+                viewMemory={editor?.view ?? sceneView}
+                selectedId={
+                  importedEditing ||
+                  rigPose ||
+                  selectedRigTarget ||
+                  blockedPiece
+                    ? null
+                    : (selected?.id ?? null)
+                }
+                rigEditing={rigEditing}
+                importedEditing={importedViewport}
+                mode={mode}
+                onSelect={setSelected}
+                onActivate={activate}
+                onExitContext={exitContext}
+                onDropAsset={place}
+                transformDisabled={Boolean(
+                  timelinePending ||
+                    (selected && controlledInstances.includes(selected.id)),
+                )}
+                onReady={setViewport}
+              />
+              <p className="viewport-help">{t("viewportControls")}</p>
+              {partial && (
+                <p className="viewport-support-note" role="status">
+                  {t("partialRendering")}
+                </p>
+              )}
+              {contextMissing && <p role="alert">{t("contextMissing")}</p>}
+              {opening && <p role="status">{t("animation.loadingElements")}</p>}
+              {notice && (
+                <p className="workspace-notice" role="status">
+                  {notice}
+                </p>
+              )}
+              {error && (
+                <p className="workspace-notice" role="alert">
+                  {error}
+                </p>
+              )}
+              {!sourceExists && <p role="alert">{t("draftSourceMissing")}</p>}
+            </section>
+          }
+          second={
+            <ImportedTimeline
+              key={
+                active.document.id +
+                ":" +
+                animationAsset?.id +
+                ":" +
+                animationInstance
+              }
+              componentSelection={selectedComponent}
+              components={components.nodes}
+              componentMode={componentMode}
+              onComponentMode={setComponentMode}
+              onComponentController={setComponentController}
+              inspectorHost={animationPanel}
+              selection={
+                !primitiveEditing &&
+                !importedEditing &&
+                !blockedPiece &&
+                !rigPose &&
+                !selectedRigTarget
+                  ? selected
+                  : null
+              }
+              instances={document.instances}
+              assets={document.assets}
+              rigSelection={selectedRigTarget}
+              rigPose={rigPose}
+              onRigPose={setRigPose}
+              onRigController={setRigController}
+              allowDefault={Boolean(editor)}
+              defaultClipName={
+                editor ? undefined : t("animation.sceneTimeline")
+              }
+              onControlledInstances={onControlledInstances}
+              asset={animationAsset}
+              instanceId={animationInstance}
+              resources={resources}
+              viewport={viewport}
+              onChange={saveAnimationAsset}
+              onDirty={setTimelinePending}
+            />
+          }
+        />
         <aside className="lab-panel inspector-panel">
           <PanelHeader title={t("inspector")} />
           <div className="panel-body inspector-body">
@@ -818,20 +1378,16 @@ export function Workspace({
                   aria-label={t("assetType")}
                 >
                   <span className="muted">{t("assetType")}</span>
-                  <strong>
-                    {candidate.kind === "mesh"
-                      ? "MeshObject"
-                      : candidate.rig
-                        ? "RiggedAssembly3D"
-                        : "Assembly3D"}
-                  </strong>
+                  <strong>{assetType(candidate)}</strong>
                   <span className="muted">
                     {t(
                       candidate.kind === "mesh"
                         ? "assetTypeMesh"
-                        : candidate.rig
-                          ? "assetTypeRigged"
-                          : "assetTypeAssembly",
+                        : candidate.importedModel?.info.boneCount
+                          ? "imported.type"
+                          : candidate.rig
+                            ? "assetTypeRigged"
+                            : "assetTypeAssembly",
                     )}
                   </span>
                 </div>
@@ -853,104 +1409,247 @@ export function Workspace({
                     })
                   }
                 />
-                {candidate.kind === "mesh" &&
-                  (candidate.source.type === "primitive" ? (
-                    <>
-                      <Select
-                        label={t("primitiveShape")}
-                        value={candidate.source.shape}
-                        allowDeselect={false}
-                        comboboxProps={{ withinPortal: false }}
-                        data={["box", "sphere", "cylinder", "plane"].map(
-                          (value) => ({ value, label: t("shapes." + value) }),
-                        )}
-                        onChange={(shape) => {
-                          if (shape && candidate.source.type === "primitive")
-                            definition({
-                              ...candidate,
-                              source: {
-                                ...candidate.source,
-                                shape: shape as typeof candidate.source.shape,
-                              },
-                            });
-                        }}
-                      />
-                      <ColorInput
-                        label={t("materialColor")}
-                        format="hex"
-                        value={candidate.material.color}
-                        onChange={(color) =>
-                          definition({
-                            ...candidate,
-                            material: { ...candidate.material, color },
-                          })
-                        }
-                      />
-                      <div className="material-fields">
-                        <NumberInput
-                          label={t("roughness")}
-                          value={
-                            Number.isFinite(
-                              candidate.material.roughness ?? 0.65,
-                            )
-                              ? (candidate.material.roughness ?? 0.65)
-                              : ""
-                          }
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          onChange={(n) =>
-                            definition({
-                              ...candidate,
-                              material: {
-                                ...candidate.material,
-                                roughness: typeof n === "number" ? n : NaN,
-                              },
-                            })
-                          }
-                        />
-                        <NumberInput
-                          label={t("metalness")}
-                          value={
-                            Number.isFinite(
-                              candidate.material.metalness ?? 0.05,
-                            )
-                              ? (candidate.material.metalness ?? 0.05)
-                              : ""
-                          }
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          onChange={(n) =>
-                            definition({
-                              ...candidate,
-                              material: {
-                                ...candidate.material,
-                                metalness: typeof n === "number" ? n : NaN,
-                              },
-                            })
-                          }
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <p>{t("importedDraftHint")}</p>
-                  ))}
+                {primitiveEditing && (
+                  <div className="extract-actions">
+                    {(["mesh", "assembly"] as const).map((kind) => {
+                      const chosen = selectedIds.filter((id) =>
+                        document.instances.some((i) => i.id === id),
+                      );
+                      return (
+                        <Button
+                          key={kind}
+                          size="xs"
+                          variant="ghost"
+                          disabled={!chosen.length || pending}
+                          title={t("extract.hint")}
+                          onClick={() => {
+                            try {
+                              const elements = selectedMeshElements(
+                                document,
+                                chosen,
+                              );
+                              const wanted =
+                                elements.length === 1
+                                  ? elements[0]!.name
+                                  : candidate.name + " " + t("extract.part");
+                              // Library names stay unique: "arm", "arm 2"…
+                              const taken = new Set(
+                                store.document.assets.map((a) =>
+                                  a.name.toLowerCase(),
+                                ),
+                              );
+                              let base = wanted;
+                              for (
+                                let n = 2;
+                                taken.has(base.toLowerCase());
+                                n++
+                              )
+                                base = wanted.slice(0, 150) + " " + n;
+                              const newId = () =>
+                                (kind === "mesh" ? "mesh-" : "part-") +
+                                crypto.randomUUID();
+                              const id = "asset-" + crypto.randomUUID();
+                              const added =
+                                kind === "mesh"
+                                  ? [
+                                      meshFromElements(
+                                        id,
+                                        base,
+                                        elements,
+                                        newId,
+                                      ),
+                                    ]
+                                  : (() => {
+                                      const made = assemblyFromElements(
+                                        id,
+                                        base,
+                                        elements,
+                                        newId,
+                                      );
+                                      return [...made.meshes, made.assembly];
+                                    })();
+                              store.execute({
+                                label: "Extract mesh elements",
+                                apply(doc) {
+                                  doc.assets = [...doc.assets, ...added];
+                                  return doc;
+                                },
+                              });
+                              setNotice(
+                                t("extract.done", {
+                                  name: base,
+                                  type: t(
+                                    kind === "mesh"
+                                      ? "extract.meshType"
+                                      : "extract.assemblyType",
+                                  ),
+                                }),
+                              );
+                              setError("");
+                            } catch (cause) {
+                              setError(
+                                t("extract.failed") + " " + String(cause),
+                              );
+                            }
+                          }}
+                        >
+                          {t(
+                            kind === "mesh"
+                              ? "extract.toMesh"
+                              : "extract.toAssembly",
+                            { count: chosen.length },
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                )}
+                {primitiveEditing && (
+                  <Select
+                    label={t("animation.meshElement")}
+                    data={document.instances.map((i) => ({
+                      value: i.id,
+                      label: i.name,
+                    }))}
+                    value={selected?.id ?? null}
+                    onChange={(id) => setSelected(id)}
+                    allowDeselect={false}
+                    comboboxProps={{ withinPortal: false }}
+                  />
+                )}
               </section>
             ) : null}
-            {!primitiveEditing && selected ? (
+            <div ref={setAnimationPanel} />
+            {importedInfo &&
+              importedInstance &&
+              (importedInfo.boneCount > 0 || importedInfo.clips.length > 0) && (
+                <ImportedModelInspector
+                  key={active.document.id + importedInstance}
+                  info={importedInfo}
+                  editing={importedEditing}
+                />
+              )}
+            {selected &&
+              !importedEditing &&
+              !primitiveEditing &&
+              !rigPose &&
+              !selectedRigTarget && (
+                <InstanceClips
+                  key={"clips:" + active.document.id + selected.id}
+                  instance={selected}
+                  instances={document.instances}
+                  assets={document.assets}
+                  viewport={viewport}
+                />
+              )}
+            {importedEditing && (
+              <ImportedComponentInspector
+                component={selectedComponent}
+                mode={componentMode}
+                onMode={setComponentMode}
+                controller={componentController}
+                onBaseChange={updateComponent}
+              />
+            )}
+            {editor && candidate?.kind === "assembly" && (
+              <EventRules
+                asset={candidate}
+                disabled={pending}
+                onChange={(rules) =>
+                  candidate.importedModel
+                    ? definition({ ...candidate, rules })
+                    : changeRigAsset({ ...candidate, rules })
+                }
+              />
+            )}
+            {candidate?.kind === "assembly" && !candidate.importedModel && (
+              <RigInspector
+                key={active.document.id + candidate.id}
+                asset={candidate}
+                selectedPieceId={selected?.id ?? null}
+                selection={selectedRigTarget}
+                onSelect={setRigSelection}
+                pose={rigPose}
+                onPose={(pose) => {
+                  // A numeric pose edit is a finished edit: record it when
+                  // the selected target's value actually changed.
+                  const target = selectedRigTarget;
+                  const value = (p: RigPose | null) =>
+                    target &&
+                    JSON.stringify(
+                      target.kind === "bone"
+                        ? p?.rotations[target.id]
+                        : p?.controls[target.id],
+                    );
+                  const changed =
+                    pose && rigPose && value(pose) !== value(rigPose);
+                  setRigPose(pose);
+                  if (changed && target && pose)
+                    rigController?.poseEdited(target, pose);
+                }}
+                onChange={changeRigAsset}
+                pending={pending}
+                onPendingChange={setRigPending}
+                onPieceSelect={(id) => setSelected(id)}
+                onExport={
+                  viewport
+                    ? async () => {
+                        const bytes = await viewport.exportRig(candidate);
+                        const url = URL.createObjectURL(
+                          new Blob([bytes.slice().buffer as ArrayBuffer], {
+                            type: "model/gltf-binary",
+                          }),
+                        );
+                        const link = window.document.createElement("a");
+                        link.href = url;
+                        link.download =
+                          candidate.name.replace(/[^\w.-]+/g, "_") + ".glb";
+                        link.click();
+                        URL.revokeObjectURL(url);
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {blockedPiece && !rigPose && (
+              <p className="muted">{t("rig.boundHint")}</p>
+            )}
+            {!importedEditing &&
+            selected &&
+            !blockedPiece &&
+            !rigPose &&
+            !selectedRigTarget ? (
               <>
-                <TransformInspector
-                  key={active.document.id + selected.id}
-                  instance={selected}
-                  store={active}
-                />
-                <InstanceInspector
-                  key={"properties-" + active.document.id + selected.id}
-                  instance={selected}
-                  store={active}
-                  onPendingChange={setPending}
-                />
+                {controlledInstances.includes(selected.id) && (
+                  <p className="muted">{t("animation.controlled")}</p>
+                )}
+                <fieldset
+                  className="animation-transform-fields"
+                  disabled={
+                    controlledInstances.includes(selected.id) || timelinePending
+                  }
+                >
+                  <TransformInspector
+                    key={active.document.id + selected.id}
+                    instance={selected}
+                    store={active}
+                  />
+                  {primitiveEditing ? (
+                    <MeshElementInspector
+                      key={selected.assetId}
+                      instance={selected}
+                      store={active}
+                      onPendingChange={setPending}
+                    />
+                  ) : (
+                    <InstanceInspector
+                      key={"properties-" + active.document.id + selected.id}
+                      instance={selected}
+                      store={active}
+                      onPendingChange={setPending}
+                    />
+                  )}
+                </fieldset>
               </>
             ) : (
               !editor && <p>{t("noSelection")}</p>

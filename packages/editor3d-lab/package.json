@@ -7,11 +7,11 @@
     ".": "./src/EditorLab.tsx"
   },
   "dependencies": {
-    "@k511/core": "workspace:*",
-    "@k511/ds": "workspace:*",
-    "@k511/three": "workspace:*",
+    "@k511/core": "*",
+    "@k511/ds": "*",
+    "@k511/three": "*",
     "react": "19.1.1",
     "react-dom": "19.1.1",
-    "@tmog/timeline411": "workspace:*"
+    "@tmog/timeline411": "*"
   }
 }

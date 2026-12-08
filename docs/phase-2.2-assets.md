@@ -35,7 +35,8 @@ finish or cancel that gesture and retry.
 Use **Frame selection** or **Frame all** after an imported resource finishes
 loading. Framing changes the editor camera, never the model's geometry,
 authored scale, local offsets or pivot. A multi-mesh GLB remains one MeshObject;
-its internal parts are not individually editable until the phase 3 conversion.
+static parts can be exposed through the phase 3 conversion. Skinned or animated
+models retain their complete hierarchy and cannot use that static conversion.
 
 ## Supported GLB profile
 
@@ -54,14 +55,19 @@ A missing texture fails the import instead of silently publishing that model.
 The current extension allowlist covers `KHR_texture_transform`,
 `KHR_mesh_quantization`, and the r175 material extensions for unlit, clearcoat,
 IOR, transmission, volume, specular, sheen, iridescence, anisotropy, emissive
-strength and dispersion. Unsupported extensions are reported by name,
+strength and dispersion. The archived `KHR_materials_pbrSpecularGlossiness`
+workflow is handled by a dedicated compatibility adapter; see the
+[legacy material guide](phase-4.6-legacy-materials.md). Unsupported extensions are reported by name,
 including Draco, Meshopt and Basis/KTX2, which require additional decoders.
-Skins, morph targets and point/line primitives are explicitly rejected.
+Valid skins with up to four influences per vertex are supported by the
+[phase 4.5 importer](phase-4.5-imported-skeletons.md). Morph targets, additional
+skin influence sets and point/line primitives are explicitly rejected.
 
-Static node animations produce a notice and are not played. Imported cameras
+Embedded skeletal and node-animation clips are available for transient inspector
+preview; they are not imported as editable Timeline411 tracks. Imported cameras
 do not replace the editor camera. Only the default GLB scene is displayed; a
 notice identifies files with additional scenes. This is a bounded import
-profile, not a general-purpose glTF conformance validator or skeletal importer.
+profile, not a general-purpose glTF conformance validator.
 
 ## Data and ownership boundaries
 

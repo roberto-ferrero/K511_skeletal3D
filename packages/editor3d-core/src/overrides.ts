@@ -42,7 +42,7 @@ export function editableProperty(
     return property;
   if (
     value.target.kind === "root" &&
-    asset.kind === "mesh" &&
+    (asset.kind === "mesh" || Boolean(asset.importedModel)) &&
     ["color", "roughness", "metalness"].includes(property)
   )
     return property;
@@ -111,8 +111,18 @@ export function overrideIssue(
             }
             return false;
           });
+          const boundAncestor = scope.rig?.bindings.some((binding) => {
+            if (binding.target.kind !== "node") return false;
+            const pieceId = binding.target.id;
+            let parentId = scope.nodes.find((n) => n.id === pieceId)?.parentId;
+            while (parentId) {
+              if (parentId === id) return true;
+              parentId = scope.nodes.find((n) => n.id === parentId)?.parentId;
+            }
+            return false;
+          });
           if (
-            carriesRig &&
+            (carriesRig || boundAncestor) &&
             (checked.data.scale[0] <= 0 ||
               checked.data.scale.some(
                 (n) => Math.abs(n - checked.data.scale[0]) > 1e-9,
@@ -139,7 +149,7 @@ export function listOverrideTargets(
   const result: OverrideTarget[] = [];
   function visit(id: string, path: string[], names: string[]) {
     const asset = assets.find((a) => a.id === id)!;
-    if (asset.kind === "mesh")
+    if (asset.kind === "mesh" || asset.importedModel)
       result.push({
         target: { kind: "root", occurrenceIds: path },
         label: names.join(" / ") || asset.name,

@@ -44,7 +44,7 @@ export const assembly = (): AssemblyAsset => ({
         id: "elbow",
         name: "Elbow",
         parentId: "shoulder",
-        rest: identityTransform(),
+        rest: { ...identityTransform(), position: [0, 1, 0] },
         length: 1,
       },
     ],

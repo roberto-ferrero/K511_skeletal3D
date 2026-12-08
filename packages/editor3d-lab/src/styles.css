@@ -1009,3 +1009,301 @@ input {
     padding-inline: 14px;
   }
 }
+
+.rig-panel {
+  margin-top: 16px;
+  border: 1px solid var(--panel-border);
+  min-width: 0;
+}
+.rig-body,
+.rig-form,
+.rig-chain {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.rig-body {
+  padding: 10px;
+}
+.rig-body fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.rig-body legend {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.rig-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rig-vector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.rig-vector > div {
+  min-width: 0;
+}
+.rig-body input {
+  min-width: 0;
+}
+.rig-chain {
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+
+/* The animation workspace occupies the center column; sidebars share its full height. */
+.lab {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lab .unified-workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+.lab .lab-workspace {
+  grid-template-columns: 270px minmax(360px, 1fr) 300px;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+.lab .lab-left,
+.lab .inspector-panel {
+  min-height: 0;
+  overflow: hidden;
+  grid-column: auto;
+}
+.lab-center {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.lab-center .lab-viewport {
+  height: 100%;
+  min-height: 0;
+}
+.imported-timeline {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.animation-view {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.lab-status {
+  flex: none;
+}
+@media (max-width: 1050px) {
+  .lab .lab-workspace {
+    grid-template-columns: 210px minmax(360px, 1fr) 250px;
+    overflow-x: auto;
+  }
+}
+
+.animation-collection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 10px 6px;
+}
+.animation-name-form {
+  display: grid;
+  gap: 12px;
+}
+
+.animation-inspector {
+  border: 1px solid var(--panel-border, #273746);
+  margin-block: 12px;
+  min-width: 0;
+}
+.animation-inspector .animation-collection-actions {
+  padding: 8px;
+  gap: 5px;
+}
+.animation-list {
+  max-height: 180px;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+.animation-list-status {
+  padding: 0 8px 8px;
+  margin: 0;
+  font-size: 11px;
+}
+.animation-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.animation-toolbar-actions button {
+  white-space: nowrap;
+}
+.animation-dirty-indicator {
+  color: #ffbc42;
+}
+.animation-transform-fields {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.animation-transform-fields:disabled {
+  opacity: 0.65;
+}
+.animation-error {
+  margin: 4px 10px;
+  font-size: 12px;
+}
+.animation-view [data-active-object="true"] {
+  background: #193c59;
+  box-shadow: inset 3px 0 #42aaff;
+}
+.animation-view .k411-timeline-tree-row--object .k411-timeline-tree-row__label {
+  color: white;
+}
+
+.imported-component-inspector {
+  border: 1px solid #273746;
+  margin-block: 12px;
+}
+.component-mode {
+  display: flex;
+  gap: 6px;
+}
+.component-transform {
+  border: 0;
+  padding: 0;
+  margin-block: 12px;
+}
+.component-material {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.nested-schedules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(120, 150, 190, 0.25);
+  font-size: 12px;
+  max-height: 190px;
+  overflow-y: auto;
+  flex: none;
+}
+.nested-schedules-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nested-schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nested-schedule-row select,
+.nested-schedule-row input[type="number"] {
+  background: #0d1726;
+  color: inherit;
+  border: 1px solid rgba(120, 150, 190, 0.4);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font: inherit;
+}
+.nested-schedule-row input[type="number"] {
+  width: 64px;
+  margin-left: 4px;
+}
+.nested-schedule-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.project-file-status {
+  font-size: 12px;
+  opacity: 0.85;
+  align-self: center;
+  max-width: 260px;
+}
+
+.instance-clips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.instance-clips-transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.instance-clips-transport input[type="range"] {
+  flex: 1;
+}
+
+.test-banner {
+  /* Floats over the viewport so the workspace layout does not move. */
+  position: fixed;
+  top: 210px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 6px;
+  background: #1d4f2b;
+  color: #d7ffe0;
+  font-size: 13px;
+  pointer-events: none;
+  max-width: 60vw;
+}
+.event-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.event-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.event-rule select {
+  background: #0d1726;
+  color: inherit;
+  border: 1px solid rgba(120, 150, 190, 0.4);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font: inherit;
+  max-width: 100%;
+}
+
+.extract-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}

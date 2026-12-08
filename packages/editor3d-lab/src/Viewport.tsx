@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import {
   SceneViewport,
   type ViewportContext,
+  type RigViewportState,
+  type ImportedViewportState,
   type ModelState,
   type NavigationState,
   type ViewState,
@@ -17,6 +19,9 @@ export interface ViewportProps {
   mode: "translate" | "rotate" | "scale";
   context?: ViewportContext;
   previewOnly?: boolean;
+  transformDisabled?: boolean;
+  rigEditing?: RigViewportState;
+  importedEditing?: ImportedViewportState;
   viewMemory?: { current: ViewState | null };
   onActivate?(id: string): void;
   onExitContext?(): void;
@@ -33,6 +38,9 @@ export function Viewport({
   onReady,
   context,
   previewOnly,
+  transformDisabled,
+  rigEditing,
+  importedEditing,
   viewMemory,
   onActivate,
   onExitContext,
@@ -111,6 +119,12 @@ export function Viewport({
       onReady(null);
     };
   }, [store, resources, onReady, attempt, previewOnly, viewMemory]);
+  useEffect(() => {
+    viewport.current?.setRigEditing(rigEditing);
+  }, [rigEditing, attempt, store]);
+  useEffect(() => {
+    viewport.current?.setImportedEditing(importedEditing);
+  }, [importedEditing, attempt, store]);
   const contextKey = JSON.stringify(context);
   useEffect(() => {
     viewport.current?.setContext(contextRef.current);
@@ -167,6 +181,7 @@ export function Viewport({
           selectedId={selectedId}
           viewport={viewport.current}
           navigation={navigation}
+          transformDisabled={transformDisabled}
         />
       )}
       {failed && (

@@ -242,7 +242,9 @@ describe("asset draft editor", () => {
       ),
     );
     const d = await dialog();
-    expect(d.getByText(/Imported geometry and materials/)).toBeInTheDocument();
+    expect(d.getByLabelText("Mesh element", { selector: "input" })).toHaveValue(
+      "Part_A",
+    );
     await user.clear(d.getByLabelText("Asset name"));
     await user.type(d.getByLabelText("Asset name"), "Named parts");
     await user.click(d.getByRole("button", { name: "Save Asset" }));
