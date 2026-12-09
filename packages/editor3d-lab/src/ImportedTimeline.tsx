@@ -243,6 +243,7 @@ export function ImportedTimeline(props: Props) {
       <section
         className="animation-inspector"
         aria-label={t("animation.collection")}
+        data-tour="animation-list"
       >
         <PanelHeader title={t("animation.collection")} level={3} />
         <div className="animation-collection-actions">
@@ -842,6 +843,7 @@ function ClipEditor(props: ClipEditorProps) {
             <Button
               size="xs"
               variant="ghost"
+              data-tour="timeline-add-selection"
               disabled={
                 !(isImportedClip(clip)
                   ? props.componentSelection

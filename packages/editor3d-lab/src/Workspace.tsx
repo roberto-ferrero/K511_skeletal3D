@@ -953,6 +953,7 @@ export function Workspace({
           size="sm"
           variant="ghost"
           icon="undo-2"
+          data-tour="undo"
           disabled={!active.canUndo || pending}
           onClick={() => history("undo")}
         >
@@ -1075,7 +1076,11 @@ export function Workspace({
           minFirst={220}
           minSecond={270}
           first={
-            <section className="lab-viewport" aria-label={t("viewport")}>
+            <section
+              className="lab-viewport"
+              aria-label={t("viewport")}
+              data-tour="viewport"
+            >
               <PanelHeader title={t("viewport")} />
               <div className="viewport-navigation">
                 <nav
@@ -1187,6 +1192,7 @@ export function Workspace({
                   {(["translate", "rotate", "scale"] as const).map((tool) => (
                     <Button
                       key={tool}
+                      data-tour={"tool-" + tool}
                       size="xs"
                       variant={effectiveMode === tool ? "primary" : "ghost"}
                       aria-pressed={effectiveMode === tool}
@@ -1207,6 +1213,7 @@ export function Workspace({
                       (!selected && !selectedRigTarget && !selectedComponent) ||
                       !viewport
                     }
+                    data-tour="frame-selection"
                     onClick={() => viewport?.frameSelection(selected?.id)}
                   >
                     {t("frameSelection")}

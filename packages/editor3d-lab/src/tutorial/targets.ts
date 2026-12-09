@@ -8,6 +8,19 @@
  * `tests/tutorials.test.ts` fails when a marker used here disappears.
  */
 export const tutorialTargets = {
+  tutorials: '[data-tour="tutorials"]',
+  saveProject: '[data-tour="save-project"]',
+  openProject: '[data-tour="open-project"]',
+  undo: '[data-tour="undo"]',
+  addPrimitive: '[data-tour="add-primitive"]',
+  primitiveCreate: '[data-tour="primitive-create"]',
+  viewport: '[data-tour="viewport"]',
+  toolMove: '[data-tour="tool-translate"]',
+  toolRotate: '[data-tour="tool-rotate"]',
+  frameSelection: '[data-tour="frame-selection"]',
+  transform: '[data-tour="transform"]',
+  animationList: '[data-tour="animation-list"]',
+  timelineAddSelection: '[data-tour="timeline-add-selection"]',
   importGlb: '[data-tour="import-glb"]',
   glbFile: 'input[data-tour="glb-file"]',
   libraryTree: '[data-tour="library-tree"]',
@@ -42,6 +55,8 @@ export const tutorialTargets = {
   // its aria-label, which Timeline411 writes in Spanish in every language
   // ("Desplegar objeto <name>" while collapsed).
   timelineRows: '[data-tour="timeline"] .k411-timeline-tree__rows',
+  /** The first row of the timeline tree: the first object's track. */
+  timelineRow: '[data-tour="timeline"] .k411-timeline-tree-row',
   timelinePlay:
     '[data-tour="timeline"] .k411-timeline-toolbar__basic > button.k411-timeline-toolbar__button',
 } as const;

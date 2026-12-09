@@ -33,6 +33,7 @@ export function TransformInspector({
         compact ? "transform-inspector item-transform" : "transform-inspector"
       }
       aria-label={t("localTransform")}
+      data-tour={compact ? undefined : "transform"}
     >
       <div className="transform-title">
         <h3 className="instance-name">{instance.name}</h3>

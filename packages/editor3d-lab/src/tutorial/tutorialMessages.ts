@@ -41,6 +41,44 @@ export const tutorialMessages = {
       cancel: "Cancel",
     },
     tutorials: {
+      editor: {
+        title: "Get to know the editor",
+        description:
+          "A short tour of the interface: header, library, viewport, inspector and timeline. No files needed.",
+        chapters: ["Header", "Library", "Viewport", "Inspector", "Timeline"],
+        steps: {
+          welcome:
+            "Welcome to the 3D editor. You can come back to the guided tutorials from $t(tutorial.menu) at any time.",
+          saveProject:
+            "$t(projectFile.save) downloads the whole project (scene, library, animations and models) as one file.",
+          openProject:
+            "$t(projectFile.open) replaces the current project with a saved file. Undo brings the previous one back.",
+          undo: "$t(undo) and $t(redo) step through your changes. Ctrl + Z works too.",
+          addPrimitive:
+            "Let's create something to work with: $t(addPrimitive) adds a box to the library and places a first copy in the scene.",
+          library:
+            "The $t(library) holds the assets: models, primitives and assemblies. Double-click one to edit it inside.",
+          instances:
+            "Instances lists the copies placed in the scene. The box is selected; Ctrl + click adds more to the selection.",
+          viewport:
+            "The $t(viewport) shows the scene in 3D. Drag to orbit, right button to pan and the wheel to zoom.",
+          rotate:
+            "The gizmo has three tools. $t(rotate) turns the selected object; the W, E and R keys switch tools.",
+          move: "$t(translate) moves it along each axis. Drag the arrows of the gizmo.",
+          frameSelection:
+            "$t(frameSelection) centres the camera on the selected object (key F).",
+          transform:
+            "The $t(inspector) shows the properties of the selection. Here we type Position Y 0.5 and the box goes up.",
+          animations:
+            "$t(animation.collection) lists the animations of the scene or of the asset you are editing. Inside a rigged asset you switch between editing the skeleton and Pose to animate it.",
+          addToTimeline:
+            "$t(animation.addSelection) creates a track for the box in the timeline.",
+          track:
+            "Each row is an object of the animation. Its + adds properties to animate, and every keyframe shows as a diamond on its row.",
+          play: "The play button runs the animation from the playhead.",
+          end: "That's the tour. Continue with “From pieces to animated character” to build and animate a character.",
+        },
+      },
       piezas: {
         title: "From pieces to animated character",
         description:
@@ -146,6 +184,44 @@ export const tutorialMessages = {
       cancel: "Cancelar",
     },
     tutorials: {
+      editor: {
+        title: "Conoce el editor",
+        description:
+          "Un recorrido corto por la interfaz: cabecera, librería, visor, inspector y timeline. Sin cargar archivos.",
+        chapters: ["Cabecera", "Librería", "Visor", "Inspector", "Timeline"],
+        steps: {
+          welcome:
+            "Bienvenido al editor 3D. Desde $t(tutorial.menu) puedes volver a los tutoriales guiados cuando quieras.",
+          saveProject:
+            "$t(projectFile.save) descarga todo el proyecto (escena, librería, animaciones y modelos) en un solo archivo.",
+          openProject:
+            "$t(projectFile.open) sustituye el proyecto actual por un archivo guardado. Deshacer recupera el anterior.",
+          undo: "$t(undo) y $t(redo) recorren tus cambios. También funciona Ctrl + Z.",
+          addPrimitive:
+            "Creamos algo con lo que trabajar: $t(addPrimitive) añade una caja a la librería y coloca una primera copia en la escena.",
+          library:
+            "La $t(library) guarda los assets: modelos, primitivas y assemblies. Doble clic en uno para editarlo por dentro.",
+          instances:
+            "Instancias lista las copias colocadas en la escena. La caja está seleccionada; Ctrl + clic añade más a la selección.",
+          viewport:
+            "El $t(viewport) muestra la escena en 3D. Arrastra para orbitar, botón derecho para desplazar y rueda para el zoom.",
+          rotate:
+            "El gizmo tiene tres herramientas. $t(rotate) gira el objeto seleccionado; las teclas W, E y R cambian de herramienta.",
+          move: "$t(translate) lo desplaza por cada eje. Arrastra las flechas del gizmo.",
+          frameSelection:
+            "$t(frameSelection) centra la cámara en el objeto seleccionado (tecla F).",
+          transform:
+            "El $t(inspector) muestra las propiedades de la selección. Escribimos Posición Y 0,5 y la caja sube.",
+          animations:
+            "$t(animation.collection) lista las animaciones de la escena o del asset que editas. Dentro de un asset con rig cambias entre editar el esqueleto y Pose para animarlo.",
+          addToTimeline:
+            "$t(animation.addSelection) crea una pista para la caja en el timeline.",
+          track:
+            "Cada fila es un objeto de la animación. Su + añade propiedades que animar, y cada keyframe aparece como un rombo en su fila.",
+          play: "El botón de reproducir ejecuta la animación desde el cabezal.",
+          end: "Fin del recorrido. Sigue con «De piezas a personaje animado» para montar y animar un personaje.",
+        },
+      },
       piezas: {
         title: "De piezas a personaje animado",
         description:

@@ -175,6 +175,7 @@ export function AssetLibrary({
         <Button
           aria-label={t("addPrimitive")}
           title={t("addPrimitive")}
+          data-tour="add-primitive"
           size="xs"
           icon="plus"
           disabled={store.isPreviewing || disabled}
@@ -534,7 +535,11 @@ function PrimitiveDialog({
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button type="submit" disabled={store.isPreviewing}>
+          <Button
+            type="submit"
+            data-tour="primitive-create"
+            disabled={store.isPreviewing}
+          >
             {t("createPrimitive")}
           </Button>
         </div>

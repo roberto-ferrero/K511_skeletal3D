@@ -85,6 +85,7 @@ export function ProjectFile({
         size="sm"
         variant="ghost"
         icon="save"
+        data-tour="save-project"
         disabled={disabled}
         title={t("projectFile.saveHint")}
         onClick={() => void save()}
@@ -95,6 +96,7 @@ export function ProjectFile({
         size="sm"
         variant="ghost"
         icon="folder-open"
+        data-tour="open-project"
         disabled={disabled}
         title={t("projectFile.openHint")}
         onClick={() => input.current?.click()}
