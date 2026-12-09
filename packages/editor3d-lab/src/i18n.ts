@@ -3,6 +3,7 @@ import { animationMessages } from "./animationMessages";
 import { importedMessages } from "./importedMessages";
 import { rigMessages } from "./rigMessages";
 import { eventMessages } from "./eventMessages";
+import { helpMessages } from "./helpMessages";
 import { tutorialMessages } from "./tutorial/tutorialMessages";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
@@ -12,6 +13,7 @@ export const messages = {
       components: componentMessages.en,
       rig: rigMessages.en,
       events: eventMessages.en,
+      help: helpMessages.en,
       imported: importedMessages.en,
       animation: animationMessages.en,
       tutorial: tutorialMessages.en,
@@ -341,6 +343,7 @@ export const messages = {
       components: componentMessages.es,
       rig: rigMessages.es,
       events: eventMessages.es,
+      help: helpMessages.es,
       imported: importedMessages.es,
       animation: animationMessages.es,
       tutorial: tutorialMessages.es,

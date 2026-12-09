@@ -18,6 +18,7 @@ import {
   type RigAnimationController,
 } from "./ImportedTimeline";
 import { ImportedModelInspector } from "./ImportedModelInspector";
+import { PanelHelp } from "./PanelHelp";
 import { ImportedRigInspector, importedHasBones } from "./ImportedRigInspector";
 import { RigInspector } from "./RigInspector";
 import { assetIcon } from "./assetPresentation";
@@ -984,7 +985,10 @@ export function Workspace({
           label={t("resizeLibraryHierarchy")}
           first={
             <section className="lab-panel library-panel">
-              <PanelHeader title={t("library")} />
+              <PanelHeader
+                title={t("library")}
+                help={<PanelHelp topic="library" />}
+              />
               <div className="panel-body library-body">
                 <AssetLibrary
                   store={store}
@@ -1002,6 +1006,7 @@ export function Workspace({
           second={
             <section className="lab-panel hierarchy-panel">
               <PanelHeader
+                help={<PanelHelp topic="instances" />}
                 title={
                   <>
                     {t("instancesIn", { name: "" })}
@@ -1084,7 +1089,10 @@ export function Workspace({
               aria-label={t("viewport")}
               data-tour="viewport"
             >
-              <PanelHeader title={t("viewport")} />
+              <PanelHeader
+                title={t("viewport")}
+                help={<PanelHelp topic="viewport" />}
+              />
               <div className="viewport-navigation">
                 <nav
                   className="editor-breadcrumbs"
@@ -1342,7 +1350,10 @@ export function Workspace({
           }
         />
         <aside className="lab-panel inspector-panel">
-          <PanelHeader title={t("inspector")} />
+          <PanelHeader
+            title={t("inspector")}
+            help={<PanelHelp topic="inspector" />}
+          />
           <div className="panel-body inspector-body">
             {editor && (
               <div className="asset-publication-controls">

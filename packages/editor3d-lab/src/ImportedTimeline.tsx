@@ -66,6 +66,7 @@ import {
 import { Timeline411 } from "@tmog/timeline411/core";
 import { Timeline411HtmlView } from "@tmog/timeline411/view";
 import { useTranslation } from "react-i18next";
+import { PanelHelp } from "./PanelHelp";
 
 const NO_ASSETS: readonly AssetDefinition[] = [];
 /** Lets pose edits made outside the timeline (gizmo, inspector) record keys. */
@@ -350,6 +351,7 @@ export function ImportedTimeline(props: Props) {
         ? createPortal(collection, props.inspectorHost)
         : collection}
       <PanelHeader
+        help={<PanelHelp topic="timeline" />}
         title={
           t("animation.title") +
           (asset ? " · " + asset.name : "") +

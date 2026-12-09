@@ -1,0 +1,71 @@
+.panel-help-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.panel-help-button:hover,
+.panel-help-button:focus-visible {
+  color: var(--color-primary, #42aaff);
+  background: color-mix(
+    in srgb,
+    var(--color-primary, #42aaff) 16%,
+    transparent
+  );
+}
+.panel-help-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  justify-content: flex-end;
+}
+.panel-help-actions > .muted {
+  margin-right: auto;
+  font-size: 12px;
+}
+.panel-help-page {
+  min-height: 180px;
+}
+.panel-help-page h3 {
+  margin: 0 0 10px;
+  color: var(--color-primary, #42aaff);
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.panel-help-page p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.panel-help-types {
+  display: grid;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-help-types li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.panel-help-types .icon {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  color: var(--color-primary, #42aaff);
+}
+.panel-help-types p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}

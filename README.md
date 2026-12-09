@@ -109,6 +109,11 @@ Open [the laboratory](http://127.0.0.1:5110/). No Phoenix, login, database, Dock
 startup, or TMOG API is required. Changes stay in memory; use **Save project** to
 keep them in a file.
 
+Each panel header has an ⓘ button with that panel's help, in pages; the Asset
+library help lists the asset types with their icons. The help is a modal: Close
+or Escape returns to the editor. Texts are in
+`packages/editor3d-lab/src/helpMessages.ts`.
+
 The repository is self-contained. Timeline411 (with the patches
 `docs/handoff/tmog-timeline411.patch` and
 `docs/handoff/tmog-timeline411-spline-events.patch` applied, in that order), the built TMOG Design System
