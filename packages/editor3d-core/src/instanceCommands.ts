@@ -85,6 +85,18 @@ export function removeInstance(id: string): EditorCommand {
     },
   };
 }
+/** Remove several scene subtrees in one undo step; ids inside a removed subtree are skipped. */
+export function removeInstances(ids: string[]): EditorCommand {
+  return {
+    label: ids.length > 1 ? "Remove instances" : "Remove instance",
+    apply(document) {
+      for (const id of ids)
+        if (document.instances.some((instance) => instance.id === id))
+          document = removeInstance(id).apply(document);
+      return document;
+    },
+  };
+}
 export function isRootMaterialColorOverride(
   override: PropertyOverride,
 ): boolean {

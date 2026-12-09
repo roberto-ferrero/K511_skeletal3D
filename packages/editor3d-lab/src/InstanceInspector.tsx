@@ -4,7 +4,6 @@ import { Button, ColorInput, Input } from "@tmog/react";
 import { useTranslation } from "react-i18next";
 import {
   instanceMaterialColor,
-  removeInstance,
   renameInstance,
   setInstanceMaterialColor,
   type AssetInstance,
@@ -152,18 +151,6 @@ export function InstanceInspector({
           {t("resetChildFields")}
         </Button>
       )}
-      {store.document.instances.some(
-        (item) => item.parentId === instance.id,
-      ) && <p className="muted">{t("removeChildrenHint")}</p>}
-      <Button
-        size="sm"
-        variant="ghost"
-        icon="trash-2"
-        disabled={store.isPreviewing || Boolean(onPendingChange && pending)}
-        onClick={() => store.execute(removeInstance(instance.id))}
-      >
-        {t("removeInstance")}
-      </Button>
     </section>
   );
 }

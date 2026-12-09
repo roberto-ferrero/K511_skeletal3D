@@ -99,7 +99,7 @@ describe("assembly workbench", () => {
     );
     await user.click(screen.getByRole("button", { name: "Group selection" }));
     const dialog = within(screen.getByRole("dialog"));
-    await user.click(dialog.getByRole("button", { name: "Remove instance" }));
+    await user.click(dialog.getByRole("button", { name: "Delete" }));
     expect(
       dialog.queryByRole("treeitem", { name: "First" }),
     ).not.toBeInTheDocument();

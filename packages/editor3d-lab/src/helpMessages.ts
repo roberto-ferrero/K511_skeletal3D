@@ -107,6 +107,7 @@ const en: HelpMessages = {
           title: "Editing",
           body: [
             "Move, Rotate and Scale (W, E, R) choose the gizmo for the selection. Esc cancels a drag.",
+            "Delete (Delete key) removes the selected instances, or the selected parts while editing a MeshObject, which always keeps one. Undo restores them.",
             "The path above the view (Library / asset / part) shows what you are editing; click a step to go back to it. The Item tab on the side shows the selection's numbers.",
           ],
         },
@@ -249,6 +250,7 @@ const es: HelpMessages = {
           title: "Editar",
           body: [
             "Mover, Rotar y Escalar (W, E, R) eligen el gizmo de la selección. Esc cancela un arrastre.",
+            "Eliminar (tecla Supr) quita las instancias seleccionadas, o las partes seleccionadas al editar un MeshObject, que siempre conserva una. Deshacer las recupera.",
             "La ruta sobre la vista (Librería / asset / parte) indica qué estás editando; pulsa un paso para volver a él. La pestaña Item del lateral muestra los números de la selección.",
           ],
         },

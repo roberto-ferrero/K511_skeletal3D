@@ -97,7 +97,7 @@ describe("phase 3.3 authoring UI", () => {
       ),
     );
     await user.click(
-      (await draft()).getByRole("button", { name: "Remove instance" }),
+      (await draft()).getByRole("button", { name: "Delete" }),
     );
     await user.click(
       (await draft()).getByRole("button", { name: "Save Asset" }),
@@ -148,7 +148,7 @@ describe("phase 3.3 authoring UI", () => {
       ),
     );
     await user.click(
-      (await draft()).getByRole("button", { name: "Remove instance" }),
+      (await draft()).getByRole("button", { name: "Delete" }),
     );
     await user.click(
       (await draft()).getByRole("button", { name: "Save Asset" }),

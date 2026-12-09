@@ -77,7 +77,7 @@ describe("multiple instance authoring", () => {
     expect(store.document.instances[1].overrides).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(instanceMaterialColor(store.document.instances[1])).toBe("#ff0000");
-    await user.click(screen.getByRole("button", { name: "Remove instance" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(store.document.instances.map((i) => i.id)).toEqual(["first"]);
     expect(
       screen.getByText("Select an object in the viewport or instance list."),

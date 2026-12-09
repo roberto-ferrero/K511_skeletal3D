@@ -125,7 +125,7 @@ describe("asset draft editor", () => {
     const { store, user } = setup(),
       before = store.document,
       d = await open(user);
-    await user.click(d.getByRole("button", { name: "Remove instance" }));
+    await user.click(d.getByRole("button", { name: "Delete" }));
     expect(d.queryByRole("treeitem", { name: "Body" })).not.toBeInTheDocument();
     await user.click(d.getByRole("button", { name: "Discard" }));
     expect(

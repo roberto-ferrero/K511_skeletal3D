@@ -165,6 +165,9 @@ export const messages = {
       instanceProperties: "Instance properties",
       renameInstance: "Rename instance",
       removeInstance: "Remove instance",
+      deleteSelection: "Delete",
+      deleteSelectionHint:
+        "Deletes the selection and its child instances (Delete key). Undo restores it.",
       instanceNameError: "Use a unique sibling name with 1–160 characters.",
       placementHint:
         "Places a linked copy at the scene origin. Move it with the inspector or gizmo.",
@@ -500,6 +503,9 @@ export const messages = {
       instanceProperties: "Propiedades de instancia",
       renameInstance: "Renombrar instancia",
       removeInstance: "Quitar instancia",
+      deleteSelection: "Eliminar",
+      deleteSelectionHint:
+        "Elimina la selección y sus instancias hijas (tecla Supr). Deshacer la recupera.",
       instanceNameError:
         "Usa un nombre único entre hermanos de 1–160 caracteres.",
       placementHint:

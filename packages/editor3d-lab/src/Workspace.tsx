@@ -58,6 +58,7 @@ import {
   type StagedAssetPublication,
   type EditorCommand,
   type ProjectDocument,
+  removeInstances,
 } from "@k511/core";
 import {
   decodeGlb,
@@ -751,6 +752,20 @@ export function Workspace({
         };
       });
   }
+  const removalIds = selectedIds.filter((id) =>
+    document.instances.some((i) => i.id === id),
+  );
+  // A MeshObject keeps at least one part.
+  const canRemove =
+    removalIds.length > 0 &&
+    !active.isPreviewing &&
+    !importedEditing &&
+    !pending &&
+    !(primitiveEditing && removalIds.length >= document.instances.length);
+  function removeSelection() {
+    if (!canRemove) return;
+    active.execute(removeInstances(removalIds));
+  }
   useEffect(() => {
     function key(event: KeyboardEvent) {
       const element = event.target as HTMLElement;
@@ -772,6 +787,7 @@ export function Workspace({
         event.key.toLowerCase()
       ];
       if (tool) setMode(tool as typeof mode);
+      else if (event.key === "Delete") removeSelection();
       else if (event.key.toLowerCase() === "f")
         viewport?.frameSelection(selected?.id);
       else return;
@@ -1241,6 +1257,17 @@ export function Workspace({
                     onClick={() => viewport?.frameAll()}
                   >
                     {t("frameAll")}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    icon="trash-2"
+                    data-tour="delete-selection"
+                    title={t("deleteSelectionHint")}
+                    disabled={!canRemove}
+                    onClick={removeSelection}
+                  >
+                    {t("deleteSelection")}
                   </Button>
                 </div>
               </div>

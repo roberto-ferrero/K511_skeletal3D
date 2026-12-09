@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { HierarchyTree, PanelHeader, type HierarchyNode } from "@k511/ds";
 import {
   placeAsset,
+  removeInstance,
   type DocumentStore,
   type ResourceRepository,
 } from "@k511/core";
@@ -122,6 +123,18 @@ export function AssemblyEditor({
             {t(tool)}
           </Button>
         ))}
+        <Button
+          size="xs"
+          variant="ghost"
+          icon="trash-2"
+          title={t("deleteSelectionHint")}
+          disabled={!selected || preview.isPreviewing || pending}
+          onClick={() => {
+            if (selected) preview.execute(removeInstance(selected.id));
+          }}
+        >
+          {t("deleteSelection")}
+        </Button>
       </div>
       <div className="composer-columns">
         <section className="composer-children">
