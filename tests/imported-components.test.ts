@@ -63,9 +63,10 @@ it("keys one imported property at the playhead atomically, respects base values 
     timeline.document.sheetsById.clip.sequence!.tracksByObject[
       clip.bindings[0].objectKey
     ].trackIdByPropPath;
-  expect(Object.keys(tracks).filter((k) => k.includes("scale"))).toHaveLength(
-    3,
-  );
+  // x, y and z of the scale are one track.
+  expect(Object.keys(tracks).filter((k) => k.includes("scale"))).toEqual([
+    '["scale"]',
+  ]);
   timeline.editor.history.undo();
   expect(
     sampleClip(timeline, next, 0.5, () => ({

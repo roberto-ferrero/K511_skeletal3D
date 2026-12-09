@@ -3,6 +3,7 @@ import {
   hasTransformChannel,
 } from "./transformChannels";
 import { hasTimelineObject } from "./instanceClip";
+import { mergeAxisTracks } from "./vectorTracks";
 import { importedNodeId, type ImportedComponent } from "./importedComponents";
 import { transformSchema, type Transform } from "@k511/core";
 import {
@@ -127,38 +128,42 @@ export function importClip(
     // between them. The GLB itself is never changed.
     const first = curved && !gltfCubic ? resampleTimes(keyed) : keyed;
     const stride = size * 3;
-    const cubicPart = (index: number, part: number, axis: number) => {
+    const cubicPart = (index: number, part: number) => {
       const at = index * stride + part * size;
-      if (!rotation) return track.values[at + axis]!;
+      if (!rotation)
+        return {
+          x: track.values[at]!,
+          y: track.values[at + 1]!,
+          z: track.values[at + 2]!,
+        };
       const [x, y, z, w] = Array.from(track.values.slice(at, at + 4));
       if (part !== 1) return { x: x!, y: y!, z: z!, w: w! };
       const q = new Quaternion(x, y, z, w).normalize();
       return { x: q.x, y: q.y, z: q.z, w: q.w };
     };
     const interpolant = track.createInterpolant();
-    for (const axis of rotation ? [""] : ["x", "y", "z"]) {
-      const propPath = axis ? [property, axis] : [property];
+    {
+      // Position, rotation and scale: one track each, x, y, z keyed together.
+      const propPath = [property];
       const tid = objectKey + "-" + propPath.join("-");
       const encoded = JSON.stringify(propPath);
       if (object.trackIdByPropPath[encoded])
         throw new Error("Duplicate animation writer.");
       object.trackIdByPropPath[encoded] = tid;
       if (gltfCubic) {
-        const axisIndex = ["x", "y", "z"].indexOf(axis);
         const keyframes: TheatreKeyframe[] = Array.from(track.times).map(
           (time, index) => ({
-            ...key(time, cubicPart(index, 1, axisIndex)),
+            ...key(time, cubicPart(index, 1)),
             type: "spline" as const,
-            inTangent: cubicPart(index, 0, axisIndex),
-            outTangent: cubicPart(index, 2, axisIndex),
+            inTangent: cubicPart(index, 0),
+            outTangent: cubicPart(index, 2),
           }),
         );
         // Before its first key a glTF channel holds the first value.
         if (track.times[0]! > 0)
-          keyframes.unshift(key(0, cubicPart(0, 1, axisIndex), true));
+          keyframes.unshift(key(0, cubicPart(0, 1), true));
         object.trackData[tid] = { type: "BasicKeyframedTrack", keyframes };
-        continue;
-      }
+      } else
       object.trackData[tid] = {
         type: "BasicKeyframedTrack",
         keyframes: first.map((time) => {
@@ -170,7 +175,7 @@ export function importClip(
             time,
             q
               ? { x: q.x, y: q.y, z: q.z, w: q.w }
-              : data[["x", "y", "z"].indexOf(axis)],
+              : { x: data[0]!, y: data[1]!, z: data[2]! },
             track.getInterpolation() === InterpolateDiscrete,
           );
         }),
@@ -243,7 +248,10 @@ export function createClipTimeline(
   clip: ImportedClip,
   resolve?: (path: number[]) => Transform | undefined,
 ) {
-  const timeline = new Timeline411(clip.timeline, { id: clip.id });
+  const timeline = new Timeline411(
+    mergeAxisTracks(clip.timeline as unknown as TimelineDocument),
+    { id: clip.id },
+  );
   try {
     registerImported(timeline, clip, resolve);
     return timeline;
@@ -367,9 +375,8 @@ export function keyImportedComponents(
                 w: component.transform.rotation[3],
               }
             : vector(component.transform[channel]);
-        for (const path of channel === "rotation"
-          ? [[channel]]
-          : ["x", "y", "z"].map((axis) => [channel, axis])) {
+        {
+          const path = [channel];
           const address = { sheetId: clip.sheetId, objectKey: key, path };
           const before =
             timeline.document.sheetsById[clip.sheetId].sequence?.tracksByObject[
@@ -377,14 +384,8 @@ export function keyImportedComponents(
             ];
           const previousId = before?.trackIdByPropPath[JSON.stringify(path)];
           const trackId = tx.sequenceProperty(address);
-          const currentValue =
-            channel === "rotation"
-              ? value
-              : (value as Record<string, number>)[path[1]!];
-          const restValue =
-            channel === "rotation"
-              ? rest
-              : (rest as Record<string, number>)[path[1]!];
+          const currentValue = value;
+          const restValue = rest;
           if (!previousId && time > 0)
             tx.addKeyframe(
               { ...address, trackId },
@@ -464,19 +465,15 @@ export function validateClipTimeline(
       const path = JSON.parse(encoded) as string[];
       const rotation = path.length === 1 && path[0] === "rotation";
       if (
-        !rotation &&
-        !(
-          path.length === 2 &&
-          ["position", "scale"].includes(path[0]) &&
-          ["x", "y", "z"].includes(path[1])
-        )
+        path.length !== 1 ||
+        !["position", "rotation", "scale"].includes(path[0]!)
       )
         throw new Error("Unsupported transform channel.");
       for (const key of object.trackData[trackId].keyframes) {
         if (
           rotation
             ? !timelineTypes.quaternion().sanitize(key.value)
-            : typeof key.value !== "number" || !Number.isFinite(key.value)
+            : !timelineTypes.vector3().sanitize(key.value)
         )
           throw new Error("Invalid transform keyframe.");
       }

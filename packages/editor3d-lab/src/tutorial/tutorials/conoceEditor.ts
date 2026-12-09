@@ -144,10 +144,7 @@ export const conoceEditor: Tutorial = {
       id: "expandTracks",
       chapter: 4,
       target: row("Desplegar objeto ", true),
-      actions: [
-        click(row("Desplegar objeto ", true)),
-        click(row("Desplegar grupo position")),
-      ],
+      actions: [click(row("Desplegar objeto ", true))],
     },
     {
       id: "keyEnd",
@@ -157,11 +154,12 @@ export const conoceEditor: Tutorial = {
       target: { id: "timelineRows" },
       actions: [
         type({ id: "timelineTime" }, "1"),
-        click(row("Añadir keyframe a x")),
-        type(row("Editar valor de x"), "1"),
+        // Position is one row: x, y, z share its keyframes.
+        click(row("Añadir keyframe a position")),
+        type(row("Editar valor de position"), "1, 0, 0"),
         click(row("Añadir keyframe a rotation")),
-        // 90° around Y, as the quaternion x, y, z, w.
-        type(row("Editar valor de rotation"), "0, 0.7071, 0, 0.7071"),
+        // 90° around Y, in degrees x, y, z.
+        type(row("Editar valor de rotation"), "0, 90, 0"),
       ],
     },
     {

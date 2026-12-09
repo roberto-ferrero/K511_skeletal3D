@@ -52,7 +52,9 @@ describe("instance timeline bindings", () => {
     const key = instanceObjectKey(next, instance.id)!;
     const tracks =
       timeline.document.sheetsById.clip.sequence!.tracksByObject[key];
-    expect(Object.keys(tracks.trackData)).toHaveLength(7);
+    // position, rotation and scale: one track each.
+    expect(Object.keys(tracks.trackData)).toHaveLength(3);
+    expect(tracks.trackIdByPropPath['["position"]']).toBeTruthy();
     expect(tracks.trackIdByPropPath['["rotation"]']).toBeTruthy();
     expect(
       addInstanceToTimeline(timeline, next, { ...instance, name: "Renamed" }),
@@ -81,9 +83,13 @@ describe("instance timeline bindings", () => {
       .composition("clip")
       .getObject(instanceObjectKey(next, instance.id)!)!;
     timeline.editor.transaction((tx) =>
-      tx.addKeyframeAt(object.getProperty(["position", "x"])!, {
+      tx.addKeyframeAt(object.getProperty(["position"])!, {
         position: 1,
-        value: 9,
+        value: {
+          x: 9,
+          y: instance.transform.position[1],
+          z: instance.transform.position[2],
+        },
       }),
     );
     timeline.player.seek(0.5);
@@ -150,9 +156,9 @@ it("rejects unsupported and singular channels instead of saving an unusable clip
     .composition("clip")
     .getObject(instanceObjectKey(next, instance.id)!)!;
   timeline.editor.transaction((tx) =>
-    tx.addKeyframeAt(object.getProperty(["scale", "x"])!, {
+    tx.addKeyframeAt(object.getProperty(["scale"])!, {
       position: 1,
-      value: 0,
+      value: { x: 0, y: 1, z: 1 },
     }),
   );
   expect(() => instanceClipSnapshot(next, timeline)).toThrow(

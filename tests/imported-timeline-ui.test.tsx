@@ -67,9 +67,9 @@ it("keeps a dirty clip through unrelated rerenders, guards switching, saves and 
   await screen.findByRole("button", { name: "Desplegar objeto Tip" });
   openTimelineRows();
   const input = (
-    await screen.findAllByLabelText("Editar valor de x")
+    await screen.findAllByLabelText("Editar valor de position")
   )[0] as HTMLInputElement;
-  fireEvent.input(input, { target: { value: "3" } });
+  fireEvent.input(input, { target: { value: "3, 1, 0" } });
   fireEvent.keyDown(input, { key: "Enter" });
   expect(screen.getByRole("button", { name: "Save animation" })).toBeEnabled();
   expect(
@@ -77,9 +77,9 @@ it("keeps a dirty clip through unrelated rerenders, guards switching, saves and 
   ).toBeDisabled();
   view.rerender(ui(structuredClone(asset)));
   expect(
-    (screen.getAllByLabelText("Editar valor de x")[0] as HTMLInputElement)
+    (screen.getAllByLabelText("Editar valor de position")[0] as HTMLInputElement)
       .value,
-  ).toBe("3");
+  ).toBe("3, 1, 0");
   expect(screen.getByRole("button", { name: "Save animation" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Save animation" }));
   expect(onSave).toHaveBeenCalledTimes(1);
@@ -88,19 +88,19 @@ it("keeps a dirty clip through unrelated rerenders, guards switching, saves and 
   openTimelineRows();
   await waitFor(() =>
     expect(
-      (screen.getAllByLabelText("Editar valor de x")[0] as HTMLInputElement)
+      (screen.getAllByLabelText("Editar valor de position")[0] as HTMLInputElement)
         .value,
-    ).toBe("3"),
+    ).toBe("3, 1, 0"),
   );
-  const next = screen.getAllByLabelText("Editar valor de x")[0];
-  fireEvent.input(next, { target: { value: "7" } });
+  const next = screen.getAllByLabelText("Editar valor de position")[0];
+  fireEvent.input(next, { target: { value: "7, 1, 0" } });
   fireEvent.keyDown(next, { key: "Enter" });
   fireEvent.click(screen.getByRole("button", { name: "Discard animation" }));
   openTimelineRows();
   expect(
-    (screen.getAllByLabelText("Editar valor de x")[0] as HTMLInputElement)
+    (screen.getAllByLabelText("Editar valor de position")[0] as HTMLInputElement)
       .value,
-  ).toBe("3");
+  ).toBe("3, 1, 0");
   expect(
     screen.getByRole("button", { name: "Duplicate animation" }),
   ).toBeEnabled();

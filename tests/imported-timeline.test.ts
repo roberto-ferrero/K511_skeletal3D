@@ -85,14 +85,15 @@ describe("editable imported timelines", () => {
     const object = timeline
       .composition("clip")
       .getObject(clip.bindings[0].objectKey)!;
-    const property = object.getProperty(["position", "x"])!;
+    const property = object.getProperty(["position"])!;
+    const at = (x: number) => ({ x, y: 0, z: 0 });
     const original = structuredClone(timeline.document.sheetsById);
     const added = timeline.editor.transaction((tx) =>
-      tx.addKeyframeAt(property, { position: 0.5, value: 5 }),
+      tx.addKeyframeAt(property, { position: 0.5, value: at(5) }),
     );
     expect(sampleClip(timeline, clip, 0.5)[0].position[0]).toBeCloseTo(5, 6);
     timeline.editor.transaction((tx) =>
-      tx.updateKeyframe(added, { position: 0.6, value: 6 }),
+      tx.updateKeyframe(added, { position: 0.6, value: at(6) }),
     );
     expect(sampleClip(timeline, clip, 0.6)[0].position[0]).toBeCloseTo(6, 6);
     timeline.editor.transaction((tx) => tx.removeKeyframe(added));
@@ -219,12 +220,17 @@ describe("editable imported timelines", () => {
         >;
       };
     };
-    const x = Object.values(
+    // One position track: x, y, z share the keys and their tangents.
+    const tracks = Object.values(
       Object.values(sheet.sequence.tracksByObject)[0]!.trackData,
-    )[0]!.keyframes;
-    expect(x.map((k) => [k.position, k.type, k.inTangent, k.outTangent])).toEqual([
-      [0, "spline", 0, 3],
-      [1, "spline", 3, 0],
+    );
+    expect(tracks).toHaveLength(1);
+    const keys = tracks[0]!.keyframes;
+    expect(
+      keys.map((k) => [k.position, k.type, k.inTangent, k.outTangent]),
+    ).toEqual([
+      [0, "spline", { x: 0, y: 0, z: 0 }, { x: 3, y: 0, z: 0 }],
+      [1, "spline", { x: 3, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }],
     ]);
     // So the curve is exact everywhere, not only on a frame grid.
     expect(at(0.5)[0]).toBeCloseTo(hermite(0.5, 0, 3, 2, 3), 9);

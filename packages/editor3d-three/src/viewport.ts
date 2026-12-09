@@ -57,6 +57,16 @@ import {
   readObjectTransform,
   supportsGizmo,
 } from "./transformMath";
+/** How the gizmo keys an instance that the timeline drives. */
+export interface InstanceKeying {
+  /** True where the gizmo may edit this instance (its keyframe frames). */
+  editable(instanceId: string): boolean;
+  commit(
+    instanceId: string,
+    transform: import("@k511/core").Transform,
+    channel: "position" | "rotation" | "scale",
+  ): void;
+}
 export interface ViewportCallbacks {
   onSelect(id: string | null): void;
   onViewChanged?(state: NavigationState): void;
@@ -95,6 +105,14 @@ export class SceneViewport {
     draft?: import("@k511/core").AssemblyAsset;
   };
   private instancePoses: readonly InstancePose[] | null = null;
+  /**
+   * Gizmo editing of instances the timeline drives: allowed only where
+   * `editable` says (a frame with a keyframe of the instance); the result is
+   * handed to `commit` to key instead of changing the instance's rest.
+   */
+  private instanceKeying: InstanceKeying | null = null;
+  /** The posed transform a keyed drag started from, to restore on cancel. */
+  private keyGesture?: import("@k511/core").Transform;
   private importedPose?: {
     instanceId: string;
     poses: import("./importedAnimation").ImportedNodePose[];
@@ -316,7 +334,8 @@ export class SceneViewport {
     const visible = object && isWorldVisible(object);
     if (
       !this.readOnly &&
-      !this.instancePoses?.some((p) => p.instanceId === this.selected) &&
+      (!this.posedSelection() ||
+        Boolean(this.instanceKeying?.editable(this.selected!))) &&
       visible &&
       contextAllowsGizmo(this.graph.root.matrix) &&
       supportsGizmo(this.store.document, this.selected!)
@@ -638,6 +657,18 @@ export class SceneViewport {
       this.invalidate();
     }
   }
+  setInstanceKeying(keying: InstanceKeying | null) {
+    if (this.disposed) return;
+    this.instanceKeying = keying;
+    this.attachSelection();
+    this.invalidate();
+  }
+  private posedSelection() {
+    return Boolean(
+      this.selected &&
+        this.instancePoses?.some((p) => p.instanceId === this.selected),
+    );
+  }
   private begin = () => {
     if (this.importedView?.canManipulate && this.importedView.selectedObject) {
       this.importedView.state.onStart();
@@ -659,6 +690,10 @@ export class SceneViewport {
     }
     if (!this.selected || this.store.isPreviewing) return;
     if (this.pointer) this.pointer.consumed = true;
+    if (this.posedSelection() && this.gizmo.object) {
+      this.keyGesture = readObjectTransform(this.gizmo.object);
+      return;
+    }
     this.gesture.begin(this.selected, "Transform instance");
   };
   private preview = () => {
@@ -683,6 +718,11 @@ export class SceneViewport {
       } catch {
         // A degenerate bone (zero length) keeps the last valid shape.
       }
+      this.invalidate();
+      return;
+    }
+    if (!this.suppress && this.keyGesture && this.selected) {
+      this.outline.box.copy(this.graph.bounds(this.selected));
       this.invalidate();
       return;
     }
@@ -733,6 +773,29 @@ export class SceneViewport {
       this.structureGesture = undefined;
       this.orbit.enabled = true;
       if (!this.suppress && draft) state.onStructure?.(draft);
+      this.invalidate();
+      return;
+    }
+    if (this.keyGesture) {
+      const initial = this.keyGesture;
+      this.keyGesture = undefined;
+      this.orbit.enabled = true;
+      const object = this.gizmo.object;
+      if (!this.suppress && object && this.selected && this.instanceKeying)
+        try {
+          this.instanceKeying.commit(
+            this.selected,
+            readObjectTransform(object),
+            this.gizmo.mode === "translate"
+              ? "position"
+              : this.gizmo.mode === "rotate"
+                ? "rotation"
+                : "scale",
+          );
+        } catch {
+          threePoseAdapter.applyTransform(object, initial);
+          this.callbacks.onInvalidTransform();
+        }
       this.invalidate();
       return;
     }
@@ -787,6 +850,21 @@ export class SceneViewport {
       this.gizmo.connect(this.renderer.domElement);
       this.suppress = false;
       this.rigView.update(state);
+      this.orbit.enabled = true;
+      if (this.pointer) this.pointer.consumed = true;
+      this.invalidate();
+      return;
+    }
+    if (this.keyGesture && this.gizmo.object) {
+      const initial = this.keyGesture;
+      this.keyGesture = undefined;
+      this.suppress = true;
+      this.gizmo.reset();
+      threePoseAdapter.applyTransform(this.gizmo.object, initial);
+      this.gizmo.pointerUp(null);
+      this.gizmo.disconnect();
+      this.gizmo.connect(this.renderer.domElement);
+      this.suppress = false;
       this.orbit.enabled = true;
       if (this.pointer) this.pointer.consumed = true;
       this.invalidate();

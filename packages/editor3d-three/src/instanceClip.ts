@@ -2,6 +2,7 @@ import {
   registerTransformObject,
   hasTransformChannel,
 } from "./transformChannels";
+import { mergeAxisTracks } from "./vectorTracks";
 import {
   ANIMATION_CHANNEL,
   identityTransform,
@@ -87,7 +88,10 @@ export function createInstanceTimeline(
   resolve?: (id: string) => Transform | undefined,
   clipsOf?: ClipsOf,
 ) {
-  const timeline = new Timeline411(clip.timeline, { id: clip.id });
+  const timeline = new Timeline411(
+    mergeAxisTracks(clip.timeline as unknown as TimelineDocument),
+    { id: clip.id },
+  );
   try {
     validateInstanceTimeline(clip, timeline.document);
     registerClipTargets(timeline, clip, resolve, clipsOf);
@@ -179,25 +183,25 @@ export function validateInstanceTimeline(
             throw new Error("Invalid animation channel value.");
         continue;
       }
-      const quaternion = path.length === 1 && path[0] === "rotation";
       if (
-        !quaternion &&
-        !(
-          path.length === 2 &&
-          ["position", "scale"].includes(path[0]) &&
-          ["x", "y", "z"].includes(path[1])
-        )
+        path.length !== 1 ||
+        !["position", "rotation", "scale"].includes(path[0])
       )
         throw new Error("Unsupported instance animation channel.");
-      for (const frame of object.trackData[id].keyframes)
+      for (const frame of object.trackData[id].keyframes) {
+        const vector =
+          path[0] === "rotation"
+            ? undefined
+            : timelineTypes.vector3().sanitize(frame.value);
         if (
-          quaternion
+          path[0] === "rotation"
             ? !timelineTypes.quaternion().sanitize(frame.value)
-            : typeof frame.value !== "number" ||
-              !Number.isFinite(frame.value) ||
-              (path[0] === "scale" && Math.abs(frame.value) <= 1e-9)
+            : !vector ||
+              (path[0] === "scale" &&
+                [vector.x, vector.y, vector.z].some((v) => Math.abs(v) <= 1e-9))
         )
           throw new Error("Invalid instance animation value.");
+      }
     }
   }
 }
@@ -246,4 +250,97 @@ export function sampleInstanceTimeline(
         }),
       };
     });
+}
+const KEY_TIME = 1e-6;
+const TRANSFORM_CHANNELS = ["position", "rotation", "scale"] as const;
+/** Keyframes of an instance's transform tracks at the playhead (or `time`). */
+export function instanceKeyedAt(
+  timeline: Timeline411,
+  clip: AnimationClip,
+  instanceId: string,
+  time = timeline.getPlayer(clip.sheetId).position,
+): (keyof Transform)[] {
+  const key = instanceObjectKey(clip, instanceId);
+  const object = key
+    ? timeline.document.sheetsById[clip.sheetId]?.sequence?.tracksByObject[key]
+    : undefined;
+  if (!object) return [];
+  return TRANSFORM_CHANNELS.filter((channel) => {
+    const id = object.trackIdByPropPath[JSON.stringify([channel])];
+    return Boolean(
+      id &&
+        object.trackData[id]?.keyframes.some(
+          (k) => Math.abs(k.position - time) < KEY_TIME,
+        ),
+    );
+  });
+}
+/**
+ * Writes a transform into the instance's keyframes at the playhead, in one
+ * undo step: each channel gets its key there updated, or a new one when its
+ * track has none at this time. A channel without a track gets one, starting
+ * from the instance's rest value.
+ */
+export function keyInstanceTransform(
+  timeline: Timeline411,
+  clip: AnimationClip,
+  instanceId: string,
+  channels: readonly (keyof Transform)[],
+  transform: Transform,
+  rest: Transform,
+  label = "Key transform",
+) {
+  const key = instanceObjectKey(clip, instanceId);
+  if (!key) throw new Error("The instance is not in this animation.");
+  const time = timeline.getPlayer(clip.sheetId).position;
+  const value = (t: Transform, channel: keyof Transform) => {
+    const [x, y, z, w] = t[channel];
+    return channel === "rotation" ? { x, y, z, w } : { x, y, z };
+  };
+  const frame = {
+    connectedRight: true,
+    type: "bezier" as const,
+    handles: [0, 0, 1, 1] as [number, number, number, number],
+  };
+  timeline.store.transaction(label, (tx) => {
+    for (const channel of channels) {
+      const address = { sheetId: clip.sheetId, objectKey: key, path: [channel] };
+      const before =
+        timeline.document.sheetsById[clip.sheetId].sequence?.tracksByObject[
+          key
+        ];
+      const previousId = before?.trackIdByPropPath[JSON.stringify([channel])];
+      const trackId = tx.sequenceProperty(address);
+      if (!previousId && time > 0)
+        tx.addKeyframe(
+          { ...address, trackId },
+          {
+            position: 0,
+            value: value(rest, channel),
+            initial: true,
+            ...frame,
+          },
+        );
+      const existing = previousId
+        ? before!.trackData[previousId].keyframes.find(
+            (k) => Math.abs(k.position - time) < KEY_TIME,
+          )
+        : undefined;
+      if (existing)
+        tx.updateKeyframe(
+          { ...address, trackId, keyframeId: existing.id },
+          { value: value(transform, channel) },
+        );
+      else
+        tx.addKeyframe(
+          { ...address, trackId },
+          {
+            position: time,
+            value: value(transform, channel),
+            ...(time === 0 ? { initial: true } : {}),
+            ...frame,
+          },
+        );
+    }
+  });
 }

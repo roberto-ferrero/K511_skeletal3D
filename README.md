@@ -116,7 +116,8 @@ or Escape returns to the editor. Texts are in
 
 The repository is self-contained. Timeline411 (with the patches
 `docs/handoff/tmog-timeline411.patch` and
-`docs/handoff/tmog-timeline411-spline-events.patch` applied, in that order), the built TMOG Design System
+`docs/handoff/tmog-timeline411-spline-events.patch` and
+`docs/handoff/tmog-timeline411-vector3.patch` applied, in that order), the built TMOG Design System
 packages and the TimelinePanel/shared modules used by the compatibility tests
 are vendored in `vendor/tmog`, and `vendor/tmog/SOURCE.json` records the TMOG
 commit they came from. No TMOG checkout is needed to run, test or build.

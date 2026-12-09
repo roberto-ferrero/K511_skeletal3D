@@ -5,7 +5,7 @@ export type {
   Timeline411Options,
   Timeline411Events,
 } from "@timeline411-source/core/timeline";
-export { evaluateSheet } from "@timeline411-source/core/evaluator";
+export { evaluateSheet, evaluateTrack } from "@timeline411-source/core/evaluator";
 export {
   TimelinePlayer,
   browserAnimationClock,

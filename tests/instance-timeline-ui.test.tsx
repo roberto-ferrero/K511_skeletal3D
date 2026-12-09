@@ -91,8 +91,8 @@ it("adds instance tracks from the active scope and highlights without duplicates
       '.k411-timeline-tree-row[data-active-object="true"]',
     ),
   ).toHaveTextContent("body");
-  const x = screen.getAllByLabelText("Editar valor de x")[0];
-  fireEvent.input(x, { target: { value: "3" } });
+  const x = screen.getAllByLabelText("Editar valor de position")[0];
+  fireEvent.input(x, { target: { value: "3, 0, 0" } });
   fireEvent.keyDown(x, { key: "Enter" });
   await user.click(button("Save animation"));
   expect(store.document.assets[1].clips).toEqual([]);
@@ -152,8 +152,8 @@ it("previews edits, protects collection switching and restores on rest/discard/u
   const view = render(ui(asset));
   fireEvent.click(button("Add selection to timeline"));
   activateTimelineProperty("Body");
-  const x = screen.getAllByLabelText("Editar valor de x")[0];
-  fireEvent.input(x, { target: { value: "4" } });
+  const x = screen.getAllByLabelText("Editar valor de position")[0];
+  fireEvent.input(x, { target: { value: "4, 0, 0" } });
   fireEvent.keyDown(x, { key: "Enter" });
   expect(setInstancePoses).toHaveBeenLastCalledWith([
     expect.objectContaining({
@@ -167,7 +167,7 @@ it("previews edits, protects collection switching and restores on rest/discard/u
   ).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("Save or discard");
   view.rerender(ui(structuredClone(asset)));
-  expect(screen.getAllByLabelText("Editar valor de x")[0]).toHaveValue(4);
+  expect(screen.getAllByLabelText("Editar valor de position")[0]).toHaveValue("4, 0, 0");
   fireEvent.click(button("Save animation"));
   const saved = onChange.mock.calls[0][0];
   view.rerender(ui(saved));

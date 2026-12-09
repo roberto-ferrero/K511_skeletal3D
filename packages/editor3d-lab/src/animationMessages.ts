@@ -31,7 +31,7 @@ export const animationMessages = {
     showSelection: "Show selection in timeline",
     selectInstance: "Select an instance in this scope.",
     controlled:
-      "Controlled by the timeline. Edit its tracks or restore the rest pose.",
+      "Controlled by the timeline. On a frame with one of its keyframes, the gizmos edit that keyframe; between keyframes they are hidden.",
     missingInstance: "An animation target is no longer present in this scope.",
     enterAsset: "Enter this asset to edit its internal animations.",
     meshScope:
@@ -102,7 +102,7 @@ export const animationMessages = {
     showSelection: "Mostrar selección en timeline",
     selectInstance: "Selecciona una instancia de este ámbito.",
     controlled:
-      "Controlado por el timeline. Edita sus pistas o restaura la pose de reposo.",
+      "Controlado por el timeline. En un frame con un keyframe suyo, los gizmos editan ese keyframe; entre keyframes no aparecen.",
     missingInstance: "Un elemento de la animación ya no existe en este ámbito.",
     enterAsset: "Entra a editar este asset para ver sus animaciones internas.",
     meshScope:

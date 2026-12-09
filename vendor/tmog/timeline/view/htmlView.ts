@@ -25,6 +25,11 @@ import {
 import type {EasingVisualDescriptor} from '../core/easingVisuals'
 import type {TimelinePropertyRef} from '../core/objectApi'
 import {isSerializableMap} from '../core/paths'
+import {
+  eulerDegreesToQuaternion,
+  quaternionToEulerDegrees,
+} from '../core/quaternion'
+import type {QuaternionValue} from '../core/quaternion'
 import {automaticTangent, sameNumericShape} from '../core/spline'
 import {collectKeyframesInMarquee} from '../core/marquee'
 import type {TimelinePropTypeConfig} from '../core/propTypes'
@@ -3120,30 +3125,40 @@ function createValueEditor(
   if (config?.type === "quaternion") {
     input.type = "text";
     input.value = isSerializableMap(value)
-      ? [value.x, value.y, value.z, value.w].map(String).join(", ")
+      ? formatEuler(value as QuaternionValue)
       : "";
-    input.title = "Quaternion: x, y, z, w";
+    input.title = "Rotación en grados: x, y, z";
     return {
       element: input,
       read: () => {
-        const channels = input.value
-          .split(",")
-          .map((channel) => channel.trim());
-        const parsed = channels.map(Number);
-        if (
-          channels.length !== 4 ||
-          channels.some((channel) => !channel) ||
-          parsed.some((channel) => !Number.isFinite(channel))
-        ) {
-          throw new Error("Quaternion: x, y, z, w");
-        }
-        const result = config.sanitize({
-          x: parsed[0],
-          y: parsed[1],
-          z: parsed[2],
-          w: parsed[3],
-        });
-        if (!result) throw new Error("Quaternion: x, y, z, w");
+        const parsed = parseNumberList(input.value);
+        const result =
+          parsed?.length === 3
+            ? eulerDegreesToQuaternion({ x: parsed[0], y: parsed[1], z: parsed[2] })
+            : parsed?.length === 4
+              ? config.sanitize({ x: parsed[0], y: parsed[1], z: parsed[2], w: parsed[3] })
+              : undefined;
+        if (!result) throw new Error("Rotación en grados: x, y, z");
+        return result;
+      },
+    };
+  }
+
+  if (config?.type === "vector3") {
+    input.type = "text";
+    input.value = isSerializableMap(value)
+      ? [value.x, value.y, value.z].map(formatUnknownNumber).join(", ")
+      : "";
+    input.title = "x, y, z";
+    return {
+      element: input,
+      read: () => {
+        const parsed = parseNumberList(input.value);
+        const result =
+          parsed?.length === 3
+            ? config.sanitize({ x: parsed[0], y: parsed[1], z: parsed[2] })
+            : undefined;
+        if (!result) throw new Error("Vector3: x, y, z");
         return result;
       },
     };
@@ -3198,7 +3213,10 @@ function formatPropertyValue(
   if (typeof value === 'boolean') return value ? 'true' : 'false'
   if (typeof value === 'string') return value
   if (config?.type === 'quaternion' && isSerializableMap(value)) {
-    return [value.x, value.y, value.z, value.w].map(formatUnknownNumber).join(', ')
+    return formatEuler(value as QuaternionValue)
+  }
+  if (config?.type === 'vector3' && isSerializableMap(value)) {
+    return [value.x, value.y, value.z].map(formatUnknownNumber).join(', ')
   }
   if (config?.type === 'rgba' && isSerializableMap(value)) {
     return [value.r, value.g, value.b, value.a].map(formatUnknownNumber).join(', ')
@@ -3210,6 +3228,25 @@ function formatPropertyValue(
     return typeof value.id === 'string' ? value.id : '—'
   }
   return JSON.stringify(value) ?? '—'
+}
+
+/** A rotation as XYZ Euler degrees, one decimal: "0, 90, 0". */
+function formatEuler(value: QuaternionValue): string {
+  const euler = quaternionToEulerDegrees(value)
+  return [euler.x, euler.y, euler.z]
+    .map((angle) => {
+      const rounded = Number(angle.toFixed(1))
+      return Object.is(rounded, -0) ? '0' : String(rounded)
+    })
+    .join(', ')
+}
+
+/** "1, 2.5, -3" → [1, 2.5, -3]; undefined when any part is not a finite number. */
+function parseNumberList(text: string): number[] | undefined {
+  const parts = text.split(',').map((part) => part.trim())
+  if (parts.some((part) => !part)) return undefined
+  const numbers = parts.map(Number)
+  return numbers.every(Number.isFinite) ? numbers : undefined
 }
 
 function formatNumber(value: number): string {

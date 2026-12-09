@@ -142,11 +142,13 @@ export function keyRigTargets(
         }
       : {
           key: next.key,
-          paths: (["x", "y", "z"] as const).map((axis, i) => ({
-            path: ["position", axis],
-            value: (pose.controls[selection.id] ?? rest.position)[i]!,
-            rest: rest.position[i]!,
-          })),
+          paths: [
+            {
+              path: ["position"],
+              value: vector(pose.controls[selection.id] ?? rest.position),
+              rest: vector(rest.position),
+            },
+          ],
         };
   });
   timeline.store.transaction("Key rig pose", (tx) => {

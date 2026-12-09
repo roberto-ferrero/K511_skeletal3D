@@ -38,13 +38,13 @@ function moveClip(
   const object = timeline.composition(clip.sheetId).getObject(key)!;
   getTimelineObjectPropertyCatalog(object)!.activate('["position"]');
   timeline.editor.transaction((tx) => {
-    tx.addKeyframeAt(object.getProperty(["position", "x"])!, {
+    tx.addKeyframeAt(object.getProperty(["position"])!, {
       position: 0,
-      value: 0,
+      value: { x: 0, y: 0, z: 0 },
     });
-    tx.addKeyframeAt(object.getProperty(["position", "x"])!, {
+    tx.addKeyframeAt(object.getProperty(["position"])!, {
       position: 1,
-      value: to,
+      value: { x: to, y: 0, z: 0 },
     });
   });
   const saved = instanceClipSnapshot(bound, timeline);

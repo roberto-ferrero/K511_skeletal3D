@@ -39,9 +39,10 @@ export function registerTransformObject(
   const choices: Record<string, string> = { [NO_CLIP]: "—" };
   for (const clip of clips) choices[clip.id] = clip.name;
   const object = timeline.composition(sheetId).object(key, {
-    position: initial.position,
+    // One track per property: x, y, z share one set of keyframes.
+    position: timelineTypes.vector3(initial.position),
     rotation: timelineTypes.quaternion(initial.rotation),
-    scale: initial.scale,
+    scale: timelineTypes.vector3(initial.scale),
     ...(clips.length
       ? { [ANIMATION_CHANNEL]: timelineTypes.stringLiteral(NO_CLIP, choices) }
       : {}),

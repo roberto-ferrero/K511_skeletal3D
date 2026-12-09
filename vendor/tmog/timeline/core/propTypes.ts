@@ -2,6 +2,8 @@ import type {PropertyPath, SerializableMap, SerializableValue} from './model'
 import {encodePropertyPath} from './paths'
 import {interpolateQuaternion, sanitizeQuaternion} from './quaternion'
 import type {QuaternionValue} from './quaternion'
+import {interpolateVector3, sanitizeVector3} from './vector3'
+import type {Vector3Value} from './vector3'
 
 export interface RgbaValue extends SerializableMap {
   r: number
@@ -33,6 +35,7 @@ export type TimelinePropTypeName =
   | 'stringLiteral'
   | 'rgba'
   | 'quaternion'
+  | 'vector3'
   | 'image'
   | 'file'
   | 'compound'
@@ -72,6 +75,8 @@ export interface StringLiteralPropTypeConfig<Value extends string = string>
 
 export type RgbaPropTypeConfig = SimplePropTypeConfig<'rgba', RgbaValue>
 export type QuaternionPropTypeConfig = SimplePropTypeConfig<'quaternion', QuaternionValue>
+/** Three numbers keyed together: one track, one set of keyframes. */
+export type Vector3PropTypeConfig = SimplePropTypeConfig<'vector3', Vector3Value>
 
 export type ImagePropTypeConfig = SimplePropTypeConfig<'image', ImageValue>
 
@@ -90,6 +95,7 @@ export type TimelinePropTypeConfig =
   | StringLiteralPropTypeConfig
   | RgbaPropTypeConfig
   | QuaternionPropTypeConfig
+  | Vector3PropTypeConfig
   | ImagePropTypeConfig
   | FilePropTypeConfig
   | CompoundPropTypeConfig
@@ -159,6 +165,18 @@ export const timelineTypes = {
     return markConfig({
       type: 'quaternion', default: value, label: options.label,
       sanitize: sanitizeQuaternion, interpolate: interpolateQuaternion,
+    })
+  },
+  vector3(
+    defaultValue: Vector3Value = {x: 0, y: 0, z: 0},
+    options: CommonOptions<Vector3Value> = {},
+  ): Vector3PropTypeConfig {
+    const value = sanitizeVector3(defaultValue)
+    if (!value) throw new Error('Vector3 necesita tres componentes finitos: x, y, z')
+    return markConfig({
+      type: 'vector3', default: value, label: options.label,
+      sanitize: sanitizeVector3,
+      interpolate: options.interpolate ?? interpolateVector3,
     })
   },
   number(

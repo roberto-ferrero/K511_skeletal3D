@@ -48,3 +48,48 @@ export function interpolateQuaternion(
     }) ?? a
   );
 }
+
+/** Euler angles in degrees, X then Y then Z (three.js "XYZ" order). */
+export interface EulerDegrees {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** The XYZ Euler angles, in degrees, of a normalized quaternion. */
+export function quaternionToEulerDegrees(q: QuaternionValue): EulerDegrees {
+  const { x, y, z, w } = q;
+  const m11 = 1 - 2 * (y * y + z * z),
+    m12 = 2 * (x * y - z * w),
+    m13 = 2 * (x * z + y * w),
+    m22 = 1 - 2 * (x * x + z * z),
+    m23 = 2 * (y * z - x * w),
+    m32 = 2 * (y * z + x * w),
+    m33 = 1 - 2 * (x * x + y * y);
+  const degrees = 180 / Math.PI;
+  const ry = Math.asin(Math.max(-1, Math.min(1, m13)));
+  const [rx, rz] =
+    Math.abs(m13) < 0.9999999
+      ? [Math.atan2(-m23, m33), Math.atan2(-m12, m11)]
+      : [Math.atan2(m32, m22), 0];
+  return { x: rx * degrees, y: ry * degrees, z: rz * degrees };
+}
+
+/** The quaternion of XYZ Euler angles given in degrees. */
+export function eulerDegreesToQuaternion(e: EulerDegrees): QuaternionValue {
+  const half = Math.PI / 360;
+  const c1 = Math.cos(e.x * half),
+    c2 = Math.cos(e.y * half),
+    c3 = Math.cos(e.z * half),
+    s1 = Math.sin(e.x * half),
+    s2 = Math.sin(e.y * half),
+    s3 = Math.sin(e.z * half);
+  return (
+    sanitizeQuaternion({
+      x: s1 * c2 * c3 + c1 * s2 * s3,
+      y: c1 * s2 * c3 - s1 * c2 * s3,
+      z: c1 * c2 * s3 + s1 * s2 * c3,
+      w: c1 * c2 * c3 - s1 * s2 * s3,
+    }) ?? { x: 0, y: 0, z: 0, w: 1 }
+  );
+}

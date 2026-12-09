@@ -47,7 +47,7 @@ it("adds a reference only, activates individual channels and undoes without dele
       timeline.document.sheetsById.clip.sequence!.tracksByObject[object.id]
         .trackData,
     ),
-  ).toHaveLength(3);
+  ).toHaveLength(1);
   expect(catalog.getAvailableEntries().map((e) => e.label)).toEqual([
     "rotation",
     "scale",

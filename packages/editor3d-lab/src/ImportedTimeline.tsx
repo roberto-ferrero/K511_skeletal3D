@@ -44,6 +44,8 @@ import {
   hasTimelineObject,
   instanceClipSnapshot,
   sampleInstanceTimeline,
+  instanceKeyedAt,
+  keyInstanceTransform,
   decodeGlb,
   importClip,
   createClipTimeline,
@@ -541,6 +543,34 @@ function ClipEditor(props: ClipEditorProps) {
       setError(error instanceof Error ? t(error.message) : String(error));
     }
   }
+  /** A gizmo edit on a keyframe frame: that keyframe takes the new value. */
+  function keyInstance(
+    instanceId: string,
+    transform: Transform,
+    channel: keyof Transform,
+  ) {
+    const timeline = runtime.current,
+      current = draft.current;
+    if (!timeline || isImportedClip(current)) return;
+    const rest = latest.current.instances.find(
+      (i) => i.id === instanceId,
+    )?.transform;
+    if (!rest) return;
+    timeline.getPlayer(clip.sheetId).pause();
+    keyInstanceTransform(
+      timeline,
+      current,
+      instanceId,
+      [channel],
+      transform,
+      rest,
+      "Transform keyframe",
+    );
+    viewRef.current?.refreshLabels();
+    preview();
+    refresh((v) => v + 1);
+    setError("");
+  }
   const importedBones = isImportedClip(clip)
     ? (props.components ?? []).filter((c) => c.kind === "bone")
     : [];
@@ -895,6 +925,25 @@ function ClipEditor(props: ClipEditorProps) {
   useEffect(() => {
     preview();
   }, [viewport, clip, instanceId, nested]);
+  // On a frame with a keyframe of an animated instance, its gizmo edits
+  // that keyframe; between keyframes (interpolation) it has no gizmo.
+  useEffect(() => {
+    if (!viewport || isImportedClip(clip)) return;
+    viewport.setInstanceKeying?.({
+      editable: (id) => {
+        const timeline = runtime.current,
+          current = draft.current;
+        return Boolean(
+          timeline &&
+            !isImportedClip(current) &&
+            !timeline.getPlayer(current.sheetId).playing &&
+            instanceKeyedAt(timeline, current, id).length,
+        );
+      },
+      commit: keyInstance,
+    });
+    return () => viewport.setInstanceKeying?.(null);
+  }, [viewport, clip]);
   const componentValues = JSON.stringify(
     props.components?.map((c) => [c.id, c.transform]),
   );

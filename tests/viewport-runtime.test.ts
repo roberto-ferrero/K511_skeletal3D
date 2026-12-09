@@ -657,3 +657,56 @@ it("commits imported-node gizmos through their controller and cancels without ch
     fixture.clean();
   }
 });
+describe("gizmo on a timeline-driven instance", () => {
+  it("shows only where keying allows and keys the drag instead of the rest", () => {
+    const fixture = mount();
+    const { store, viewport, controls } = fixture;
+    try {
+      const placement = viewport.graph.placements.get("tower-a")!;
+      const rest = store.document.instances[0].transform;
+      viewport.setInstancePoses([{ instanceId: "tower-a", transform: rest }]);
+      // Driven by the timeline and no keying: no gizmo.
+      expect(controls.object).toBeUndefined();
+      let editable = false;
+      const commit = vi.fn();
+      viewport.setInstanceKeying({ editable: () => editable, commit });
+      expect(controls.object).toBeUndefined();
+      editable = true;
+      viewport.setInstancePoses([{ instanceId: "tower-a", transform: rest }]);
+      expect(controls.object).toBe(placement);
+      viewport.setMode("translate");
+      viewport.graph.root.parent!.updateMatrixWorld(true);
+      viewport.camera.updateMatrixWorld(true);
+      controls.axis = "X";
+      controls.getHelper().updateMatrixWorld(true);
+      const point = placement
+        .getWorldPosition(new Vector3())
+        .add(new Vector3(0.4, 0.4, 0.4))
+        .project(viewport.camera);
+      const before = store.document;
+      controls.pointerDown({
+        x: point.x,
+        y: point.y,
+        button: 0,
+      } as PointerEvent);
+      controls.pointerMove({
+        x: point.x + 0.15,
+        y: point.y,
+        button: -1,
+      } as PointerEvent);
+      controls.pointerUp(null);
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(store.document.instances).toEqual(before.instances);
+      expect(commit).toHaveBeenCalledTimes(1);
+      const [id, transform, channel] = commit.mock.calls[0]!;
+      expect([id, channel]).toEqual(["tower-a", "position"]);
+      expect(transform.position[0]).not.toBeCloseTo(rest.position[0]);
+      // Between keyframes the gizmo goes away again.
+      editable = false;
+      viewport.setInstancePoses([{ instanceId: "tower-a", transform: rest }]);
+      expect(controls.object).toBeUndefined();
+    } finally {
+      fixture.clean();
+    }
+  });
+});

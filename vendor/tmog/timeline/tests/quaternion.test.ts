@@ -70,12 +70,29 @@ describe("atomic quaternion animation", () => {
     const input = host.querySelector<HTMLInputElement>(
       '[aria-label="Editar valor de rotation"]',
     )!;
-    expect(input.title).toContain("x, y, z, w");
-    input.value = "0, 2, 0, 2";
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
+    // Shown and typed as XYZ Euler degrees; four numbers are a quaternion.
+    expect(input.title).toContain("grados: x, y, z");
+    expect(input.value).toBe("0, 0, 0");
+    const enter = (text: string) => {
+      const field = host.querySelector<HTMLInputElement>(
+        '[aria-label="Editar valor de rotation"]',
+      )!;
+      field.value = text;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    };
+    enter("0, 90, 0");
+    expect(bone.value.rotation.y).toBeCloseTo(Math.SQRT1_2);
+    expect(bone.value.rotation.w).toBeCloseTo(Math.SQRT1_2);
+    expect(
+      host.querySelector<HTMLInputElement>(
+        '[aria-label="Editar valor de rotation"]',
+      )!.value,
+    ).toBe("0, 90, 0");
+    timeline.editor.history.undo();
+    enter("0, 2, 0, 2");
     expect(bone.value.rotation.y).toBeCloseTo(Math.SQRT1_2);
     timeline.editor.history.undo();
     expect(bone.value.rotation.w).toBe(1);

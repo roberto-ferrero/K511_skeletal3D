@@ -77,9 +77,9 @@ export const tutorialMessages = {
             "The row's + chooses what to animate. Add position: it gets a first keyframe at 0 s with the current value.",
           addRotation: "Add rotation as well, so the box can turn.",
           expandTracks:
-            "Expand the box and its position to see a row per property, with its value and its keyframes.",
+            "Expand the box to see a row per property, with its value and its keyframes. Position, rotation and scale each hold x, y and z in one row.",
           keyEnd:
-            "Move the playhead to 1 s, add a keyframe to x with value 1 and another to rotation turned 90° around Y. The diamonds appear on each row.",
+            "Move the playhead to 1 s, add a keyframe to position with value 1, 0, 0 and another to rotation with 0, 90, 0 (degrees). The diamonds appear on each row.",
           play: "Back to 0 s and press play: the box slides and turns between the two keyframes.",
           end: "That's the tour. Continue with “From pieces to animated character” to build and animate a character.",
         },
@@ -272,9 +272,9 @@ export const tutorialMessages = {
           addRotation:
             "Añade también la rotación, para que la caja pueda girar.",
           expandTracks:
-            "Despliega la caja y su posición para ver una fila por propiedad, con su valor y sus keyframes.",
+            "Despliega la caja para ver una fila por propiedad, con su valor y sus keyframes. Posición, rotación y escala llevan x, y, z en una sola fila.",
           keyEnd:
-            "Lleva el cabezal a 1 s, añade un keyframe a x con valor 1 y otro a la rotación girada 90° en Y. Los rombos aparecen en cada fila.",
+            "Lleva el cabezal a 1 s, añade un keyframe a position con valor 1, 0, 0 y otro a rotation con 0, 90, 0 (grados). Los rombos aparecen en cada fila.",
           play: "Vuelve a 0 s y reproduce: la caja se desplaza y gira entre los dos keyframes.",
           end: "Fin del recorrido. Sigue con «De piezas a personaje animado» para montar y animar un personaje.",
         },
