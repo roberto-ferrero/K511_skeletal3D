@@ -68,14 +68,19 @@ export const tutorialMessages = {
           frameSelection:
             "$t(frameSelection) centres the camera on the selected object (key F).",
           transform:
-            "The $t(inspector) shows the properties of the selection. Here we type Position Y 0.5 and the box goes up.",
+            "The $t(inspector) shows the properties of the selection. Here we type Scale 0.5 on each axis and the box becomes half its size.",
           animations:
             "$t(animation.collection) lists the animations of the scene or of the asset you are editing. Inside a rigged asset you switch between editing the skeleton and Pose to animate it.",
           addToTimeline:
-            "$t(animation.addSelection) creates a track for the box in the timeline.",
-          track:
-            "Each row is an object of the animation. Its + adds properties to animate, and every keyframe shows as a diamond on its row.",
-          play: "The play button runs the animation from the playhead.",
+            "$t(animation.addSelection) adds the box to the scene animation: it gets its own row in the timeline.",
+          addPosition:
+            "The row's + chooses what to animate. Add position: it gets a first keyframe at 0 s with the current value.",
+          addRotation: "Add rotation as well, so the box can turn.",
+          expandTracks:
+            "Expand the box and its position to see a row per property, with its value and its keyframes.",
+          keyEnd:
+            "Move the playhead to 1 s, add a keyframe to x with value 1 and another to rotation turned 90° around Y. The diamonds appear on each row.",
+          play: "Back to 0 s and press play: the box slides and turns between the two keyframes.",
           end: "That's the tour. Continue with “From pieces to animated character” to build and animate a character.",
         },
       },
@@ -211,14 +216,19 @@ export const tutorialMessages = {
           frameSelection:
             "$t(frameSelection) centra la cámara en el objeto seleccionado (tecla F).",
           transform:
-            "El $t(inspector) muestra las propiedades de la selección. Escribimos Posición Y 0,5 y la caja sube.",
+            "El $t(inspector) muestra las propiedades de la selección. Escribimos Escalar 0,5 en cada eje y la caja queda a la mitad de tamaño.",
           animations:
             "$t(animation.collection) lista las animaciones de la escena o del asset que editas. Dentro de un asset con rig cambias entre editar el esqueleto y Pose para animarlo.",
           addToTimeline:
-            "$t(animation.addSelection) crea una pista para la caja en el timeline.",
-          track:
-            "Cada fila es un objeto de la animación. Su + añade propiedades que animar, y cada keyframe aparece como un rombo en su fila.",
-          play: "El botón de reproducir ejecuta la animación desde el cabezal.",
+            "$t(animation.addSelection) añade la caja a la animación de la escena: tiene su propia fila en el timeline.",
+          addPosition:
+            "El + de la fila elige qué animar. Añade la posición: tiene un primer keyframe en 0 s con el valor actual.",
+          addRotation: "Añade también la rotación, para que la caja pueda girar.",
+          expandTracks:
+            "Despliega la caja y su posición para ver una fila por propiedad, con su valor y sus keyframes.",
+          keyEnd:
+            "Lleva el cabezal a 1 s, añade un keyframe a x con valor 1 y otro a la rotación girada 90° en Y. Los rombos aparecen en cada fila.",
+          play: "Vuelve a 0 s y reproduce: la caja se desplaza y gira entre los dos keyframes.",
           end: "Fin del recorrido. Sigue con «De piezas a personaje animado» para montar y animar un personaje.",
         },
       },

@@ -262,6 +262,14 @@ export function TutorialProvider({
         field.blur();
         break;
       }
+      case "select": {
+        const select = element as HTMLSelectElement;
+        if (animate) await press(signal);
+        select.value = action.value;
+        select.dispatchEvent(new Event("input", { bubbles: true }));
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        break;
+      }
       case "pickFile":
         await pickFile(element as HTMLInputElement, action.file, signal, {
           animate,

@@ -17,11 +17,19 @@ and enters **Playing tutorial** mode:
 
 ## “Get to know the editor” / «Conoce el editor» (first in the menu)
 
-17 bubbles in 5 chapters, no files needed: the header (Tutorials, Save and
+20 bubbles in 5 chapters, no files needed: the header (Tutorials, Save and
 Open project, Undo), the library and instances (it adds a box primitive so
 there is something to show), the viewport and its gizmo tools (Rotate, Move,
-Frame selection), the inspector (it types Position Y 0.5) and the Animations
-panel, and the timeline (Add selection to timeline, the box's track, play).
+Frame selection), the inspector (it scales the box to 0.5 so it stays in view
+while animated) and the Animations panel, and the timeline: Add selection to
+timeline, add the position and rotation properties with the row's +, expand
+the tracks, add keyframes at 1 s (x = 1, rotation 90° around Y) and play the
+animation from 0 s.
+
+The timeline controls are found by Timeline411's own labels (“Añadir
+propiedad a Caja”, “Añadir keyframe a x”, “Editar valor de x”…), Spanish in
+every language; the box's name follows the language (`shapes.box`). The
+`select` action chooses an option of a select (the property picker).
 
 ## “From pieces to animated character” / «De piezas a personaje animado»
 

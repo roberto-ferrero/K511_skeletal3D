@@ -60,7 +60,15 @@ describe("guided tutorials", () => {
     expect(view).toContain(
       "`${collapsed ? 'Desplegar' : 'Colapsar'} ${rowType} ${label}`",
     );
-    expect(view).toContain("row.kind === 'object' ? 'objeto'");
+    expect(view).toContain("row.kind === 'object' ? 'objeto' : 'grupo'");
+    // Labels of the controls "Conoce el editor" uses to animate the box.
+    for (const label of [
+      "`Añadir propiedad a ${this.getRowDisplayLabel(row)}`",
+      "`Seleccionar propiedad para ${this.getRowDisplayLabel(row)}`",
+      "`Añadir keyframe a ${row.label}`",
+      "`Editar valor de ${row.label}`",
+    ])
+      expect(view).toContain(label);
   });
 
   it("use registered targets and valid chapters", () => {

@@ -20,6 +20,8 @@ export type TutorialAction =
   | { kind: "doubleClick"; target: TutorialTarget }
   /** Types into a field; the change is committed as the user would. */
   | { kind: "type"; target: TutorialTarget; value: TutorialText }
+  /** Chooses the option whose value is `value` in a select. */
+  | { kind: "select"; target: TutorialTarget; value: string }
   /** Opens the simulated file picker on a file input and chooses `file`. */
   | { kind: "pickFile"; target: TutorialTarget; file: string }
   /** Waits until a target exists (the app finished loading something). */
