@@ -1,7 +1,8 @@
 # Guided tutorials
 
 The **Tutorials** button in the header lists the tutorials shipped with the
-editor. Choosing one asks for confirmation (it starts from an empty project)
+editor, each with its title, a short description and its size (steps and
+chapters). Choosing one asks for confirmation (it starts from an empty project)
 and enters **Playing tutorial** mode:
 
 - A transparent shield covers the editor: mouse and keyboard do nothing except
@@ -16,10 +17,17 @@ and enters **Playing tutorial** mode:
 
 ## First tutorial: “From pieces to animated character” / «De piezas a personaje animado»
 
-27 bubbles in 5 chapters: import `character-piezas.glb`, select its 11 pieces,
+28 bubbles in 5 chapters: import `character-piezas.glb`, select its 11 pieces,
 create an Assembly3D from them, build an 11-bone rig (with Mirror) and bind the
 pieces, then record a three-keyframe arm wave in Pose with Auto-key, play it and
-save the asset.
+save the asset. After the first keyframe the tutorial expands the arm's track
+in the timeline, so the next keyframes can be seen as they are recorded.
+
+Timeline411 is vendored and has no `data-tour` markers: its targets use its
+class names, and the arm's track is found by the label Timeline411 gives the
+row's disclosure button (“Desplegar objeto upper_arm.L”, Spanish in every
+language). `tests/tutorials.test.ts` checks that both still exist in
+`vendor/tmog/timeline/view/htmlView.ts`.
 
 ## Object library (sample files outside git)
 

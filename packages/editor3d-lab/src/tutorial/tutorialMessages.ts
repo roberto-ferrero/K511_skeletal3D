@@ -3,6 +3,7 @@ export const tutorialMessages = {
   en: {
     menu: "Tutorials",
     menuLabel: "Guided tutorials",
+    menuMeta: "{{steps}} steps · {{chapters}} chapters",
     playing: "Playing tutorial",
     chapter: "Step {{number}} of {{total}} · {{title}}",
     progress: "{{current}} / {{total}}",
@@ -90,6 +91,8 @@ export const tutorialMessages = {
           selectArm: "Select the left upper arm, upper_arm.L.",
           keyStart:
             "With the playhead at 0 s, apply the starting rotation: a first keyframe.",
+          expandTrack:
+            "The timeline now has a track for upper_arm.L with that first keyframe. Expand it to watch the next keyframes being recorded.",
           keyRaise:
             "Move the playhead to 0.5 s and raise the arm: Z rotation −120°. $t(animation.autoKey) records it.",
           keyEnd:
@@ -105,6 +108,7 @@ export const tutorialMessages = {
   es: {
     menu: "Tutoriales",
     menuLabel: "Tutoriales guiados",
+    menuMeta: "{{steps}} pasos · {{chapters}} capítulos",
     playing: "Reproduciendo tutorial",
     chapter: "Paso {{number}} de {{total}} · {{title}}",
     progress: "{{current}} / {{total}}",
@@ -192,6 +196,8 @@ export const tutorialMessages = {
           selectArm: "Selecciona el brazo izquierdo, upper_arm.L.",
           keyStart:
             "Con el cabezal en 0 s, aplica la rotación inicial: primer keyframe.",
+          expandTrack:
+            "El timeline ya tiene una pista para upper_arm.L con ese primer keyframe. Despliégala para ver cómo se graban los siguientes.",
           keyRaise:
             "Lleva el cabezal a 0,5 s y levanta el brazo: rotación Z −120°. $t(animation.autoKey) lo graba.",
           keyEnd:

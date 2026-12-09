@@ -116,6 +116,12 @@ export function TutorialMenu() {
             <span className="tutorial-menu-description">
               {t(`tutorial.tutorials.${tutorial.id}.description`)}
             </span>
+            <span className="tutorial-menu-meta">
+              {t("tutorial.menuMeta", {
+                steps: tutorial.steps.length,
+                chapters: tutorial.chapters,
+              })}
+            </span>
           </MenuItem>
         ))}
       </MenuDropdown>

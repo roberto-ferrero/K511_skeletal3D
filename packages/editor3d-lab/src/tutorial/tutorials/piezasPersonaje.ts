@@ -38,6 +38,11 @@ const type = (
   value: string | number,
 ): TutorialAction => ({ kind: "type", target, value: String(value) });
 const bone = (name: string): TutorialTarget => ({ id: "rigBones", item: name });
+/** Disclosure of the arm's timeline track (Timeline411's own label). */
+const ARM_TRACK: TutorialTarget = {
+  id: "timelineRows",
+  item: "Desplegar objeto upper_arm.L",
+};
 
 /** Fills the bone form that Add root/child bone opens, and applies it. */
 function boneForm(
@@ -261,7 +266,17 @@ const steps: TutorialStep[] = [
     id: "keyStart",
     chapter: 4,
     target: { id: "poseRotationZ" },
-    actions: armKey(0, 0),
+    actions: [
+      ...armKey(0, 0),
+      // The first keyframe creates the bone's track, collapsed.
+      { kind: "waitFor", target: ARM_TRACK },
+    ],
+  },
+  {
+    id: "expandTrack",
+    chapter: 4,
+    target: ARM_TRACK,
+    actions: [click(ARM_TRACK)],
   },
   {
     id: "keyRaise",

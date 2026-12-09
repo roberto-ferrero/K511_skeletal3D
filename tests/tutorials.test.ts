@@ -46,6 +46,23 @@ describe("guided tutorials", () => {
     }
   });
 
+  it("point at Timeline411 classes and labels that exist in its view", () => {
+    // Timeline411 is vendored and has no data-tour markers: its class names
+    // and the label of a collapsed row's disclosure are checked instead.
+    const view = readFileSync(
+      join(__dirname, "../vendor/tmog/timeline/view/htmlView.ts"),
+      "utf8",
+    );
+    for (const [id, selector] of Object.entries(tutorialTargets)) {
+      for (const [, name] of selector.matchAll(/\.(k411-[\w-]+)/g))
+        expect(view.includes(name), `${id} → .${name}`).toBe(true);
+    }
+    expect(view).toContain(
+      "`${collapsed ? 'Desplegar' : 'Colapsar'} ${rowType} ${label}`",
+    );
+    expect(view).toContain("row.kind === 'object' ? 'objeto'");
+  });
+
   it("use registered targets and valid chapters", () => {
     for (const tutorial of tutorials) {
       expect(new Set(tutorial.steps.map((s) => s.id)).size).toBe(

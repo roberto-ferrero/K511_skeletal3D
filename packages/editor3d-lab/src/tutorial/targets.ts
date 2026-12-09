@@ -38,6 +38,10 @@ export const tutorialTargets = {
   autoKey: '[data-tour="auto-key"]',
   // Timeline411 controls (external view, no markers of ours).
   timelineTime: '[data-tour="timeline"] input.k411-timeline-time',
+  // Rows of the timeline tree; an item names a row's disclosure button by
+  // its aria-label, which Timeline411 writes in Spanish in every language
+  // ("Desplegar objeto <name>" while collapsed).
+  timelineRows: '[data-tour="timeline"] .k411-timeline-tree__rows',
   timelinePlay:
     '[data-tour="timeline"] .k411-timeline-toolbar__basic > button.k411-timeline-toolbar__button',
 } as const;
