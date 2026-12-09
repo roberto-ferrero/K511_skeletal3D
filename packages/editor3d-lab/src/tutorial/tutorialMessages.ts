@@ -1,0 +1,207 @@
+/** Texts of the tutorial layer and of each tutorial, in both languages. */
+export const tutorialMessages = {
+  en: {
+    menu: "Tutorials",
+    menuLabel: "Guided tutorials",
+    playing: "Playing tutorial",
+    chapter: "Step {{number}} of {{total}} · {{title}}",
+    progress: "{{current}} / {{total}}",
+    previous: "Previous step",
+    next: "Next step",
+    finish: "Finish",
+    exit: "Exit tutorial",
+    retry: "Retry step",
+    working: "Doing it…",
+    preparing: "Preparing the step…",
+    confirmTitle: "Start “{{title}}”",
+    confirmBody:
+      "The tutorial starts from an empty project and shows every click for you. Anything you have not saved will be lost. While it plays you can only move between steps or exit.",
+    start: "Start tutorial",
+    cancel: "Cancel",
+    doneTitle: "Tutorial finished",
+    doneBody:
+      "You can keep working on the result. Press Exit tutorial to get the interface back.",
+    missingFile:
+      "{{file}} is not in the Object library folder. Copy it there, or point K511_OBJECT_LIBRARY at the folder and restart npm run dev.",
+    noLibrary:
+      "The Object library folder is not reachable. Run the editor with npm run dev, and keep the folder next to _Repos or set K511_OBJECT_LIBRARY.",
+    targetMissing:
+      "This step cannot find “{{target}}” in the interface. The app may have changed and this tutorial needs updating.",
+    failed: "The tutorial stopped: {{error}}",
+    picker: {
+      title: "Open",
+      folder: "Folder",
+      name: "Name",
+      type: "Type",
+      typeGlb: "GLB model",
+      fileName: "File name:",
+      filter: "GLB models (*.glb)",
+      open: "Open",
+      cancel: "Cancel",
+    },
+    tutorials: {
+      piezas: {
+        title: "From pieces to animated character",
+        description:
+          "Import a character cut into pieces, build its 11-bone rig and animate an arm.",
+        animationName: "Wave",
+        chapters: [
+          "Import the pieces",
+          "Select the pieces",
+          "New Assembly3D",
+          "Rig",
+          "Animation",
+        ],
+        steps: {
+          import: "Press $t(importGlb) to bring a model into the library.",
+          chooseFile:
+            "Choose character-piezas.glb. It is the character cut into 11 pieces, each with its pivot at the joint.",
+          openModel:
+            "Double-click the model to edit its pieces. They appear in the instances panel.",
+          selectPieces:
+            "The first piece is already selected. Ctrl + click adds the other ten to the selection.",
+          extract:
+            'Press $t(extract.toAssembly, {"count": 11}). It creates a new Assembly3D in the library with the 11 pieces, without touching the original.',
+          openAssembly:
+            "Double-click the new Assembly3D in the library to enter it.",
+          createRig:
+            "Press $t(rig.create). A rig is the skeleton that moves the pieces.",
+          rootBone:
+            "$t(rig.add) creates the first bone: the hips. Give it a name, its origin at the hip joint and a length, then apply.",
+          chest:
+            "With hips selected, $t(rig.addChild) creates a bone that hangs from it: the chest.",
+          head: "Another child, now of the chest: the head.",
+          upperArm:
+            "Select chest and add the left upper arm, upper_arm.L. Rotating it 180° on X makes it point down.",
+          forearm: "The forearm hangs from the upper arm: forearm.L.",
+          mirrorArm:
+            "Select upper_arm.L and press $t(rig.mirror). It copies the bone and its children to the other side: .L becomes .R.",
+          thigh:
+            "Select hips and add the left thigh, thigh.L, also pointing down.",
+          shin: "The shin hangs from the thigh: shin.L.",
+          mirrorLeg:
+            "Mirror the leg too with $t(rig.mirror). That makes the 11 bones of the character.",
+          bind: "$t(rig.autoBind) joins every piece to its nearest bone. The character is now rigged.",
+          newAnimation:
+            "Create an animation with the + of the $t(animation.collection) panel and give it a name.",
+          pose: "Switch to $t(rig.pose). In this mode you rotate bones instead of shaping them.",
+          autoKey:
+            "$t(animation.autoKey) is on: every bone you rotate records a keyframe at the playhead.",
+          selectArm: "Select the left upper arm, upper_arm.L.",
+          keyStart:
+            "With the playhead at 0 s, apply the starting rotation: a first keyframe.",
+          keyRaise:
+            "Move the playhead to 0.5 s and raise the arm: Z rotation −120°. $t(animation.autoKey) records it.",
+          keyEnd:
+            "At 1 s the arm goes back down: Z rotation 0. That is the third keyframe.",
+          saveAnimation: "Save the animation.",
+          play: "Go back to 0 s and press play to watch the wave.",
+          saveAsset:
+            "Finally, $t(saveAsset) stores the rig and the animation in the library.",
+        },
+      },
+    },
+  },
+  es: {
+    menu: "Tutoriales",
+    menuLabel: "Tutoriales guiados",
+    playing: "Reproduciendo tutorial",
+    chapter: "Paso {{number}} de {{total}} · {{title}}",
+    progress: "{{current}} / {{total}}",
+    previous: "Paso anterior",
+    next: "Paso siguiente",
+    finish: "Terminar",
+    exit: "Salir del tutorial",
+    retry: "Reintentar paso",
+    working: "Haciéndolo…",
+    preparing: "Preparando el paso…",
+    confirmTitle: "Empezar «{{title}}»",
+    confirmBody:
+      "El tutorial empieza con un proyecto vacío y hace cada clic por ti. Lo que no hayas guardado se perderá. Mientras se reproduce solo puedes cambiar de paso o salir.",
+    start: "Empezar tutorial",
+    cancel: "Cancelar",
+    doneTitle: "Tutorial terminado",
+    doneBody:
+      "Puedes seguir trabajando con el resultado. Pulsa Salir del tutorial para recuperar la interfaz.",
+    missingFile:
+      "{{file}} no está en la carpeta Object library. Cópialo allí, o indica la carpeta con K511_OBJECT_LIBRARY y reinicia npm run dev.",
+    noLibrary:
+      "No se puede acceder a la carpeta Object library. Abre el editor con npm run dev y deja la carpeta junto a _Repos o define K511_OBJECT_LIBRARY.",
+    targetMissing:
+      "Este paso no encuentra «{{target}}» en la interfaz. Puede que la app haya cambiado y el tutorial necesite actualizarse.",
+    failed: "El tutorial se ha detenido: {{error}}",
+    picker: {
+      title: "Abrir",
+      folder: "Carpeta",
+      name: "Nombre",
+      type: "Tipo",
+      typeGlb: "Modelo GLB",
+      fileName: "Nombre de archivo:",
+      filter: "Modelos GLB (*.glb)",
+      open: "Abrir",
+      cancel: "Cancelar",
+    },
+    tutorials: {
+      piezas: {
+        title: "De piezas a personaje animado",
+        description:
+          "Importa un personaje partido en piezas, móntale un rig de 11 huesos y anima un brazo.",
+        animationName: "Saludo",
+        chapters: [
+          "Importar las piezas",
+          "Seleccionar las piezas",
+          "Nuevo Assembly3D",
+          "Rig",
+          "Animación",
+        ],
+        steps: {
+          import: "Pulsa $t(importGlb) para traer un modelo a la biblioteca.",
+          chooseFile:
+            "Elige character-piezas.glb. Es el personaje partido en 11 piezas, cada una con su punto de giro en la articulación.",
+          openModel:
+            "Haz doble clic en el modelo para editar sus piezas. Aparecen en el panel de instancias.",
+          selectPieces:
+            "La primera pieza ya está seleccionada. Con Ctrl + clic se añaden las otras diez a la selección.",
+          extract:
+            'Pulsa $t(extract.toAssembly, {"count": 11}). Crea en la biblioteca un Assembly3D nuevo con las 11 piezas, sin tocar el original.',
+          openAssembly:
+            "Haz doble clic en el Assembly3D nuevo de la biblioteca para entrar en él.",
+          createRig:
+            "Pulsa $t(rig.create). El rig es el esqueleto que mueve las piezas.",
+          rootBone:
+            "$t(rig.add) crea el primer hueso: la cadera (hips). Le damos nombre, el origen en la articulación de la cadera y una longitud, y lo aplicamos.",
+          chest:
+            "Con hips seleccionado, $t(rig.addChild) crea un hueso que cuelga de él: el pecho (chest).",
+          head: "Otro hijo, ahora del pecho: la cabeza (head).",
+          upperArm:
+            "Selecciona chest y añade el brazo izquierdo, upper_arm.L. Girarlo 180° en X hace que apunte hacia abajo.",
+          forearm: "El antebrazo cuelga del brazo: forearm.L.",
+          mirrorArm:
+            "Selecciona upper_arm.L y pulsa $t(rig.mirror). Copia el hueso y sus hijos al otro lado: .L pasa a .R.",
+          thigh:
+            "Selecciona hips y añade el muslo izquierdo, thigh.L, también hacia abajo.",
+          shin: "La espinilla cuelga del muslo: shin.L.",
+          mirrorLeg:
+            "Refleja también la pierna con $t(rig.mirror). Ya están los 11 huesos del personaje.",
+          bind: "$t(rig.autoBind) une cada pieza a su hueso más cercano. El personaje ya tiene su rig.",
+          newAnimation:
+            "Crea una animación con el + del panel $t(animation.collection) y ponle nombre.",
+          pose: "Pasa a $t(rig.pose). En este modo giras los huesos en vez de darles forma.",
+          autoKey:
+            "$t(animation.autoKey) está activado: cada hueso que gires graba un keyframe en la posición del cabezal.",
+          selectArm: "Selecciona el brazo izquierdo, upper_arm.L.",
+          keyStart:
+            "Con el cabezal en 0 s, aplica la rotación inicial: primer keyframe.",
+          keyRaise:
+            "Lleva el cabezal a 0,5 s y levanta el brazo: rotación Z −120°. $t(animation.autoKey) lo graba.",
+          keyEnd:
+            "En 1 s el brazo vuelve a bajar: rotación Z 0. Es el tercer keyframe.",
+          saveAnimation: "Guarda la animación.",
+          play: "Vuelve a 0 s y pulsa reproducir para ver el saludo.",
+          saveAsset:
+            "Por último, $t(saveAsset) guarda el rig y la animación en la biblioteca.",
+        },
+      },
+    },
+  },
+};

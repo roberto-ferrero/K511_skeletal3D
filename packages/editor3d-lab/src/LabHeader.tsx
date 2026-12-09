@@ -3,6 +3,7 @@ import { Button } from "@tmog/react";
 import { Icon } from "@tmog/icons";
 import { useTranslation } from "react-i18next";
 import { ProvisionalButton } from "./ProvisionalButton";
+import { TutorialMenu } from "./tutorial/TutorialLayer";
 export function LabHeader({
   onLoadExample,
   children,
@@ -30,6 +31,7 @@ export function LabHeader({
         <span className="phase-tag">{t("phase")}</span>
       </div>
       <div className="lab-header-actions">
+        <TutorialMenu />
         {children}
         <Button
           variant="ghost"

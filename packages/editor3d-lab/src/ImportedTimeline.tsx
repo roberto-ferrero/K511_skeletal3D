@@ -250,6 +250,7 @@ export function ImportedTimeline(props: Props) {
             (action) => (
               <Button
                 key={action}
+                data-tour={"animation-" + action}
                 size="xs"
                 variant="ghost"
                 aria-label={t("animation." + action)}
@@ -410,6 +411,7 @@ export function ImportedTimeline(props: Props) {
                 ) : (
                   <Input
                     autoFocus
+                    data-tour="animation-name"
                     label={t("animation.name")}
                     value={name}
                     onChange={(event) => setName(event.currentTarget.value)}
@@ -421,7 +423,7 @@ export function ImportedTimeline(props: Props) {
                   <Button variant="ghost" onClick={() => setDialog(null)}>
                     {t("cancel")}
                   </Button>
-                  <Button type="submit">
+                  <Button type="submit" data-tour="animation-submit">
                     {t("animation." + (dialog ?? "create"))}
                   </Button>
                 </div>
@@ -903,6 +905,7 @@ function ClipEditor(props: ClipEditorProps) {
             <>
               <Button
                 size="xs"
+                data-tour="auto-key"
                 variant={autoKey ? "primary" : "ghost"}
                 aria-pressed={autoKey}
                 title={t("animation.autoKeyHint")}
@@ -982,6 +985,7 @@ function ClipEditor(props: ClipEditorProps) {
           <Button
             size="xs"
             variant="ghost"
+            data-tour="animation-save"
             aria-label={t("animation.save")}
             title={t("animation.save")}
             disabled={!dirty}
@@ -1040,7 +1044,7 @@ function ClipEditor(props: ClipEditorProps) {
           {error}
         </p>
       )}
-      <div ref={host} className="animation-view" />
+      <div ref={host} className="animation-view" data-tour="timeline" />
     </>
   );
 }

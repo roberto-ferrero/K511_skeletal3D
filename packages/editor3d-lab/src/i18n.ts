@@ -3,6 +3,7 @@ import { animationMessages } from "./animationMessages";
 import { importedMessages } from "./importedMessages";
 import { rigMessages } from "./rigMessages";
 import { eventMessages } from "./eventMessages";
+import { tutorialMessages } from "./tutorial/tutorialMessages";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 export const messages = {
@@ -13,6 +14,7 @@ export const messages = {
       events: eventMessages.en,
       imported: importedMessages.en,
       animation: animationMessages.en,
+      tutorial: tutorialMessages.en,
       provisional: "Provisional",
       provisionalControl: "Provisional · laboratory control",
       resizeLibraryHierarchy: "Resize library and instances",
@@ -339,6 +341,7 @@ export const messages = {
       events: eventMessages.es,
       imported: importedMessages.es,
       animation: animationMessages.es,
+      tutorial: tutorialMessages.es,
       provisional: "Provisional",
       provisionalControl: "Provisional · control de laboratorio",
       resizeLibraryHierarchy: "Ajustar librería e instancias",

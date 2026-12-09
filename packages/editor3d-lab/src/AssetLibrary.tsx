@@ -181,6 +181,7 @@ export function AssetLibrary({
           onClick={() => setDialog("primitive")}
         />
         <Button
+          data-tour="import-glb"
           aria-label={t("importGlb")}
           title={t("importGlb")}
           size="xs"
@@ -252,7 +253,7 @@ export function AssetLibrary({
           {project.assets.length} {t("libraryItems")}
         </span>
       </div>
-      <div className="library-scroll">
+      <div className="library-scroll" data-tour="library-tree">
         <HierarchyTree
           nodes={tree(null)}
           selectedId={selectedItem ? itemKey(selectedItem) : null}
@@ -344,6 +345,7 @@ export function AssetLibrary({
         <p className="muted">{t("glbHint")}</p>
         <Input
           type="file"
+          data-tour="glb-file"
           label={t("glbFile")}
           accept=".glb,model/gltf-binary"
           size="sm"

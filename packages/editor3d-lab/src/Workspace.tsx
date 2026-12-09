@@ -1013,7 +1013,10 @@ export function Workspace({
                   </>
                 }
               />
-              <div className="panel-body hierarchy-body">
+              <div
+                className="panel-body hierarchy-body"
+                data-tour="instances-tree"
+              >
                 {!editor && (
                   <AssemblyWorkbench
                     compact
@@ -1216,6 +1219,7 @@ export function Workspace({
                         !rigEditing?.asset.rig?.bones.length) ||
                       !viewport
                     }
+                    data-tour="frame-all"
                     onClick={() => viewport?.frameAll()}
                   >
                     {t("frameAll")}
@@ -1362,6 +1366,7 @@ export function Workspace({
                       store.isPreviewing ||
                       !sourceExists
                     }
+                    data-tour="save-asset"
                     onClick={() => save()}
                   >
                     {t("saveAsset")}
@@ -1418,6 +1423,7 @@ export function Workspace({
                       return (
                         <Button
                           key={kind}
+                          data-tour={"extract-" + kind}
                           size="xs"
                           variant="ghost"
                           disabled={!chosen.length || pending}

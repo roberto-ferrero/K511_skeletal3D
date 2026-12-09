@@ -1,0 +1,61 @@
+# Guided tutorials
+
+The **Tutorials** button in the header lists the tutorials shipped with the
+editor. Choosing one asks for confirmation (it starts from an empty project)
+and enters **Playing tutorial** mode:
+
+- A transparent shield covers the editor: mouse and keyboard do nothing except
+  **Exit tutorial** (also Escape).
+- A simulated cursor moves over the interface and performs each click, double
+  click, Ctrl + click and typing on the real controls.
+- Every step stops with a bubble next to the control it explains, with
+  **Previous step**, **Next step** and **Exit tutorial**. Previous rebuilds the
+  earlier steps from an empty project, so the scene always matches the step.
+- Choosing a file shows a simulated system picker; the file comes from the
+  Object library folder (below).
+
+## First tutorial: “From pieces to animated character” / «De piezas a personaje animado»
+
+27 bubbles in 5 chapters: import `character-piezas.glb`, select its 11 pieces,
+create an Assembly3D from them, build an 11-bone rig (with Mirror) and bind the
+pieces, then record a three-keyframe arm wave in Pose with Auto-key, play it and
+save the asset.
+
+## Object library (sample files outside git)
+
+GLB files are not in the repository. The dev server serves them at
+`/object-library/` from the first folder found:
+
+1. `K511_OBJECT_LIBRARY` (environment variable with the folder path),
+2. `Object library` two levels above the repository (next to `_Repos`),
+3. `packages/editor3d-lab/public/samples`.
+
+```powershell
+$env:K511_OBJECT_LIBRARY = "C:\ruta\a\Object library"; npm run dev
+```
+
+## Keeping tutorials up to date
+
+Tutorials never find controls by label or position. Each step names a target
+of `packages/editor3d-lab/src/tutorial/targets.ts`, and most targets are
+`data-tour="…"` markers placed in the components. When the interface changes:
+
+1. Keep or move the `data-tour` marker with the control it belongs to.
+2. If a flow changes, edit the steps in `tutorial/tutorials/<name>.ts` and the
+   texts in `tutorial/tutorialMessages.ts` (both languages). Texts quote live
+   labels with `$t(key)`, so renamed buttons update by themselves.
+3. Run the checks:
+   - `npm test` includes `tests/tutorials.test.ts`: every marker used exists in
+     the code, every step has its texts in English and Spanish.
+   - `npm run check:tutorials` plays every tutorial in Edge (or
+     `K511_BROWSER=chrome`) in both languages and reports the first step that
+     fails. It uses the running dev server or starts one.
+
+A step that cannot find its control stops the tutorial with a message naming
+the missing target, instead of clicking somewhere else.
+
+## Adding a tutorial
+
+Create `tutorial/tutorials/<name>.ts` (steps: `chapter`, `target`, `actions`),
+add it to `tutorial/tutorials/index.ts`, add its texts under
+`tutorial.tutorials.<id>` and list the files it needs in `files`.

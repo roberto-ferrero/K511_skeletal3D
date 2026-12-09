@@ -1,0 +1,360 @@
+/* Tutorial layer: above everything of the editor, modals included. */
+.tutorial-layer {
+  --tutorial-accent: #4f9dff;
+  --tutorial-surface: #141d2e;
+  --tutorial-border: rgb(255 255 255 / 0.14);
+  --tutorial-text: #e8eef8;
+  --tutorial-muted: #9fb0c8;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  pointer-events: none;
+  font-family: inherit;
+  color: var(--tutorial-text);
+}
+.tutorial-shield {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: not-allowed;
+  background: rgb(5 9 18 / 0.12);
+}
+.tutorial-ui {
+  pointer-events: auto;
+  cursor: default;
+}
+.tutorial-banner {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: var(--tutorial-surface);
+  border: 1px solid var(--tutorial-border);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tutorial-banner-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5d5d;
+  animation: tutorial-blink 1.2s ease-in-out infinite;
+}
+.tutorial-banner-title {
+  color: var(--tutorial-muted);
+}
+@keyframes tutorial-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.tutorial-highlight {
+  position: absolute;
+  border-radius: 8px;
+  border: 2px solid var(--tutorial-accent);
+  box-shadow:
+    0 0 0 4px rgb(79 157 255 / 0.25),
+    0 0 18px rgb(79 157 255 / 0.55);
+  transition:
+    left 120ms ease,
+    top 120ms ease,
+    width 120ms ease,
+    height 120ms ease;
+}
+.tutorial-bubble {
+  position: absolute;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  background: var(--tutorial-surface);
+  border: 1px solid var(--tutorial-border);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.55);
+  font-size: 14px;
+  line-height: 1.45;
+  transition:
+    left 220ms ease,
+    top 220ms ease,
+    opacity 200ms ease;
+}
+.tutorial-bubble-dim {
+  opacity: 0.45;
+}
+.tutorial-bubble h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.tutorial-bubble p {
+  margin: 0 0 10px;
+}
+.tutorial-bubble::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--tutorial-surface);
+  border: 1px solid var(--tutorial-border);
+  transform: rotate(45deg);
+  display: none;
+}
+.tutorial-bubble-below::before {
+  display: block;
+  top: -7px;
+  left: calc(var(--tutorial-arrow) - 6px);
+  border-right: none;
+  border-bottom: none;
+}
+.tutorial-bubble-above::before {
+  display: block;
+  bottom: -7px;
+  left: calc(var(--tutorial-arrow) - 6px);
+  border-left: none;
+  border-top: none;
+}
+.tutorial-bubble-left::before {
+  display: block;
+  right: -7px;
+  top: calc(var(--tutorial-arrow) - 6px);
+  border-left: none;
+  border-bottom: none;
+}
+.tutorial-bubble-right::before {
+  display: block;
+  left: -7px;
+  top: calc(var(--tutorial-arrow) - 6px);
+  border-right: none;
+  border-top: none;
+}
+.tutorial-chapter {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tutorial-accent);
+}
+.tutorial-muted,
+.tutorial-progress {
+  color: var(--tutorial-muted);
+  font-size: 13px;
+}
+.tutorial-error {
+  color: #ffb4a8;
+}
+.tutorial-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.tutorial-progress {
+  margin-right: auto;
+}
+.tutorial-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--tutorial-border);
+  background: transparent;
+  color: var(--tutorial-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tutorial-button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.07);
+}
+.tutorial-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tutorial-button-primary {
+  background: var(--tutorial-accent);
+  border-color: var(--tutorial-accent);
+  color: #071222;
+  font-weight: 600;
+}
+.tutorial-button-primary:hover:not(:disabled) {
+  background: #74b2ff;
+}
+.tutorial-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5));
+  z-index: 2;
+}
+.tutorial-cursor svg {
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  transition: transform 90ms ease;
+}
+.tutorial-cursor-pressed svg {
+  transform: scale(0.85);
+}
+.tutorial-cursor-hidden {
+  opacity: 0;
+}
+.tutorial-cursor-ripple {
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--tutorial-accent);
+  opacity: 0;
+  transform: scale(0.4);
+}
+.tutorial-cursor-pressed .tutorial-cursor-ripple {
+  animation: tutorial-ripple 380ms ease-out;
+}
+@keyframes tutorial-ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+.tutorial-cursor-key {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fff;
+  color: #0b1220;
+  font-size: 11px;
+  font-weight: 700;
+}
+/* Simulated system file picker. */
+.tutorial-picker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 620px;
+  max-width: calc(100vw - 24px);
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f3f3f3;
+  color: #1b1b1b;
+  font-size: 13px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+}
+.tutorial-picker-title {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #ddd;
+}
+.tutorial-picker-path {
+  padding: 6px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+}
+.tutorial-picker-body {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  min-height: 220px;
+}
+.tutorial-picker-places {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-right: 1px solid #ddd;
+  color: #555;
+}
+.tutorial-picker-places strong {
+  color: #1b1b1b;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tutorial-picker-list {
+  background: #fff;
+}
+.tutorial-picker-head,
+.tutorial-picker-row {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  padding: 5px 12px;
+}
+.tutorial-picker-head {
+  color: #666;
+  border-bottom: 1px solid #eee;
+}
+.tutorial-picker-selected {
+  background: #cce4f7;
+  outline: 1px solid #99c9ef;
+}
+.tutorial-picker-footer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid #ddd;
+}
+.tutorial-picker-footer label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tutorial-picker-field,
+.tutorial-picker-filter {
+  min-width: 180px;
+  min-height: 26px;
+  padding: 3px 8px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+}
+.tutorial-picker-field {
+  flex: 1;
+}
+.tutorial-picker-buttons {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.tutorial-picker .tutorial-button {
+  color: #1b1b1b;
+  border-color: #bbb;
+  background: #fdfdfd;
+}
+.tutorial-picker .tutorial-button-primary {
+  background: #0067c0;
+  border-color: #0067c0;
+  color: #fff;
+}
+/* Tutorials menu entries. */
+.tutorial-menu {
+  max-width: 340px;
+}
+.tutorial-menu-title {
+  display: block;
+  font-weight: 600;
+}
+.tutorial-menu-description {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+  white-space: normal;
+}

@@ -2,6 +2,8 @@
 
 To reproduce this version or continue it in TMOG, start with the [agent handoff](docs/handoff/README.md).
 
+New to the editor? Press **Tutorials** in the header for guided walkthroughs; see [guided tutorials](docs/tutorials.md) to maintain them.
+
 A standalone laboratory for the modular 3D editor described in the
 [phased plan](docs/plans/2026-10-28-3d-editor-lab/plan.md).
 Phases 1–4 provide serializable domain contracts, memory repositories,

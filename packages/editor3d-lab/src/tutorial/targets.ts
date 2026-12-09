@@ -1,0 +1,45 @@
+/**
+ * Every place of the interface a tutorial can point at, in one registry.
+ *
+ * Most entries are `data-tour` markers placed in the components on purpose,
+ * so that tutorials keep working when labels, languages or layout change.
+ * A few belong to Timeline411, which is not ours to mark, and use its own
+ * class names. When the interface changes, update the markers or this table;
+ * `tests/tutorials.test.ts` fails when a marker used here disappears.
+ */
+export const tutorialTargets = {
+  importGlb: '[data-tour="import-glb"]',
+  glbFile: 'input[data-tour="glb-file"]',
+  libraryTree: '[data-tour="library-tree"]',
+  instancesTree: '[data-tour="instances-tree"]',
+  extractAssembly: '[data-tour="extract-assembly"]',
+  saveAsset: '[data-tour="save-asset"]',
+  frameAll: '[data-tour="frame-all"]',
+  rigCreate: '[data-tour="rig-create"]',
+  rigPose: '[data-tour="rig-pose"]',
+  rigBones: '[data-tour="rig-bones"]',
+  rigAddRoot: '[data-tour="rig-add-root"]',
+  rigAddChild: '[data-tour="rig-add-child"]',
+  rigMirror: '[data-tour="rig-mirror"]',
+  rigBindLoose: '[data-tour="rig-bind-loose"]',
+  boneName: 'input[data-tour="bone-name"]',
+  boneOriginX: 'input[data-tour="bone-origin-x"]',
+  boneOriginY: 'input[data-tour="bone-origin-y"]',
+  boneOriginZ: 'input[data-tour="bone-origin-z"]',
+  boneRotationX: 'input[data-tour="bone-rotation-x"]',
+  boneLength: 'input[data-tour="bone-length"]',
+  boneApply: '[data-tour="bone-apply"]',
+  poseRotationZ: 'input[data-tour="pose-rotation-z"]',
+  poseApply: '[data-tour="pose-rotation-apply"]',
+  animationCreate: '[data-tour="animation-create"]',
+  animationName: 'input[data-tour="animation-name"]',
+  animationSubmit: '[data-tour="animation-submit"]',
+  animationSave: '[data-tour="animation-save"]',
+  autoKey: '[data-tour="auto-key"]',
+  // Timeline411 controls (external view, no markers of ours).
+  timelineTime: '[data-tour="timeline"] input.k411-timeline-time',
+  timelinePlay:
+    '[data-tour="timeline"] .k411-timeline-toolbar__basic > button.k411-timeline-toolbar__button',
+} as const;
+
+export type TutorialTargetId = keyof typeof tutorialTargets;

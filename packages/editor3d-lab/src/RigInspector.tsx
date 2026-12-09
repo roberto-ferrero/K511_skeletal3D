@@ -136,6 +136,7 @@ export function RigInspector({
         {!rig ? (
           <Button
             size="xs"
+            data-tour="rig-create"
             disabled={pending}
             onClick={() =>
               run(() =>
@@ -169,6 +170,7 @@ export function RigInspector({
               <Button
                 size="xs"
                 variant="ghost"
+                data-tour="rig-pose"
                 aria-pressed={Boolean(pose)}
                 disabled={pending || !rig.bones.length}
                 onClick={() => onPose(emptyRigPose())}
@@ -186,19 +188,22 @@ export function RigInspector({
               )}
             </div>
             <p className="muted">{t(pose ? "rig.poseHint" : "rig.restHint")}</p>
-            <HierarchyTree
-              nodes={tree(null)}
-              selectedId={bone?.id ?? null}
-              onSelect={(id) => {
-                if (!pending) onSelect({ kind: "bone", id });
-              }}
-              ariaLabel={t("rig.bones")}
-              emptyLabel={t("rig.empty")}
-            />
+            <div data-tour="rig-bones">
+              <HierarchyTree
+                nodes={tree(null)}
+                selectedId={bone?.id ?? null}
+                onSelect={(id) => {
+                  if (!pending) onSelect({ kind: "bone", id });
+                }}
+                ariaLabel={t("rig.bones")}
+                emptyLabel={t("rig.empty")}
+              />
+            </div>
             {!pose && (
               <div className="rig-actions">
                 <Button
                   size="xs"
+                  data-tour="rig-add-root"
                   disabled={pending}
                   onClick={() => addBone(null)}
                 >
@@ -206,6 +211,7 @@ export function RigInspector({
                 </Button>
                 <Button
                   size="xs"
+                  data-tour="rig-add-child"
                   disabled={!bone || pending}
                   onClick={() => addBone(bone!.id)}
                 >
@@ -255,6 +261,7 @@ export function RigInspector({
                   size="xs"
                   variant="ghost"
                   disabled={!bone || pending}
+                  data-tour="rig-mirror"
                   title={t("rig.mirrorHint")}
                   onClick={() =>
                     run(() => {
@@ -274,6 +281,7 @@ export function RigInspector({
                   size="xs"
                   variant="ghost"
                   disabled={!rig.bones.length || pending}
+                  data-tour="rig-bind-loose"
                   title={t("rig.autoBindHint")}
                   onClick={() =>
                     run(() => {
@@ -347,6 +355,7 @@ export function RigInspector({
                 <p role="status">{t("rig.ikOwned")}</p>
               ) : (
                 <VectorForm
+                  tour="pose-rotation"
                   key={bone.id + JSON.stringify(pose.rotations[bone.id])}
                   label={t("rig.poseRotation")}
                   action={t("rig.applyPose")}
@@ -644,10 +653,13 @@ function VectorInputs({
   label,
   values,
   onChange,
+  tour,
 }: {
   label: string;
   values: Vec3;
   onChange(v: Vec3): void;
+  /** Tutorial marker prefix: each field gets `<tour>-x|y|z`. */
+  tour?: string;
 }) {
   return (
     <fieldset>
@@ -658,6 +670,7 @@ function VectorInputs({
             key={axis}
             label={axis}
             aria-label={label + " " + axis}
+            data-tour={tour ? tour + "-" + axis.toLowerCase() : undefined}
             value={Number.isFinite(values[i]) ? values[i] : ""}
             decimalScale={5}
             step={0.1}
@@ -679,7 +692,9 @@ function VectorForm({
   action,
   onPendingChange,
   onApply,
+  tour,
 }: {
+  tour?: string;
   label: string;
   values: Vec3;
   action: string;
@@ -700,8 +715,18 @@ function VectorForm({
         if (draft.every(Number.isFinite)) onApply(draft);
       }}
     >
-      <VectorInputs label={label} values={draft} onChange={setDraft} />
-      <Button type="submit" size="xs" disabled={!draft.every(Number.isFinite)}>
+      <VectorInputs
+        label={label}
+        values={draft}
+        onChange={setDraft}
+        tour={tour}
+      />
+      <Button
+        type="submit"
+        size="xs"
+        data-tour={tour ? tour + "-apply" : undefined}
+        disabled={!draft.every(Number.isFinite)}
+      >
         {action}
       </Button>
     </form>
@@ -746,6 +771,7 @@ function BoneForm({
       }}
     >
       <Input
+        data-tour="bone-name"
         label={t("rig.name")}
         value={draft.name}
         onChange={(e) => setDraft({ ...draft, name: e.currentTarget.value })}
@@ -787,6 +813,7 @@ function BoneForm({
       />
       {parentError && <p role="alert">{parentError}</p>}
       <VectorInputs
+        tour="bone-origin"
         label={t("rig.origin")}
         values={values.position}
         onChange={(v) =>
@@ -794,11 +821,13 @@ function BoneForm({
         }
       />
       <VectorInputs
+        tour="bone-rotation"
         label={t("rig.rotation")}
         values={angles}
         onChange={setAngles}
       />
       <NumberInput
+        data-tour="bone-length"
         label={t("rig.length")}
         value={Number.isFinite(draft.length) ? draft.length : ""}
         min={0.000001}
@@ -811,6 +840,7 @@ function BoneForm({
         <Button
           size="xs"
           type="submit"
+          data-tour="bone-apply"
           disabled={
             !dirty ||
             !draft.name.trim() ||
