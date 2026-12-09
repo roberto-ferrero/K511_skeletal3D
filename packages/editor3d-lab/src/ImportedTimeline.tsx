@@ -918,6 +918,7 @@ function ClipEditor(props: ClipEditorProps) {
               <Button
                 size="xs"
                 variant="ghost"
+                data-tour="insert-pose"
                 disabled={!props.rigPose || !runtime.current}
                 title={t(
                   props.rigPose

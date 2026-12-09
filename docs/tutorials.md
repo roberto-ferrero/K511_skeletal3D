@@ -45,6 +45,26 @@ row's disclosure button (“Desplegar objeto upper_arm.L”, Spanish in every
 language). `tests/tutorials.test.ts` checks that both still exist in
 `vendor/tmog/timeline/view/htmlView.ts`.
 
+## “Polish the animation” / «Pulir la animación»
+
+Continues the previous one: its `setup` replays every action of «De piezas a
+personaje animado» at once, without bubbles (`piezasResult`), and pauses the
+wave, so it starts from the rigged character with the Saludo animation open.
+Then 15 bubbles in 4 chapters: turn Auto-key off, tilt the head at 0.5 s and
+record all bones with **Insert pose** (head's track expanded to show the new
+keyframe), expand the arm's track, select its keyframes and give both segments
+the **Ease In Out** curve, save and play; finally add an event rule (click →
+play Saludo) and save the asset.
+
+What the editor does not have yet is said in the bubbles, not faked:
+CUBICSPLINE curves are only read from imported GLBs (“Curva importada”; plan
+5.2.3), and event markers inside the timeline are hidden (plan 6.1); the events
+shown are the asset's rules, run with **Test scene**.
+
+Keyframes are found by Timeline411's labels (“rotation: 0.500s”, the first one
+ends in “· Inicial (tiempo fijo)”) and the curve by its preset menu
+(`k411-timeline-preset`, `k411-timeline-preset-menu`).
+
 ## Object library (sample files outside git)
 
 GLB files are not in the repository. The dev server serves them at
@@ -82,4 +102,5 @@ the missing target, instead of clicking somewhere else.
 
 Create `tutorial/tutorials/<name>.ts` (steps: `chapter`, `target`, `actions`),
 add it to `tutorial/tutorials/index.ts`, add its texts under
-`tutorial.tutorials.<id>` and list the files it needs in `files`.
+`tutorial.tutorials.<id>` and list the files it needs in `files`. A tutorial
+that continues another one lists that one's actions in `setup`.

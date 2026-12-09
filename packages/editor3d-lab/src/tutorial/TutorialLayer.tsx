@@ -356,6 +356,8 @@ export function TutorialProvider({
     patchRun({ index, phase: "preparing", message: undefined });
     onReset();
     await sleep(60, signal);
+    for (const action of tutorial.setup ?? [])
+      await perform(action, signal, false);
     for (const step of tutorial.steps.slice(0, index))
       for (const action of step.actions) await perform(action, signal, false);
     await show(tutorial, index, signal);

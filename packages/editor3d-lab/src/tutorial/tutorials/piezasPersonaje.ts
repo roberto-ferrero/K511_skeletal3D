@@ -310,6 +310,14 @@ const steps: TutorialStep[] = [
   },
 ];
 
+/**
+ * Everything the tutorial does, in one list: the starting point of tutorials
+ * that continue it (the rigged character with its saved wave).
+ */
+export const piezasResult: TutorialAction[] = steps.flatMap(
+  (step) => step.actions,
+);
+
 export const piezasPersonaje: Tutorial = {
   id: "piezas",
   files: [FILE],

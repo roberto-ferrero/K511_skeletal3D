@@ -84,6 +84,38 @@ export const tutorialMessages = {
           end: "That's the tour. Continue with “From pieces to animated character” to build and animate a character.",
         },
       },
+      pulir: {
+        title: "Polish the animation",
+        description:
+          "Continues the character's wave: Insert Pose, smooth curves between keyframes and an event rule.",
+        chapters: ["Starting point", "Insert Pose", "Curves", "Events"],
+        steps: {
+          intro:
+            "We have rebuilt the result of “From pieces to animated character”: the character with its 11-bone rig and the Wave animation, open in the timeline.",
+          autoKeyOff:
+            "Turn $t(animation.autoKey) off: posing a bone is then only a preview and records nothing.",
+          poseHead:
+            "Select head, move the playhead to 0.5 s and tilt the head: Z rotation 15°.",
+          insertPose:
+            "$t(animation.insertPose) records every bone at the playhead in one go: each bone gets its row in the timeline with a keyframe at 0.5 s.",
+          headTrack:
+            "Expand head to see its rotation track and the keyframe Insert Pose has just recorded.",
+          armTrack: "Now collapse head and expand the arm, upper_arm.L.",
+          selectKey:
+            "Select the arm's first keyframe. The bar above shows its time and the interpolation of the segment that starts there.",
+          easeUp:
+            "Choose Ease In Out: the arm starts and stops smoothly instead of at constant speed.",
+          easeDown:
+            "The same for the segment that lowers the arm, from the 0.5 s keyframe. These are Bézier curves per segment; the CUBICSPLINE curves of an imported GLB show as “Curva importada” and cannot be authored yet.",
+          saveAnimation: "Save the animation.",
+          play: "Back to 0 s and play: compare the smooth wave with the first one.",
+          addRule:
+            "$t(events.add) creates an event rule for this asset: when the object is clicked, play Wave.",
+          rule: "Each rule has an event (a click, or the end of an animation) and an action (play or stop). Markers inside the timeline will come later.",
+          saveAsset: "$t(saveAsset) stores the new pose, the curves and the rule.",
+          end: "Rules run while you test the scene: place this asset in the scene, press $t(events.test) and click it.",
+        },
+      },
       piezas: {
         title: "From pieces to animated character",
         description:
@@ -230,6 +262,38 @@ export const tutorialMessages = {
             "Lleva el cabezal a 1 s, añade un keyframe a x con valor 1 y otro a la rotación girada 90° en Y. Los rombos aparecen en cada fila.",
           play: "Vuelve a 0 s y reproduce: la caja se desplaza y gira entre los dos keyframes.",
           end: "Fin del recorrido. Sigue con «De piezas a personaje animado» para montar y animar un personaje.",
+        },
+      },
+      pulir: {
+        title: "Pulir la animación",
+        description:
+          "Sigue con el saludo del personaje: Insertar pose, curvas suaves entre keyframes y una regla de evento.",
+        chapters: ["Punto de partida", "Insertar pose", "Curvas", "Eventos"],
+        steps: {
+          intro:
+            "Hemos rehecho el resultado de «De piezas a personaje animado»: el personaje con su rig de 11 huesos y la animación Saludo, abierta en el timeline.",
+          autoKeyOff:
+            "Desactiva $t(animation.autoKey): así posar un hueso es solo una vista previa y no graba nada.",
+          poseHead:
+            "Selecciona head, lleva el cabezal a 0,5 s e inclina la cabeza: rotación Z 15°.",
+          insertPose:
+            "$t(animation.insertPose) graba de una vez todos los huesos en el cabezal: cada hueso tiene su fila en el timeline con un keyframe en 0,5 s.",
+          headTrack:
+            "Despliega head para ver su pista de rotación y el keyframe que acaba de grabar Insertar pose.",
+          armTrack: "Ahora pliega head y despliega el brazo, upper_arm.L.",
+          selectKey:
+            "Selecciona el primer keyframe del brazo. La barra de arriba muestra su tiempo y la interpolación del tramo que empieza en él.",
+          easeUp:
+            "Elige Ease In Out: el brazo arranca y frena con suavidad en vez de ir a velocidad constante.",
+          easeDown:
+            "Lo mismo para el tramo que baja el brazo, desde el keyframe de 0,5 s. Son curvas Bézier por tramo; las curvas CUBICSPLINE de un GLB importado aparecen como «Curva importada» y aún no se pueden crear.",
+          saveAnimation: "Guarda la animación.",
+          play: "Vuelve a 0 s y reproduce: compara el saludo suave con el primero.",
+          addRule:
+            "$t(events.add) crea una regla de evento para este asset: cuando se hace clic en el objeto, reproducir Saludo.",
+          rule: "Cada regla tiene un evento (un clic, o que termine una animación) y una acción (reproducir o parar). Los marcadores dentro del timeline llegarán más adelante.",
+          saveAsset: "$t(saveAsset) guarda la pose nueva, las curvas y la regla.",
+          end: "Las reglas actúan al probar la escena: coloca este asset en la escena, pulsa $t(events.test) y haz clic en él.",
         },
       },
       piezas: {

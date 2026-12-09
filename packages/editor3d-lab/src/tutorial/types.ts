@@ -43,6 +43,12 @@ export interface Tutorial {
   id: string;
   /** Files the tutorial loads from the Object library. */
   files: string[];
+  /**
+   * Actions done at once, without bubbles, before the first step (and again
+   * when Previous rebuilds the steps): the starting point of a tutorial that
+   * continues another one.
+   */
+  setup?: TutorialAction[];
   chapters: number;
   steps: TutorialStep[];
 }

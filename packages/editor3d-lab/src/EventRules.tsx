@@ -30,7 +30,11 @@ export function EventRules({
   const update = (id: string, next: EventRule) =>
     onChange(asset.rules.map((rule) => (rule.id === id ? next : rule)));
   return (
-    <section className="rig-panel" aria-label={t("events.title")}>
+    <section
+      className="rig-panel"
+      aria-label={t("events.title")}
+      data-tour="event-rules"
+    >
       <PanelHeader title={t("events.title")} level={3} />
       <div className="rig-body event-rules">
         {asset.rules.filter(supported).map((rule) => (
@@ -110,6 +114,7 @@ export function EventRules({
         ))}
         <Button
           size="xs"
+          data-tour="event-add"
           disabled={disabled || !clips.length}
           onClick={() =>
             onChange([

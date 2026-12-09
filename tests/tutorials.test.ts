@@ -33,10 +33,13 @@ function markerExists(name: string) {
 }
 
 const targetsOf = (tutorial: (typeof tutorials)[number]): TutorialTarget[] =>
-  tutorial.steps.flatMap((step) => [
-    step.target,
-    ...step.actions.map((action) => action.target),
-  ]);
+  [
+    ...(tutorial.setup ?? []).map((action) => action.target),
+    ...tutorial.steps.flatMap((step) => [
+      step.target,
+      ...step.actions.map((action) => action.target),
+    ]),
+  ];
 
 describe("guided tutorials", () => {
   it("point only at markers that exist in the app", () => {
@@ -67,6 +70,9 @@ describe("guided tutorials", () => {
       "`Seleccionar propiedad para ${this.getRowDisplayLabel(row)}`",
       "`Añadir keyframe a ${row.label}`",
       "`Editar valor de ${row.label}`",
+      // Keyframes "Pulir la animación" selects to give them a curve.
+      "`${this.getRowDisplayLabel(row)}: ${keyframe.position.toFixed(3)}s`",
+      "' · Inicial (tiempo fijo)'",
     ])
       expect(view).toContain(label);
   });

@@ -21,6 +21,10 @@ export const tutorialTargets = {
   transform: '[data-tour="transform"]',
   animationList: '[data-tour="animation-list"]',
   timelineAddSelection: '[data-tour="timeline-add-selection"]',
+  insertPose: '[data-tour="insert-pose"]',
+  eventAdd: '[data-tour="event-add"]',
+  eventRules: '[data-tour="event-rules"]',
+  timeline: '[data-tour="timeline"]',
   importGlb: '[data-tour="import-glb"]',
   glbFile: 'input[data-tour="glb-file"]',
   libraryTree: '[data-tour="library-tree"]',
@@ -55,6 +59,11 @@ export const tutorialTargets = {
   // its aria-label, which Timeline411 writes in Spanish in every language
   // ("Desplegar objeto <name>" while collapsed).
   timelineRows: '[data-tour="timeline"] .k411-timeline-tree__rows',
+  // Keyframes of the timeline (an item names one by its aria-label, e.g.
+  // "rotation: 0.500s") and the interpolation picker of the selected one.
+  timelineKeys: '[data-tour="timeline"] .k411-timeline-surface',
+  timelinePreset: '[data-tour="timeline"] .k411-timeline-preset',
+  timelinePresetMenu: '[data-tour="timeline"] .k411-timeline-preset-menu',
   /** The first row of the timeline tree: the first object's track. */
   timelineRow: '[data-tour="timeline"] .k411-timeline-tree-row',
   timelinePlay:
