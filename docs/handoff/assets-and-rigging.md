@@ -22,6 +22,8 @@ The original proposal called these SimpleMesh, MeshGroup and RiggingBody. The ca
 
 For an authored nested override, follow stable child occurrence IDs from the owning definition, then the target ID and property path. For example, a hand on the left arm may use `{kind: "node", occurrenceIds: ["left-arm"], id: "hand"}` and `["transform","position"]`. Resolve definition defaults, inner occurrence overrides, outer occurrence overrides, then the scene-instance override. Imported GLB nodes instead use child-index paths into an immutable decoded source tree. Renaming a Library item or a placement changes a label, never its identity.
 
+**Two kinds of RiggedAssembly.** A **rigid** rig is built in the editor: its bones are data of the asset's Rig component and each piece moves whole with its bone (icon: a bone; type shown as `RiggedAssembly · rígido`). A **skinned** rig comes in a GLB: its bones are nodes of the model and deform the mesh by vertex weights (icon: a bone inside a soft outline, its skin; type `RiggedAssembly · skinning`). Both are posed and animated with the same Rig panel and timeline tools; only rigid rigs can add or remove bones and IK chains. `rigKind(asset)` in the core tells them apart.
+
 ## 3. Import and classify an external asset
 
 The pipeline in [AssetImport](../../packages/editor3d-lab/src/assetImport.ts) and [the GLB decoder](../../packages/editor3d-three/src/glb.ts) is the reference for a new importer.

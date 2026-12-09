@@ -135,6 +135,17 @@ export function assetType(
       : "Assembly3D";
 }
 
+/**
+ * The two kinds of RiggedAssembly. Rigid: a rig built in the editor, each
+ * piece attached whole to a bone. Skinned: a skeleton imported in a GLB that
+ * deforms its mesh by vertex weights. Null for assets without bones.
+ */
+export function rigKind(asset: AssetDefinition): "rigid" | "skinned" | null {
+  if (asset.kind === "mesh") return null;
+  if (asset.importedModel?.info.boneCount) return "skinned";
+  return asset.rig ? "rigid" : null;
+}
+
 /** Projection only: Scene's collection is serialized on the project, never in the library. */
 export function sceneAnimationScope(
   project: ProjectDocument,

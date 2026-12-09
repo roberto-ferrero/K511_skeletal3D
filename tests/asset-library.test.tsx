@@ -34,7 +34,7 @@ describe("asset library flow", () => {
     });
     await upload(user, file);
     expect(await screen.findByText("Imported")).toBeInTheDocument();
-    expect(screen.getByText(/Imported skeleton · 2 bones/)).toBeInTheDocument();
+    expect(screen.getByText(/Skinned skeleton · 2 bones/)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Convert GLB parts" }),
     ).not.toBeInTheDocument();
@@ -46,7 +46,7 @@ describe("asset library flow", () => {
       ),
     );
     expect(
-      screen.getByText("Assembly with an imported skeleton"),
+      screen.getByText(/Skeleton imported from its GLB/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("tree", { name: "Animations" }),

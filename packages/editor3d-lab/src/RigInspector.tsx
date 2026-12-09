@@ -130,7 +130,10 @@ export function RigInspector({
     : null;
   return (
     <section className="rig-panel" aria-label={t("rig.title")}>
-      <PanelHeader title={t("rig.title")} level={3} />
+      <PanelHeader
+        title={t("rig.title") + " · " + t("rigKind.rigid")}
+        level={3}
+      />
       <div className="rig-body">
         {error && <p role="alert">{error}</p>}
         {!rig ? (

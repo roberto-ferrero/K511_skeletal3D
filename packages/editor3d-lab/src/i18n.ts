@@ -45,7 +45,9 @@ export const messages = {
       assetType: "Asset type",
       assetTypeMesh: "Static mesh block with private editable elements",
       assetTypeAssembly: "Compound asset with editable child instances",
-      assetTypeRigged: "Compound asset with a rig component",
+      assetTypeRigged:
+        "Rig built in the editor: each piece moves whole with its bone",
+      rigKind: { rigid: "rigid", skinned: "skinning" },
       localField: "Local",
       linkedProperties: "Linked properties",
       overrideHint:
@@ -375,7 +377,9 @@ export const messages = {
       assetTypeMesh:
         "Bloque de mallas estáticas con elementos internos editables",
       assetTypeAssembly: "Asset compuesto con instancias hijas editables",
-      assetTypeRigged: "Asset compuesto con un componente de rig",
+      assetTypeRigged:
+        "Rig creado en el editor: cada pieza se mueve entera con su hueso",
+      rigKind: { rigid: "rígido", skinned: "skinning" },
       localField: "Local",
       linkedProperties: "Propiedades vinculadas",
       overrideHint:

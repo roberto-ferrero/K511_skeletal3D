@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { Button } from "@tmog/react";
 import { Icon } from "@tmog/icons";
+import { TreeIcon, type LocalIconName } from "./TreeIcon";
 import "./hierarchy.css";
 
 export interface HierarchyNode {
@@ -11,7 +12,8 @@ export interface HierarchyNode {
   descriptionLabel?: string;
   descriptionClassName?: string;
   children?: readonly HierarchyNode[];
-  icon?: React.ComponentProps<typeof Icon>["name"];
+  /** A TMOG (Lucide) icon name, or one of K511's own (see TreeIcon). */
+  icon?: React.ComponentProps<typeof Icon>["name"] | LocalIconName;
   branch?: boolean;
 }
 export interface HierarchyTreeProps {
@@ -194,7 +196,7 @@ export function HierarchyTree({
                 aria-hidden="true"
                 data-tree-toggle={branch ? "true" : undefined}
               >
-                <Icon
+                <TreeIcon
                   name={
                     branch
                       ? collapsed.has(node.id)
@@ -206,7 +208,7 @@ export function HierarchyTree({
                 />
               </span>
               {branch && node.icon && (
-                <Icon name={node.icon} className="icon icon-16" />
+                <TreeIcon name={node.icon} className="icon icon-16" />
               )}
               <span
                 className={["hierarchy-name", node.labelClassName]

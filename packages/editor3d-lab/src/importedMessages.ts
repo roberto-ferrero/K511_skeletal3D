@@ -1,7 +1,7 @@
 export const importedMessages = {
   en: {
     title: "Imported model",
-    skeleton: "Imported skeleton · {{count}} bones",
+    skeleton: "Skinned skeleton · {{count}} bones",
     noSkeleton: "Node animation · no skeleton",
     hint: "Preview the original GLB clips. Bone/weight editing and Timeline411 track editing are not available here.",
     clip: "Imported clip",
@@ -11,11 +11,11 @@ export const importedMessages = {
     time: "Clip time (seconds)",
     duration: "Duration · {{duration}} s",
     noClips: "This model has no animation clips.",
-    type: "Assembly with an imported skeleton",
+    type: "Skeleton imported from its GLB: the bones deform the mesh by vertex weights",
   },
   es: {
     title: "Modelo importado",
-    skeleton: "Esqueleto importado · {{count}} huesos",
+    skeleton: "Esqueleto con skinning · {{count}} huesos",
     noSkeleton: "Animación de nodos · sin esqueleto",
     hint: "Previsualiza los clips originales del GLB. Aquí no se editan huesos, pesos ni pistas de Timeline411.",
     clip: "Clip importado",
@@ -25,6 +25,6 @@ export const importedMessages = {
     time: "Tiempo del clip (segundos)",
     duration: "Duración · {{duration}} s",
     noClips: "Este modelo no contiene clips de animación.",
-    type: "Assembly con esqueleto importado",
+    type: "Esqueleto importado de su GLB: los huesos deforman la malla por pesos de vértice",
   },
 };

@@ -33,6 +33,7 @@ import {
 import {
   DocumentStore,
   assetType,
+  rigKind,
   sceneAnimationScope,
   type MeshElement,
   type ImportedComponentOverride,
@@ -454,7 +455,8 @@ export function Workspace({
         label: n.name,
         labelClassName: "instance-name",
         description: t("components.kind." + n.kind),
-        icon: n.kind === "bone" ? "bone" : n.kind === "mesh" ? "box" : "boxes",
+        icon:
+          n.kind === "bone" ? "bone-skin" : n.kind === "mesh" ? "box" : "boxes",
         children: componentNodes(n.id),
       }));
   }
@@ -1391,7 +1393,11 @@ export function Workspace({
                   aria-label={t("assetType")}
                 >
                   <span className="muted">{t("assetType")}</span>
-                  <strong>{assetType(candidate)}</strong>
+                  <strong>
+                    {assetType(candidate)}
+                    {rigKind(candidate) &&
+                      " · " + t("rigKind." + rigKind(candidate))}
+                  </strong>
                   <span className="muted">
                     {t(
                       candidate.kind === "mesh"

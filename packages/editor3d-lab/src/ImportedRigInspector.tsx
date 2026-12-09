@@ -61,7 +61,7 @@ export function ImportedRigInspector({
       .map((bone) => ({
         id: bone.id,
         label: bone.name,
-        icon: "bone",
+        icon: "bone-skin",
         children: tree(bone.id),
       }));
   const bone = bones.find((b) => b.id === selectedId) ?? null;
@@ -81,7 +81,10 @@ export function ImportedRigInspector({
       aria-label={t("rig.title")}
       data-imported-rig
     >
-      <PanelHeader title={t("rig.title")} level={3} />
+      <PanelHeader
+        title={t("rig.title") + " · " + t("rigKind.skinned")}
+        level={3}
+      />
       <div className="rig-body">
         <div className="rig-actions">
           <Button
