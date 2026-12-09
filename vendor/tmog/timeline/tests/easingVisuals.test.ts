@@ -19,6 +19,7 @@ describe('código visual de interpolaciones', () => {
       'easeIn',
       'easeOut',
       'easeInOut',
+      'spline',
     ])
     expect(new Set(visuals.map(({color}) => color)).size).toBe(visuals.length)
     expect(getEasingVisualDescriptor('linear')).toMatchObject({

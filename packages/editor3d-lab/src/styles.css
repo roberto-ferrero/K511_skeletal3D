@@ -1147,6 +1147,22 @@ input {
   margin: 0;
   font-size: 11px;
 }
+/* A selected keyframe adds its time, curve and tangents to the toolbar:
+   wrap to a second row instead of widening the timeline. */
+.k411-timeline-shell {
+  grid-template-rows: minmax(42px, auto) minmax(0, 1fr);
+}
+.k411-timeline-toolbar,
+.k411-timeline-toolbar__actions,
+.animation-toolbar-actions {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.k411-timeline-toolbar__actions {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
 .animation-toolbar-actions {
   display: flex;
   align-items: center;

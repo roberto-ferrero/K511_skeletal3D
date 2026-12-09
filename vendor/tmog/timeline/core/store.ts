@@ -27,6 +27,7 @@ import type {
   TimelineEventFamilyAddress,
 } from './eventTracks'
 import {validateTheatreProjectState} from './validation'
+import {sameNumericShape} from './spline'
 
 export type StoreChangeKind =
   | 'commit'
@@ -87,6 +88,11 @@ export interface TimelineTransaction {
     address: KeyframeAddress,
     handles: CubicBezierHandles,
   ): void
+  /**
+   * Sets or clears (undefined: automatic) a key's CUBICSPLINE tangents.
+   * Only the sides given in the patch change.
+   */
+  setKeyframeTangents(address: KeyframeAddress, patch: KeyframeTangentsPatch): void
   addEventFamily(sheetId: string, label: string): TimelineEventFamilyAddress
   renameEventFamily(address: TimelineEventFamilyAddress, label: string): void
   removeEventFamily(address: TimelineEventFamilyAddress): void
@@ -98,6 +104,11 @@ export interface TimelineTransaction {
   removeEventCue(address: KeyframeAddress): void
   setLength(sheetId: string, length: number): void
   setFps(sheetId: string, fps: number): void
+}
+
+export interface KeyframeTangentsPatch {
+  readonly inTangent?: SerializableValue | undefined
+  readonly outTangent?: SerializableValue | undefined
 }
 
 export interface NewTimelineEventCue extends TimelineEventCueData {
@@ -515,8 +526,8 @@ class TimelineTransactionImplementation implements TimelineTransaction {
     const right = track.keyframes[index + 1]
     if (!right) throw new Error('El último keyframe no tiene segmento de salida')
 
-    if (preset === 'hold') {
-      left.type = 'hold'
+    if (preset === 'hold' || preset === 'spline') {
+      left.type = preset
       left.connectedRight = true
       return
     }
@@ -552,6 +563,29 @@ class TimelineTransactionImplementation implements TimelineTransaction {
     left.handles[3] = handles[1]
     right.handles[0] = handles[2]
     right.handles[1] = handles[3]
+  }
+
+  setKeyframeTangents(
+    address: KeyframeAddress,
+    patch: KeyframeTangentsPatch,
+  ): void {
+    const track = getTrack(this.draft, address)
+    const keyframe = track.keyframes.find(
+      (candidate) => candidate.id === address.keyframeId,
+    )
+    if (!keyframe) throw new Error(`Keyframe desconocido: ${address.keyframeId}`)
+    for (const side of ['inTangent', 'outTangent'] as const) {
+      if (!Object.hasOwn(patch, side)) continue
+      const tangent = patch[side]
+      if (typeof tangent === 'undefined') {
+        delete keyframe[side]
+        continue
+      }
+      if (!sameNumericShape(tangent, keyframe.value)) {
+        throw new Error('La tangente debe tener la misma forma numérica que el valor')
+      }
+      keyframe[side] = cloneValue(tangent)
+    }
   }
 
   addEventFamily(
@@ -704,7 +738,7 @@ class TimelineTransactionImplementation implements TimelineTransaction {
 }
 
 export const easingPresetPoints: Record<
-  Exclude<EasingPreset, 'hold'>,
+  Exclude<EasingPreset, 'hold' | 'spline'>,
   [number, number, number, number]
 > = {
   linear: [0, 0, 1, 1],

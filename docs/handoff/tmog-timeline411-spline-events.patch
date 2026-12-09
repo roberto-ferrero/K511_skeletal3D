@@ -1,0 +1,706 @@
+diff --git a/tmog-frontend-react/src/features/timeline/core/easingVisuals.ts b/tmog-frontend-react/src/features/timeline/core/easingVisuals.ts
+index 7e0c3d2..3be2b7d 100644
+--- a/tmog-frontend-react/src/features/timeline/core/easingVisuals.ts
++++ b/tmog-frontend-react/src/features/timeline/core/easingVisuals.ts
+@@ -25,6 +25,7 @@ export const selectableEasingPresets: readonly EasingPreset[] = [
+   'easeIn',
+   'easeOut',
+   'easeInOut',
++  'spline',
+ ]
+ 
+ const easingVisualMetadata: Record<
+@@ -89,6 +90,13 @@ const easingVisualMetadata: Record<
+     cssVariable: '--k411-easing-ease-in-out',
+     kind: 'bezier',
+   },
++  spline: {
++    id: 'spline',
++    label: 'CUBICSPLINE',
++    color: '#7ee787',
++    cssVariable: '--k411-easing-spline',
++    kind: 'bezier',
++  },
+ }
+ 
+ export function getEasingVisualDescriptor(
+@@ -97,9 +105,12 @@ export function getEasingVisualDescriptor(
+ ): EasingVisualDescriptor {
+   const metadata = easingVisualMetadata[id]
+   if (id === 'none' || id === 'hold') return metadata
++  // A spline's shape depends on its keys; its icon is a generic S curve.
+   const handles = id === 'imported'
+     ? importedHandles ?? [0.25, 0.1, 0.25, 1]
+-    : easingPresetPoints[id]
++    : id === 'spline'
++      ? [0.33, 0, 0.67, 1] as const
++      : easingPresetPoints[id]
+   return {...metadata, handles}
+ }
+ 
+@@ -111,6 +122,7 @@ export function getSegmentEasingVisual(
+   if (!left.connectedRight || left.type === 'hold') {
+     return getEasingVisualDescriptor('hold')
+   }
++  if (left.type === 'spline') return getEasingVisualDescriptor('spline')
+   const handles: [number, number, number, number] = [
+     left.handles[2],
+     left.handles[3],
+@@ -121,7 +133,7 @@ export function getSegmentEasingVisual(
+     return getEasingVisualDescriptor('imported', handles)
+   }
+   for (const preset of selectableEasingPresets) {
+-    if (preset === 'hold') continue
++    if (preset === 'hold' || preset === 'spline') continue
+     const expected = easingPresetPoints[preset]
+     if (handles.every((point, index) => Math.abs(point - expected[index]) < 1e-6)) {
+       return getEasingVisualDescriptor(preset)
+diff --git a/tmog-frontend-react/src/features/timeline/core/editor.ts b/tmog-frontend-react/src/features/timeline/core/editor.ts
+index 8d96a2a..d64c467 100644
+--- a/tmog-frontend-react/src/features/timeline/core/editor.ts
++++ b/tmog-frontend-react/src/features/timeline/core/editor.ts
+@@ -11,7 +11,7 @@ import {decodePropertyPath, encodePropertyPath, getValueAtPath} from './paths'
+ import {snapToFrame} from './projection'
+ import type {TimelineTransaction as StoreTransaction} from './store'
+ import type {KeyframePatch, NewKeyframe} from './store'
+-import type {NewTimelineEventCue} from './store'
++import type {KeyframeTangentsPatch, NewTimelineEventCue} from './store'
+ import type {Timeline411} from './timeline'
+ import type {
+   TimelineEventCueData,
+@@ -362,6 +362,18 @@ export class TimelineEditorTransaction {
+     this.transaction.setBezierInterpolation(address, handles)
+   }
+ 
++  setKeyframeTangents(
++    keyframe: TimelineKeyframe | KeyframeAddress,
++    patch: KeyframeTangentsPatch,
++  ): void {
++    if (keyframe instanceof TimelineKeyframe) {
++      assertTrackBelongsToTimeline(this.timeline, keyframe.track)
++    }
++    const address =
++      keyframe instanceof TimelineKeyframe ? keyframe.address : keyframe
++    this.transaction.setKeyframeTangents(address, patch)
++  }
++
+   addEventFamily(
+     sheetId: string,
+     label: string,
+diff --git a/tmog-frontend-react/src/features/timeline/core/evaluator.ts b/tmog-frontend-react/src/features/timeline/core/evaluator.ts
+index bbe5a9d..990874c 100644
+--- a/tmog-frontend-react/src/features/timeline/core/evaluator.ts
++++ b/tmog-frontend-react/src/features/timeline/core/evaluator.ts
+@@ -1,4 +1,5 @@
+ import {solveCubicBezier} from './easing'
++import {evaluateSplineSegment} from './spline'
+ import type {
+   EvaluatedSheet,
+   SerializableMap,
+@@ -37,6 +38,9 @@ export function evaluateTrack(
+   if (!left.connectedRight || left.type === 'hold') {
+     return cloneValue(left.value)
+   }
++  if (left.type === 'spline') {
++    return evaluateSplineSegment(keyframes, rightIndex - 1, time)
++  }
+ 
+   const valueProgress = solveCubicBezier(
+     linearProgress,
+diff --git a/tmog-frontend-react/src/features/timeline/core/model.ts b/tmog-frontend-react/src/features/timeline/core/model.ts
+index 52a3ec2..1db64a1 100644
+--- a/tmog-frontend-react/src/features/timeline/core/model.ts
++++ b/tmog-frontend-react/src/features/timeline/core/model.ts
+@@ -35,7 +35,11 @@ export interface TheatreObjectTracksState {
+   trackData: Record<string, TheatreBasicKeyframedTrack>
+ }
+ 
+-export type TheatreKeyframeType = 'bezier' | 'hold'
++/**
++ * 'spline' is glTF CUBICSPLINE: a Hermite curve through the keys whose
++ * tangents (units per second) are the keys' own, or automatic when absent.
++ */
++export type TheatreKeyframeType = 'bezier' | 'hold' | 'spline'
+ 
+ export type CubicBezierHandles = readonly [number, number, number, number]
+ 
+@@ -48,6 +52,10 @@ export interface TheatreKeyframe {
+   handles: [number, number, number, number]
+   connectedRight: boolean
+   type?: TheatreKeyframeType
++  /** CUBICSPLINE tangent arriving at this key (same shape as value, per second). */
++  inTangent?: SerializableValue
++  /** CUBICSPLINE tangent leaving this key (same shape as value, per second). */
++  outTangent?: SerializableValue
+ }
+ 
+ export interface TheatreBasicKeyframedTrack {
+@@ -59,6 +67,7 @@ export interface TheatreBasicKeyframedTrack {
+ export type EasingPreset =
+   | 'linear'
+   | 'hold'
++  | 'spline'
+   | 'ease'
+   | 'easeIn'
+   | 'easeOut'
+diff --git a/tmog-frontend-react/src/features/timeline/core/spline.ts b/tmog-frontend-react/src/features/timeline/core/spline.ts
+new file mode 100644
+index 0000000..1ba5104
+--- /dev/null
++++ b/tmog-frontend-react/src/features/timeline/core/spline.ts
+@@ -0,0 +1,110 @@
++import type {SerializableMap, SerializableValue, TheatreKeyframe} from './model'
++import {cloneValue} from './model'
++import {isSerializableMap} from './paths'
++
++/**
++ * glTF CUBICSPLINE segments: a cubic Hermite curve between two keys. Each key
++ * may carry its own in/out tangents (value units per second, the same shape
++ * as its value); a missing tangent is automatic (Catmull-Rom from the
++ * neighbouring keys, one-sided at the ends). Quaternion maps ({x, y, z, w})
++ * are normalized after interpolation, as glTF players do.
++ */
++export function evaluateSplineSegment(
++  keyframes: readonly TheatreKeyframe[],
++  leftIndex: number,
++  time: number,
++): SerializableValue {
++  const left = keyframes[leftIndex]
++  const right = keyframes[leftIndex + 1]
++  const span = right.position - left.position
++  if (span <= 0) return cloneValue(right.value)
++  const s = (time - left.position) / span
++  const s2 = s * s
++  const s3 = s2 * s
++  const outgoing = left.outTangent ?? automaticTangent(keyframes, leftIndex)
++  const incoming = right.inTangent ?? automaticTangent(keyframes, leftIndex + 1)
++  const value = combine(
++    [left.value, outgoing, right.value, incoming],
++    [
++      2 * s3 - 3 * s2 + 1,
++      (s3 - 2 * s2 + s) * span,
++      -2 * s3 + 3 * s2,
++      (s3 - s2) * span,
++    ],
++    left.value,
++  )
++  return normalizeQuaternion(value)
++}
++
++/** The tangent a key gets when it has none of its own. */
++export function automaticTangent(
++  keyframes: readonly TheatreKeyframe[],
++  index: number,
++): SerializableValue {
++  const before = keyframes[Math.max(0, index - 1)]
++  const after = keyframes[Math.min(keyframes.length - 1, index + 1)]
++  const span = after.position - before.position
++  if (span <= 0) return combine([before.value], [0], before.value)
++  return combine([after.value, before.value], [1 / span, -1 / span], before.value)
++}
++
++/** True when both values are numbers, or maps of numbers with the same keys. */
++export function sameNumericShape(
++  value: SerializableValue,
++  reference: SerializableValue,
++): boolean {
++  if (typeof reference === 'number') {
++    return typeof value === 'number' && Number.isFinite(value)
++  }
++  if (!isSerializableMap(reference) || !isSerializableMap(value)) return false
++  const keys = Object.keys(reference)
++  return (
++    keys.length === Object.keys(value).length &&
++    keys.every((key) =>
++      typeof value[key] !== 'undefined' &&
++      typeof reference[key] !== 'undefined' &&
++      sameNumericShape(value[key], reference[key]),
++    )
++  )
++}
++
++/** Weighted sum of numeric values; non-numeric parts keep the fallback. */
++function combine(
++  values: readonly SerializableValue[],
++  weights: readonly number[],
++  fallback: SerializableValue,
++): SerializableValue {
++  if (typeof fallback === 'number') {
++    let sum = 0
++    values.forEach((value, index) => {
++      if (typeof value === 'number') sum += value * weights[index]
++    })
++    return sum
++  }
++  if (isSerializableMap(fallback)) {
++    const result: SerializableMap = {}
++    for (const key of Object.keys(fallback)) {
++      result[key] = combine(
++        values.map((value) =>
++          isSerializableMap(value) && typeof value[key] !== 'undefined'
++            ? value[key]
++            : 0,
++        ),
++        weights,
++        fallback[key] ?? 0,
++      )
++    }
++    return result
++  }
++  return cloneValue(fallback)
++}
++
++function normalizeQuaternion(value: SerializableValue): SerializableValue {
++  if (!isSerializableMap(value)) return value
++  const keys = Object.keys(value).sort().join()
++  if (keys !== 'w,x,y,z') return value
++  const {x, y, z, w} = value as Record<'x' | 'y' | 'z' | 'w', number>
++  const length = Math.hypot(x, y, z, w)
++  if (!(length > 1e-12)) return value
++  return {x: x / length, y: y / length, z: z / length, w: w / length}
++}
+diff --git a/tmog-frontend-react/src/features/timeline/core/store.ts b/tmog-frontend-react/src/features/timeline/core/store.ts
+index 6d37e64..788883d 100644
+--- a/tmog-frontend-react/src/features/timeline/core/store.ts
++++ b/tmog-frontend-react/src/features/timeline/core/store.ts
+@@ -27,6 +27,7 @@ import type {
+   TimelineEventFamilyAddress,
+ } from './eventTracks'
+ import {validateTheatreProjectState} from './validation'
++import {sameNumericShape} from './spline'
+ 
+ export type StoreChangeKind =
+   | 'commit'
+@@ -87,6 +88,11 @@ export interface TimelineTransaction {
+     address: KeyframeAddress,
+     handles: CubicBezierHandles,
+   ): void
++  /**
++   * Sets or clears (undefined: automatic) a key's CUBICSPLINE tangents.
++   * Only the sides given in the patch change.
++   */
++  setKeyframeTangents(address: KeyframeAddress, patch: KeyframeTangentsPatch): void
+   addEventFamily(sheetId: string, label: string): TimelineEventFamilyAddress
+   renameEventFamily(address: TimelineEventFamilyAddress, label: string): void
+   removeEventFamily(address: TimelineEventFamilyAddress): void
+@@ -100,6 +106,11 @@ export interface TimelineTransaction {
+   setFps(sheetId: string, fps: number): void
+ }
+ 
++export interface KeyframeTangentsPatch {
++  readonly inTangent?: SerializableValue | undefined
++  readonly outTangent?: SerializableValue | undefined
++}
++
+ export interface NewTimelineEventCue extends TimelineEventCueData {
+   readonly position: number
+ }
+@@ -515,8 +526,8 @@ class TimelineTransactionImplementation implements TimelineTransaction {
+     const right = track.keyframes[index + 1]
+     if (!right) throw new Error('El último keyframe no tiene segmento de salida')
+ 
+-    if (preset === 'hold') {
+-      left.type = 'hold'
++    if (preset === 'hold' || preset === 'spline') {
++      left.type = preset
+       left.connectedRight = true
+       return
+     }
+@@ -554,6 +565,29 @@ class TimelineTransactionImplementation implements TimelineTransaction {
+     right.handles[1] = handles[3]
+   }
+ 
++  setKeyframeTangents(
++    address: KeyframeAddress,
++    patch: KeyframeTangentsPatch,
++  ): void {
++    const track = getTrack(this.draft, address)
++    const keyframe = track.keyframes.find(
++      (candidate) => candidate.id === address.keyframeId,
++    )
++    if (!keyframe) throw new Error(`Keyframe desconocido: ${address.keyframeId}`)
++    for (const side of ['inTangent', 'outTangent'] as const) {
++      if (!Object.hasOwn(patch, side)) continue
++      const tangent = patch[side]
++      if (typeof tangent === 'undefined') {
++        delete keyframe[side]
++        continue
++      }
++      if (!sameNumericShape(tangent, keyframe.value)) {
++        throw new Error('La tangente debe tener la misma forma numérica que el valor')
++      }
++      keyframe[side] = cloneValue(tangent)
++    }
++  }
++
+   addEventFamily(
+     sheetId: string,
+     requestedLabel: string,
+@@ -704,7 +738,7 @@ class TimelineTransactionImplementation implements TimelineTransaction {
+ }
+ 
+ export const easingPresetPoints: Record<
+-  Exclude<EasingPreset, 'hold'>,
++  Exclude<EasingPreset, 'hold' | 'spline'>,
+   [number, number, number, number]
+ > = {
+   linear: [0, 0, 1, 1],
+diff --git a/tmog-frontend-react/src/features/timeline/core/validation.ts b/tmog-frontend-react/src/features/timeline/core/validation.ts
+index 3f97541..5d17171 100644
+--- a/tmog-frontend-react/src/features/timeline/core/validation.ts
++++ b/tmog-frontend-react/src/features/timeline/core/validation.ts
+@@ -158,9 +158,15 @@ function validateTrack(
+     if (
+       typeof keyframe.type !== 'undefined' &&
+       keyframe.type !== 'bezier' &&
+-      keyframe.type !== 'hold'
++      keyframe.type !== 'hold' &&
++      keyframe.type !== 'spline'
+     ) {
+-      fail(`type de ${keyframe.id} debe ser bezier o hold`)
++      fail(`type de ${keyframe.id} debe ser bezier, hold o spline`)
++    }
++    for (const tangent of ['inTangent', 'outTangent'] as const) {
++      if (typeof keyframe[tangent] !== 'undefined') {
++        assertSerializable(keyframe[tangent], `${tangent} de ${keyframe.id}`)
++      }
+     }
+     assertSerializable(keyframe.value, `value de ${keyframe.id}`)
+   }
+diff --git a/tmog-frontend-react/src/features/timeline/tests/easingVisuals.test.ts b/tmog-frontend-react/src/features/timeline/tests/easingVisuals.test.ts
+index 4547325..f75f5f9 100644
+--- a/tmog-frontend-react/src/features/timeline/tests/easingVisuals.test.ts
++++ b/tmog-frontend-react/src/features/timeline/tests/easingVisuals.test.ts
+@@ -19,6 +19,7 @@ describe('código visual de interpolaciones', () => {
+       'easeIn',
+       'easeOut',
+       'easeInOut',
++      'spline',
+     ])
+     expect(new Set(visuals.map(({color}) => color)).size).toBe(visuals.length)
+     expect(getEasingVisualDescriptor('linear')).toMatchObject({
+diff --git a/tmog-frontend-react/src/features/timeline/tests/htmlView.test.ts b/tmog-frontend-react/src/features/timeline/tests/htmlView.test.ts
+index 04c1bdd..31c31f7 100644
+--- a/tmog-frontend-react/src/features/timeline/tests/htmlView.test.ts
++++ b/tmog-frontend-react/src/features/timeline/tests/htmlView.test.ts
+@@ -1155,10 +1155,11 @@ describe('vista Timeline 411 HTML', () => {
+       'Ease In',
+       'Ease Out',
+       'Ease In Out',
++      'CUBICSPLINE',
+     ])
+     expect(
+       interpolationMenu.querySelectorAll('.k411-easing-preview'),
+-    ).toHaveLength(7)
++    ).toHaveLength(8)
+     interpolationMenu.dispatchEvent(
+       new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}),
+     )
+diff --git a/tmog-frontend-react/src/features/timeline/view/htmlView.ts b/tmog-frontend-react/src/features/timeline/view/htmlView.ts
+index 96a7bee..ff3b996 100644
+--- a/tmog-frontend-react/src/features/timeline/view/htmlView.ts
++++ b/tmog-frontend-react/src/features/timeline/view/htmlView.ts
+@@ -11,6 +11,7 @@ import type {
+   KeyframeAddress,
+   SerializableValue,
+   TheatreBasicKeyframedTrack,
++  TheatreKeyframe,
+   TimelineDocument,
+   TrackAddress,
+ } from '../core/model'
+@@ -24,6 +25,7 @@ import {
+ import type {EasingVisualDescriptor} from '../core/easingVisuals'
+ import type {TimelinePropertyRef} from '../core/objectApi'
+ import {isSerializableMap} from '../core/paths'
++import {automaticTangent, sameNumericShape} from '../core/spline'
+ import {collectKeyframesInMarquee} from '../core/marquee'
+ import type {TimelinePropTypeConfig} from '../core/propTypes'
+ import {getTimelineObjectPropertyCatalog} from '../core/propertyCatalog'
+@@ -127,6 +129,9 @@ export class Timeline411HtmlView {
+   private eventCueLabelInput?: HTMLInputElement
+   private eventCuePayloadInput?: HTMLInputElement
+   private eventCueEditDirty = false
++  private tangentContext?: HTMLElement
++  private tangentInputs?: {inTangent: HTMLInputElement; outTangent: HTMLInputElement}
++  private tangentEditDirty = false
+   private interpolationVisual = getEasingVisualDescriptor('none')
+   private interpolationMenuOpen = false
+   private resizeObserver?: ResizeObserver
+@@ -580,10 +585,56 @@ export class Timeline411HtmlView {
+     this.eventCueContext = eventCueContext
+     this.eventCueLabelInput = eventCueLabelInput
+     this.eventCuePayloadInput = eventCuePayloadInput
++    // CUBICSPLINE tangents of the selected key: empty means automatic.
++    const tangentContext = document.createElement('div')
++    tangentContext.className = 'k411-timeline-tangents'
++    tangentContext.hidden = true
++    const tangentInputs = {
++      inTangent: document.createElement('input'),
++      outTangent: document.createElement('input'),
++    }
++    const tangentTitle = document.createElement('span')
++    tangentTitle.textContent = 'Tangentes:'
++    tangentContext.appendChild(tangentTitle)
++    for (const [side, text, aria] of [
++      ['inTangent', 'entrada', 'Tangente de entrada del keyframe seleccionado'],
++      ['outTangent', 'salida', 'Tangente de salida del keyframe seleccionado'],
++    ] as const) {
++      const label = document.createElement('label')
++      const input = tangentInputs[side]
++      input.type = 'text'
++      input.className = 'k411-timeline-tangent-input'
++      input.setAttribute('aria-label', aria)
++      input.title = `Tangente de ${text} (unidades por segundo); vacía = automática`
++      input.addEventListener('input', () => {
++        this.tangentEditDirty = true
++        input.setCustomValidity('')
++      })
++      input.addEventListener('keydown', (event) => {
++        event.stopPropagation()
++        if (event.key === 'Enter') {
++          event.preventDefault()
++          if (this.commitTangentInputs()) input.blur()
++        } else if (event.key === 'Escape') {
++          event.preventDefault()
++          this.tangentEditDirty = false
++          this.updateTangentInputs(true)
++          input.blur()
++        }
++      })
++      input.addEventListener('blur', () => {
++        if (this.tangentEditDirty) this.commitTangentInputs()
++      })
++      label.appendChild(input)
++      tangentContext.appendChild(label)
++    }
++    this.tangentContext = tangentContext
++    this.tangentInputs = tangentInputs
+     keyframeContext.append(
+       keyframeContextTitle,
+       keyframeTime,
+       interpolationLabel,
++      tangentContext,
+       eventCueContext,
+     )
+     this.keyframeContext = keyframeContext
+@@ -610,6 +661,7 @@ export class Timeline411HtmlView {
+     this.updateKeyframeTimeInput()
+     this.updateEventCueInputs()
+     this.updateInterpolationPicker()
++    this.updateTangentInputs()
+     const allRows = buildTimelineRows(this.timeline.document, this.sheetId).filter(
+       row => this.options.showEvents !== false ||
+         (row.kind !== 'eventGroup' && row.kind !== 'eventTrack'),
+@@ -1540,6 +1592,90 @@ export class Timeline411HtmlView {
+     return true
+   }
+ 
++  /** The selected key, its track's keys and its index, outside event tracks. */
++  private selectedTrackKey():
++    | {keyframes: readonly TheatreKeyframe[]; index: number}
++    | undefined {
++    const selected = this.keyframeSelection.size === 1 ? this.selected : undefined
++    if (!selected || getTimelineEventCue(this.timeline.document, selected)) {
++      return undefined
++    }
++    const keyframes = this.timeline.document.sheetsById[selected.sheetId]?.sequence
++      ?.tracksByObject[selected.objectKey]?.trackData[selected.trackId]?.keyframes
++    const index = keyframes?.findIndex(({id}) => id === selected.keyframeId) ?? -1
++    return keyframes && index >= 0 ? {keyframes, index} : undefined
++  }
++
++  private updateTangentInputs(force = false): void {
++    if (!this.tangentContext || !this.tangentInputs) return
++    const found = this.selectedTrackKey()
++    const used = found
++      ? {
++          inTangent: found.index > 0 &&
++            found.keyframes[found.index - 1].type === 'spline',
++          outTangent: found.index < found.keyframes.length - 1 &&
++            found.keyframes[found.index].type === 'spline',
++        }
++      : {inTangent: false, outTangent: false}
++    this.tangentContext.hidden = !used.inTangent && !used.outTangent
++    if (!found || this.tangentContext.hidden) {
++      this.tangentEditDirty = false
++      return
++    }
++    if (
++      !force &&
++      this.tangentEditDirty &&
++      Object.values(this.tangentInputs).includes(
++        document.activeElement as HTMLInputElement,
++      )
++    ) return
++    const keyframe = found.keyframes[found.index]
++    const automatic = formatTangent(automaticTangent(found.keyframes, found.index))
++    for (const side of ['inTangent', 'outTangent'] as const) {
++      const input = this.tangentInputs[side]
++      const own = keyframe[side]
++      input.disabled = !used[side]
++      input.value = typeof own === 'undefined' ? '' : formatTangent(own)
++      input.placeholder = 'auto ' + automatic
++      input.setCustomValidity('')
++    }
++  }
++
++  private commitTangentInputs(): boolean {
++    const found = this.selectedTrackKey()
++    if (!found || !this.tangentInputs || !this.selected) return false
++    const value = found.keyframes[found.index].value
++    const patch: {inTangent?: SerializableValue; outTangent?: SerializableValue} = {}
++    for (const side of ['inTangent', 'outTangent'] as const) {
++      const input = this.tangentInputs[side]
++      if (input.disabled) continue
++      const text = input.value.trim()
++      const tangent = text === '' ? undefined : parseTangent(text, value)
++      if (text !== '' && typeof tangent === 'undefined') {
++        input.setCustomValidity(
++          'Escribe tantos números como componentes tiene el valor, separados por comas',
++        )
++        input.reportValidity()
++        return false
++      }
++      patch[side] = tangent
++    }
++    const selected = this.selected
++    this.tangentEditDirty = false
++    try {
++      this.timeline.editor.transaction(
++        (transaction) => transaction.setKeyframeTangents(selected, patch),
++        {label: 'Editar tangentes'},
++      )
++    } catch (error) {
++      this.tangentEditDirty = true
++      console.warn(error)
++      return false
++    }
++    this.updateTangentInputs(true)
++    return true
++  }
++
+   private updateInterpolationPicker(): void {
+     if (!this.interpolationButton || !this.interpolationMenu) return
+     const documentVisual =
+@@ -2196,6 +2332,7 @@ export class Timeline411HtmlView {
+       this.updateKeyframeTimeInput(true)
+       this.updateEventCueInputs(true)
+       this.updateInterpolationPicker()
++      this.updateTangentInputs(true)
+     }
+     this.root?.focus({preventScroll: true})
+   }
+@@ -2213,6 +2350,7 @@ export class Timeline411HtmlView {
+     this.updateKeyframeTimeInput(true)
+     this.updateEventCueInputs(true)
+     this.updateInterpolationPicker()
++    this.updateTangentInputs(true)
+   }
+ 
+   private pruneInvalidKeyframeSelection(): void {
+@@ -2244,6 +2382,7 @@ export class Timeline411HtmlView {
+     this.updateKeyframeTimeInput(true)
+     this.updateEventCueInputs(true)
+     this.updateInterpolationPicker()
++    this.updateTangentInputs(true)
+     this.emitKeyframeSelectionChange()
+     this.root?.focus({preventScroll: true})
+   }
+@@ -3172,6 +3311,42 @@ function findKeyframe(document: TimelineDocument, address: KeyframeAddress) {
+   )
+ }
+ 
++/** A tangent as text: its numbers in the value's key order. */
++function formatTangent(tangent: SerializableValue): string {
++  const numbers: number[] = []
++  const collect = (value: SerializableValue) => {
++    if (typeof value === 'number') numbers.push(value)
++    else if (isSerializableMap(value)) {
++      for (const child of Object.values(value)) {
++        if (typeof child !== 'undefined') collect(child)
++      }
++    }
++  }
++  collect(tangent)
++  return numbers.map((number) => String(Number(number.toFixed(4)))).join(', ')
++}
++
++/** Reads "a, b, c" into a tangent shaped like the key's value. */
++function parseTangent(
++  text: string,
++  value: SerializableValue,
++): SerializableValue | undefined {
++  const numbers = text.split(',').map((part) => Number(part.trim()))
++  if (numbers.some((number) => !Number.isFinite(number))) return undefined
++  let index = 0
++  const build = (reference: SerializableValue): SerializableValue => {
++    if (typeof reference === 'number') return numbers[index++] ?? Number.NaN
++    if (!isSerializableMap(reference)) return reference
++    return Object.fromEntries(
++      Object.entries(reference).map(([key, child]) => [key, build(child ?? 0)]),
++    )
++  }
++  const tangent = build(value)
++  return index === numbers.length && sameNumericShape(tangent, value)
++    ? tangent
++    : undefined
++}
++
+ function easingVisualColor(visual: EasingVisualDescriptor): string {
+   return `var(${visual.cssVariable}, ${visual.color})`
+ }
+diff --git a/tmog-frontend-react/src/features/timeline/view/timeline411.css b/tmog-frontend-react/src/features/timeline/view/timeline411.css
+index c45e258..3e045f9 100644
+--- a/tmog-frontend-react/src/features/timeline/view/timeline411.css
++++ b/tmog-frontend-react/src/features/timeline/view/timeline411.css
+@@ -16,6 +16,7 @@
+   --k411-easing-ease-in: #a78bfa;
+   --k411-easing-ease-out: #43d3b0;
+   --k411-easing-ease-in-out: #f078c8;
++  --k411-easing-spline: #7ee787;
+   --k411-event: #4fd1c5;
+   width: 100%;
+   height: 100%;
+@@ -280,6 +281,42 @@
+   width: 150px;
+ }
+ 
++.k411-timeline-tangents,
++.k411-timeline-tangents label {
++  display: inline-flex;
++  gap: 4px;
++  align-items: center;
++  color: var(--k411-muted);
++}
++
++.k411-timeline-tangents {
++  gap: 7px;
++}
++
++.k411-timeline-tangents[hidden] {
++  display: none;
++}
++
++.k411-timeline-tangent-input {
++  width: 104px;
++  height: 22px;
++  padding: 0 5px;
++  color: var(--k411-text);
++  border: 1px solid rgb(126 231 135 / 38%);
++  border-radius: 4px;
++  outline: none;
++  background: #121721;
++}
++
++.k411-timeline-tangent-input:disabled {
++  opacity: 0.4;
++}
++
++.k411-timeline-tangent-input:focus-visible {
++  border-color: var(--k411-easing-spline);
++  box-shadow: 0 0 0 1px rgb(126 231 135 / 24%);
++}
++
+ .k411-timeline-duration-input {
+   width: 66px;
+   padding: 0 7px;

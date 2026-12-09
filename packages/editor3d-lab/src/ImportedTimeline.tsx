@@ -680,7 +680,9 @@ function ClipEditor(props: ClipEditorProps) {
           )?.name ?? key
         );
       },
-      showEvents: false,
+      // Clips authored here keep their timeline events (cues that rules
+      // react to); imported clips stay transform-only, like their GLB.
+      showEvents: !isImportedClip(clip),
       virtualizeRows: true,
       initiallyCollapsed: true,
       deferCollapsedContent: true,

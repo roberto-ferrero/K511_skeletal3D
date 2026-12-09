@@ -1155,10 +1155,11 @@ describe('vista Timeline 411 HTML', () => {
       'Ease In',
       'Ease Out',
       'Ease In Out',
+      'CUBICSPLINE',
     ])
     expect(
       interpolationMenu.querySelectorAll('.k411-easing-preview'),
-    ).toHaveLength(7)
+    ).toHaveLength(8)
     interpolationMenu.dispatchEvent(
       new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}),
     )

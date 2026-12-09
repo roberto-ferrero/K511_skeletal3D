@@ -52,10 +52,12 @@ describe("guided tutorials", () => {
   it("point at Timeline411 classes and labels that exist in its view", () => {
     // Timeline411 is vendored and has no data-tour markers: its class names
     // and the label of a collapsed row's disclosure are checked instead.
-    const view = readFileSync(
-      join(__dirname, "../vendor/tmog/timeline/view/htmlView.ts"),
-      "utf8",
-    );
+    const view = [
+      "../vendor/tmog/timeline/view/htmlView.ts",
+      "../vendor/tmog/timeline/core/easingVisuals.ts",
+    ]
+      .map((path) => readFileSync(join(__dirname, path), "utf8"))
+      .join(" ");
     for (const [id, selector] of Object.entries(tutorialTargets)) {
       for (const [, name] of selector.matchAll(/\.(k411-[\w-]+)/g))
         expect(view.includes(name), `${id} → .${name}`).toBe(true);
@@ -73,6 +75,12 @@ describe("guided tutorials", () => {
       // Keyframes "Pulir la animación" selects to give them a curve.
       "`${this.getRowDisplayLabel(row)}: ${keyframe.position.toFixed(3)}s`",
       "' · Inicial (tiempo fijo)'",
+      // Its CUBICSPLINE tangent and timeline events.
+      "'Tangente de salida del keyframe seleccionado'",
+      "'Añadir familia de eventos'",
+      "'Nombre de la nueva familia de eventos'",
+      "'Etiqueta del evento seleccionado'",
+      "label: 'CUBICSPLINE'",
     ])
       expect(view).toContain(label);
   });

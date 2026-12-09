@@ -579,7 +579,8 @@ complete Timeline411 authoring or the separate outstanding 4.5 visual checklist.
     - [x] **5.2.2** Preserve existing document and Euler-track behavior. Close
           this investigation with round-trip and interpolation regression tests,
           not merely a viewport demonstration.
-    - [ ] **5.2.3** Import and edit glTF CUBICSPLINE tangents without changing interpolation.
+    - [x] **5.2.3** Import and edit glTF CUBICSPLINE tangents without changing interpolation.
+          See [CUBICSPLINE curves and timeline events](../../phase-5.2.3-cubicspline-and-timeline-events.md).
   - [ ] **5.3 Implement isolated runtime evaluation.**
     - [ ] **5.3.1** Give each instance independent playback time and pose;
           keep shared definitions immutable to players.
@@ -646,7 +647,9 @@ remains open for authored rig clips, IK channels, CUBICSPLINE and nested schedul
           completion, and timeline-marker sources with explicit instance targets.
     - [ ] **6.1.2** Implement play/stop/emit actions and explicit replacement
           policies; distinguish completion from pause/stop.
-    - [ ] **6.1.3** Dispatch markers once per crossing/iteration, handle large
+    - [ ] **6.1.3** (Timeline markers on authored clips, rule sources and Test Scene
+          dispatch for rule-started clips done on 2026-12-09; default looping clips,
+          custom events and emit remain.) Dispatch markers once per crossing/iteration, handle large
           time steps, suppress gameplay events on seek, and diagnose invalid rules.
     - [ ] **6.1.4** Bound queued event chains, report cycles, and expose an event
           log; Test Scene is isolated from editing and restores authored state.

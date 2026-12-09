@@ -23,10 +23,16 @@ export type {
   TheatreProjectState,
   EvaluatedSheet,
   SerializableMap,
+  TheatreKeyframe,
 } from "@timeline411-source/core/model";
 
 export { timelineTypes } from "@timeline411-source/core/propTypes";
 
+export {
+  getTimelineEventFamilies,
+  timelineEventsObjectKey,
+} from "@timeline411-source/core/eventTracks";
+export type { TimelineEventFamily } from "@timeline411-source/core/eventTracks";
 export {
   registerTimelineObjectPropertyCatalog,
   getTimelineObjectPropertyCatalog,

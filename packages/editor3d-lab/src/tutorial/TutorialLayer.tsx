@@ -224,6 +224,24 @@ export function TutorialProvider({
       });
       return;
     }
+    if (action.kind === "scrollTo") {
+      // Lists that only render the rows in view (the timeline tree) need
+      // their scroll moved before a row out of view can be found: from the
+      // top, half a page at a time, until the wanted row is there.
+      const list = await waitForTarget(action.target, tr, signal);
+      const scroll = async (top: number) => {
+        list.scrollTop = top;
+        list.dispatchEvent(new Event("scroll"));
+        await sleep(60, signal);
+      };
+      await scroll(0);
+      while (
+        !findTarget(action.find, tr) &&
+        list.scrollTop + list.clientHeight < list.scrollHeight - 1
+      )
+        await scroll(list.scrollTop + Math.max(20, list.clientHeight / 2));
+      return;
+    }
     const element = await waitForTarget(action.target, tr, signal, {
       enabled: action.kind !== "pickFile",
     });
@@ -259,6 +277,10 @@ export function TutorialProvider({
           }
         else setFieldValue(field, value);
         commitField(field);
+        if (action.submit)
+          field.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+          );
         field.blur();
         break;
       }
@@ -432,6 +454,8 @@ export function TutorialProvider({
     const block = (event: Event) => {
       const target = event.target as Element | null;
       if (target?.closest?.(".tutorial-ui")) return;
+      // The tutorial's own simulated keys (Enter in a field) go through.
+      if (!event.isTrusted) return;
       if (event instanceof KeyboardEvent && event.key === "Escape") exit();
       event.preventDefault();
       event.stopImmediatePropagation();

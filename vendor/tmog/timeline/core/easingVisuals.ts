@@ -25,6 +25,7 @@ export const selectableEasingPresets: readonly EasingPreset[] = [
   'easeIn',
   'easeOut',
   'easeInOut',
+  'spline',
 ]
 
 const easingVisualMetadata: Record<
@@ -89,6 +90,13 @@ const easingVisualMetadata: Record<
     cssVariable: '--k411-easing-ease-in-out',
     kind: 'bezier',
   },
+  spline: {
+    id: 'spline',
+    label: 'CUBICSPLINE',
+    color: '#7ee787',
+    cssVariable: '--k411-easing-spline',
+    kind: 'bezier',
+  },
 }
 
 export function getEasingVisualDescriptor(
@@ -97,9 +105,12 @@ export function getEasingVisualDescriptor(
 ): EasingVisualDescriptor {
   const metadata = easingVisualMetadata[id]
   if (id === 'none' || id === 'hold') return metadata
+  // A spline's shape depends on its keys; its icon is a generic S curve.
   const handles = id === 'imported'
     ? importedHandles ?? [0.25, 0.1, 0.25, 1]
-    : easingPresetPoints[id]
+    : id === 'spline'
+      ? [0.33, 0, 0.67, 1] as const
+      : easingPresetPoints[id]
   return {...metadata, handles}
 }
 
@@ -111,6 +122,7 @@ export function getSegmentEasingVisual(
   if (!left.connectedRight || left.type === 'hold') {
     return getEasingVisualDescriptor('hold')
   }
+  if (left.type === 'spline') return getEasingVisualDescriptor('spline')
   const handles: [number, number, number, number] = [
     left.handles[2],
     left.handles[3],
@@ -121,7 +133,7 @@ export function getSegmentEasingVisual(
     return getEasingVisualDescriptor('imported', handles)
   }
   for (const preset of selectableEasingPresets) {
-    if (preset === 'hold') continue
+    if (preset === 'hold' || preset === 'spline') continue
     const expected = easingPresetPoints[preset]
     if (handles.every((point, index) => Math.abs(point - expected[index]) < 1e-6)) {
       return getEasingVisualDescriptor(preset)

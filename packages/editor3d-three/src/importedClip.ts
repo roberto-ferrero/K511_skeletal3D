@@ -25,6 +25,7 @@ import {
   parseTheatreProjectState,
   type TimelineDocument,
   type SerializableMap,
+  type TheatreKeyframe,
 } from "@tmog/timeline411/core";
 import type { ImportedNodePose } from "./importedAnimation";
 
@@ -119,9 +120,20 @@ export function importClip(
       track.times[0] > 0
         ? [0, ...Array.from(track.times)]
         : Array.from(track.times);
-    // A curve becomes editable linear keys: the original keys plus one per
-    // frame between them. The GLB itself is never changed.
-    const first = curved ? resampleTimes(keyed) : keyed;
+    // glTF CUBICSPLINE keeps its keys and tangents as Timeline411 spline
+    // segments, so its curve stays exact and editable. Other smooth curves
+    // become editable linear keys: the original keys plus one per frame
+    // between them. The GLB itself is never changed.
+    const first = curved && !gltfCubic ? resampleTimes(keyed) : keyed;
+    const stride = size * 3;
+    const cubicPart = (index: number, part: number, axis: number) => {
+      const at = index * stride + part * size;
+      if (!rotation) return track.values[at + axis]!;
+      const [x, y, z, w] = Array.from(track.values.slice(at, at + 4));
+      if (part !== 1) return { x: x!, y: y!, z: z!, w: w! };
+      const q = new Quaternion(x, y, z, w).normalize();
+      return { x: q.x, y: q.y, z: q.z, w: q.w };
+    };
     const interpolant = track.createInterpolant();
     for (const axis of rotation ? [""] : ["x", "y", "z"]) {
       const propPath = axis ? [property, axis] : [property];
@@ -130,6 +142,20 @@ export function importClip(
       if (object.trackIdByPropPath[encoded])
         throw new Error("Duplicate animation writer.");
       object.trackIdByPropPath[encoded] = tid;
+      if (gltfCubic) {
+        const axisIndex = ["x", "y", "z"].indexOf(axis);
+        const keyframes: TheatreKeyframe[] = Array.from(track.times).map((time, index) => ({
+          ...key(time, cubicPart(index, 1, axisIndex)),
+          type: "spline" as const,
+          inTangent: cubicPart(index, 0, axisIndex),
+          outTangent: cubicPart(index, 2, axisIndex),
+        }));
+        // Before its first key a glTF channel holds the first value.
+        if (track.times[0]! > 0)
+          keyframes.unshift(key(0, cubicPart(0, 1, axisIndex), true));
+        object.trackData[tid] = { type: "BasicKeyframedTrack", keyframes };
+        continue;
+      }
       object.trackData[tid] = {
         type: "BasicKeyframedTrack",
         keyframes: first.map((time) => {

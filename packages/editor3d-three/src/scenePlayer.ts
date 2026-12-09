@@ -3,7 +3,41 @@ import {
   type AssetDefinition,
   type EventRule,
 } from "@k511/core";
+import {
+  getTimelineEventFamilies,
+  type TimelineDocument,
+} from "@tmog/timeline411/core";
 import { NestedPlayback, type NestedPose } from "./nestedPlayback";
+
+/** A timeline event of a clip: a cue on one of its event families. */
+export type ClipCue = {
+  clipId: string;
+  id: string;
+  /** The cue's label, or its family's name when it has none. */
+  label: string;
+  family: string;
+  position: number;
+};
+/** Timeline events of an asset's authored clips, in time order. */
+export function assetClipCues(asset: AssetDefinition): ClipCue[] {
+  if (asset.kind !== "assembly") return [];
+  return asset.clips.flatMap((clip) =>
+    getTimelineEventFamilies(
+      clip.timeline as unknown as TimelineDocument,
+      clip.sheetId,
+    )
+      .flatMap((family) =>
+        family.cues.map((cue) => ({
+          clipId: clip.id,
+          id: cue.id,
+          label: cue.label ?? family.label,
+          family: family.label,
+          position: cue.position,
+        })),
+      )
+      .sort((a, b) => a.position - b.position),
+  );
+}
 
 export type Occurrence = { instanceId: string; path: string[] };
 type Running = Occurrence & {
@@ -11,6 +45,8 @@ type Running = Occurrence & {
   clipId: string;
   startedAt: number;
   duration: number;
+  /** Clip time up to which its timeline events have fired. */
+  cursor: number;
 };
 const MAX_CHAIN = 32;
 
@@ -72,6 +108,7 @@ export class ScenePlayer {
       clipId: option.id,
       startedAt: now,
       duration: option.duration,
+      cursor: -1,
     });
     this.log.push("play · " + asset.name + " · " + option.name);
   }
@@ -94,9 +131,45 @@ export class ScenePlayer {
     }
     return false;
   }
-  /** Ends finished clips and fires their "when it ends" rules, in order. */
+  /**
+   * Fires the timeline events a running clip has crossed since the last
+   * call, each once, in time order, however large the step.
+   */
+  private crossCues(run: Running, now: number, chain: number) {
+    const time = Math.min(run.duration, now - run.startedAt);
+    if (time <= run.cursor) return;
+    const asset = this.assets.get(run.assetId);
+    const from = run.cursor;
+    run.cursor = time;
+    if (!asset) return;
+    const key = this.key(run);
+    for (const cue of this.cuesOf(asset))
+      if (cue.clipId === run.clipId && cue.position > from && cue.position <= time) {
+        if (this.running.get(key) !== run) return;
+        this.log.push("event · " + asset.name + " · " + cue.label);
+        for (const rule of this.rules(asset))
+          if (
+            rule.source.type === "marker" &&
+            rule.source.clipId === run.clipId &&
+            rule.source.markerId === cue.id
+          )
+            this.apply(rule, run, run.startedAt + cue.position, chain + 1);
+      }
+  }
+  private cues = new Map<string, ClipCue[]>();
+  private cuesOf(asset: AssetDefinition) {
+    let cues = this.cues.get(asset.id);
+    if (!cues) this.cues.set(asset.id, (cues = assetClipCues(asset)));
+    return cues;
+  }
+  /**
+   * Fires the timeline events crossed by running clips, then ends finished
+   * clips and fires their "when it ends" rules, in order.
+   */
   advance(now: number) {
     for (let chain = 0; chain < MAX_CHAIN; chain++) {
+      for (const run of [...this.running.values()])
+        this.crossCues(run, now, chain);
       const finished = [...this.running.values()]
         .filter((run) => now - run.startedAt >= run.duration)
         .sort((a, b) => a.startedAt + a.duration - (b.startedAt + b.duration));

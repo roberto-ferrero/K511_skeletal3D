@@ -50,20 +50,24 @@ language). `tests/tutorials.test.ts` checks that both still exist in
 Continues the previous one: its `setup` replays every action of «De piezas a
 personaje animado» at once, without bubbles (`piezasResult`), and pauses the
 wave, so it starts from the rigged character with the Saludo animation open.
-Then 15 bubbles in 4 chapters: turn Auto-key off, tilt the head at 0.5 s and
+Then 20 bubbles in 4 chapters: turn Auto-key off, tilt the head at 0.5 s and
 record all bones with **Insert pose** (head's track expanded to show the new
-keyframe), expand the arm's track, select its keyframes and give both segments
-the **Ease In Out** curve, save and play; finally add an event rule (click →
-play Saludo) and save the asset.
-
-What the editor does not have yet is said in the bubbles, not faked:
-CUBICSPLINE curves are only read from imported GLBs (“Curva importada”; plan
-5.2.3), and event markers inside the timeline are hidden (plan 6.1); the events
-shown are the asset's rules, run with **Test scene**.
+keyframe); expand the arm's track and give both of its segments the
+**CUBICSPLINE** curve, setting the first key's outgoing tangent to 0 so the arm
+starts from rest, then save and play; finally create the event family Gestos in
+the timeline, add the cue «pico» at 0.5 s, save, add an event rule (click → play
+Saludo), show that the rule's event list now includes «"Saludo" pasa por
+«pico»», and save the asset. See [CUBICSPLINE curves and timeline
+events](phase-5.2.3-cubicspline-and-timeline-events.md).
 
 Keyframes are found by Timeline411's labels (“rotation: 0.500s”, the first one
-ends in “· Inicial (tiempo fijo)”) and the curve by its preset menu
-(`k411-timeline-preset`, `k411-timeline-preset-menu`).
+ends in “· Inicial (tiempo fijo)”), the curve by its preset menu
+(`k411-timeline-preset`, `k411-timeline-preset-menu`) and the tangent, event
+family and cue fields by their labels. The timeline tree only renders the rows
+in view, so the `scrollTo` action scrolls it from the top until a row or key is
+there; `type` with `submit` presses Enter for fields that only commit on it
+(the family name). The tutorial's own simulated keys go through the keyboard
+shield; the person's keys stay blocked.
 
 ## Object library (sample files outside git)
 

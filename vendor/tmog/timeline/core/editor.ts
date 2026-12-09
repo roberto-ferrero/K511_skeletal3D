@@ -11,7 +11,7 @@ import {decodePropertyPath, encodePropertyPath, getValueAtPath} from './paths'
 import {snapToFrame} from './projection'
 import type {TimelineTransaction as StoreTransaction} from './store'
 import type {KeyframePatch, NewKeyframe} from './store'
-import type {NewTimelineEventCue} from './store'
+import type {KeyframeTangentsPatch, NewTimelineEventCue} from './store'
 import type {Timeline411} from './timeline'
 import type {
   TimelineEventCueData,
@@ -360,6 +360,18 @@ export class TimelineEditorTransaction {
     const address =
       keyframe instanceof TimelineKeyframe ? keyframe.address : keyframe
     this.transaction.setBezierInterpolation(address, handles)
+  }
+
+  setKeyframeTangents(
+    keyframe: TimelineKeyframe | KeyframeAddress,
+    patch: KeyframeTangentsPatch,
+  ): void {
+    if (keyframe instanceof TimelineKeyframe) {
+      assertTrackBelongsToTimeline(this.timeline, keyframe.track)
+    }
+    const address =
+      keyframe instanceof TimelineKeyframe ? keyframe.address : keyframe
+    this.transaction.setKeyframeTangents(address, patch)
   }
 
   addEventFamily(

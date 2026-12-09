@@ -59,6 +59,8 @@ export const tutorialTargets = {
   // its aria-label, which Timeline411 writes in Spanish in every language
   // ("Desplegar objeto <name>" while collapsed).
   timelineRows: '[data-tour="timeline"] .k411-timeline-tree__rows',
+  /** The scrolling body of the timeline; the tree rows follow it. */
+  timelineScroll: '[data-tour="timeline"] .k411-timeline-scroll',
   // Keyframes of the timeline (an item names one by its aria-label, e.g.
   // "rotation: 0.500s") and the interpolation picker of the selected one.
   timelineKeys: '[data-tour="timeline"] .k411-timeline-surface',

@@ -13,6 +13,7 @@ import {
 } from "@k511/core";
 import {
   Timeline411,
+  timelineEventsObjectKey,
   timelineTypes,
   type TimelineDocument,
   type SerializableMap,
@@ -148,7 +149,11 @@ export function validateInstanceTimeline(
   clip: AnimationClip,
   document: TimelineDocument,
 ) {
-  const bound = new Set(clip.targets.map((b) => b.objectKey));
+  // The timeline's own event track (cues with a label) is not a target.
+  const bound = new Set([
+    ...clip.targets.map((b) => b.objectKey),
+    timelineEventsObjectKey,
+  ]);
   const sheet = document.sheetsById[clip.sheetId];
   if (!sheet) throw new Error("Missing instance animation sheet.");
   for (const key of Object.keys(sheet.staticOverrides.byObject))
@@ -159,6 +164,13 @@ export function validateInstanceTimeline(
   )) {
     if (!bound.has(key))
       throw new Error("Animation object has no instance binding.");
+    if (key === timelineEventsObjectKey) {
+      for (const track of Object.values(object.trackData))
+        for (const frame of track.keyframes)
+          if (typeof frame.value !== "string")
+            throw new Error("Invalid timeline event.");
+      continue;
+    }
     for (const [encoded, id] of Object.entries(object.trackIdByPropPath)) {
       const path = JSON.parse(encoded);
       if (path.length === 1 && path[0] === ANIMATION_CHANNEL) {

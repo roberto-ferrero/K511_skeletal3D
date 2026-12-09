@@ -158,9 +158,15 @@ function validateTrack(
     if (
       typeof keyframe.type !== 'undefined' &&
       keyframe.type !== 'bezier' &&
-      keyframe.type !== 'hold'
+      keyframe.type !== 'hold' &&
+      keyframe.type !== 'spline'
     ) {
-      fail(`type de ${keyframe.id} debe ser bezier o hold`)
+      fail(`type de ${keyframe.id} debe ser bezier, hold o spline`)
+    }
+    for (const tangent of ['inTangent', 'outTangent'] as const) {
+      if (typeof keyframe[tangent] !== 'undefined') {
+        assertSerializable(keyframe[tangent], `${tangent} de ${keyframe.id}`)
+      }
     }
     assertSerializable(keyframe.value, `value de ${keyframe.id}`)
   }

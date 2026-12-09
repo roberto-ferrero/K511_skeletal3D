@@ -11,6 +11,7 @@ import type {
   KeyframeAddress,
   SerializableValue,
   TheatreBasicKeyframedTrack,
+  TheatreKeyframe,
   TimelineDocument,
   TrackAddress,
 } from '../core/model'
@@ -24,6 +25,7 @@ import {
 import type {EasingVisualDescriptor} from '../core/easingVisuals'
 import type {TimelinePropertyRef} from '../core/objectApi'
 import {isSerializableMap} from '../core/paths'
+import {automaticTangent, sameNumericShape} from '../core/spline'
 import {collectKeyframesInMarquee} from '../core/marquee'
 import type {TimelinePropTypeConfig} from '../core/propTypes'
 import {getTimelineObjectPropertyCatalog} from '../core/propertyCatalog'
@@ -127,6 +129,9 @@ export class Timeline411HtmlView {
   private eventCueLabelInput?: HTMLInputElement
   private eventCuePayloadInput?: HTMLInputElement
   private eventCueEditDirty = false
+  private tangentContext?: HTMLElement
+  private tangentInputs?: {inTangent: HTMLInputElement; outTangent: HTMLInputElement}
+  private tangentEditDirty = false
   private interpolationVisual = getEasingVisualDescriptor('none')
   private interpolationMenuOpen = false
   private resizeObserver?: ResizeObserver
@@ -580,10 +585,56 @@ export class Timeline411HtmlView {
     this.eventCueContext = eventCueContext
     this.eventCueLabelInput = eventCueLabelInput
     this.eventCuePayloadInput = eventCuePayloadInput
+    // CUBICSPLINE tangents of the selected key: empty means automatic.
+    const tangentContext = document.createElement('div')
+    tangentContext.className = 'k411-timeline-tangents'
+    tangentContext.hidden = true
+    const tangentInputs = {
+      inTangent: document.createElement('input'),
+      outTangent: document.createElement('input'),
+    }
+    const tangentTitle = document.createElement('span')
+    tangentTitle.textContent = 'Tangentes:'
+    tangentContext.appendChild(tangentTitle)
+    for (const [side, text, aria] of [
+      ['inTangent', 'entrada', 'Tangente de entrada del keyframe seleccionado'],
+      ['outTangent', 'salida', 'Tangente de salida del keyframe seleccionado'],
+    ] as const) {
+      const label = document.createElement('label')
+      const input = tangentInputs[side]
+      input.type = 'text'
+      input.className = 'k411-timeline-tangent-input'
+      input.setAttribute('aria-label', aria)
+      input.title = `Tangente de ${text} (unidades por segundo); vacía = automática`
+      input.addEventListener('input', () => {
+        this.tangentEditDirty = true
+        input.setCustomValidity('')
+      })
+      input.addEventListener('keydown', (event) => {
+        event.stopPropagation()
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          if (this.commitTangentInputs()) input.blur()
+        } else if (event.key === 'Escape') {
+          event.preventDefault()
+          this.tangentEditDirty = false
+          this.updateTangentInputs(true)
+          input.blur()
+        }
+      })
+      input.addEventListener('blur', () => {
+        if (this.tangentEditDirty) this.commitTangentInputs()
+      })
+      label.appendChild(input)
+      tangentContext.appendChild(label)
+    }
+    this.tangentContext = tangentContext
+    this.tangentInputs = tangentInputs
     keyframeContext.append(
       keyframeContextTitle,
       keyframeTime,
       interpolationLabel,
+      tangentContext,
       eventCueContext,
     )
     this.keyframeContext = keyframeContext
@@ -610,6 +661,7 @@ export class Timeline411HtmlView {
     this.updateKeyframeTimeInput()
     this.updateEventCueInputs()
     this.updateInterpolationPicker()
+    this.updateTangentInputs()
     const allRows = buildTimelineRows(this.timeline.document, this.sheetId).filter(
       row => this.options.showEvents !== false ||
         (row.kind !== 'eventGroup' && row.kind !== 'eventTrack'),
@@ -1540,6 +1592,90 @@ export class Timeline411HtmlView {
     return true
   }
 
+  /** The selected key, its track's keys and its index, outside event tracks. */
+  private selectedTrackKey():
+    | {keyframes: readonly TheatreKeyframe[]; index: number}
+    | undefined {
+    const selected = this.keyframeSelection.size === 1 ? this.selected : undefined
+    if (!selected || getTimelineEventCue(this.timeline.document, selected)) {
+      return undefined
+    }
+    const keyframes = this.timeline.document.sheetsById[selected.sheetId]?.sequence
+      ?.tracksByObject[selected.objectKey]?.trackData[selected.trackId]?.keyframes
+    const index = keyframes?.findIndex(({id}) => id === selected.keyframeId) ?? -1
+    return keyframes && index >= 0 ? {keyframes, index} : undefined
+  }
+
+  private updateTangentInputs(force = false): void {
+    if (!this.tangentContext || !this.tangentInputs) return
+    const found = this.selectedTrackKey()
+    const used = found
+      ? {
+          inTangent: found.index > 0 &&
+            found.keyframes[found.index - 1].type === 'spline',
+          outTangent: found.index < found.keyframes.length - 1 &&
+            found.keyframes[found.index].type === 'spline',
+        }
+      : {inTangent: false, outTangent: false}
+    this.tangentContext.hidden = !used.inTangent && !used.outTangent
+    if (!found || this.tangentContext.hidden) {
+      this.tangentEditDirty = false
+      return
+    }
+    if (
+      !force &&
+      this.tangentEditDirty &&
+      Object.values(this.tangentInputs).includes(
+        document.activeElement as HTMLInputElement,
+      )
+    ) return
+    const keyframe = found.keyframes[found.index]
+    const automatic = formatTangent(automaticTangent(found.keyframes, found.index))
+    for (const side of ['inTangent', 'outTangent'] as const) {
+      const input = this.tangentInputs[side]
+      const own = keyframe[side]
+      input.disabled = !used[side]
+      input.value = typeof own === 'undefined' ? '' : formatTangent(own)
+      input.placeholder = 'auto ' + automatic
+      input.setCustomValidity('')
+    }
+  }
+
+  private commitTangentInputs(): boolean {
+    const found = this.selectedTrackKey()
+    if (!found || !this.tangentInputs || !this.selected) return false
+    const value = found.keyframes[found.index].value
+    const patch: {inTangent?: SerializableValue; outTangent?: SerializableValue} = {}
+    for (const side of ['inTangent', 'outTangent'] as const) {
+      const input = this.tangentInputs[side]
+      if (input.disabled) continue
+      const text = input.value.trim()
+      const tangent = text === '' ? undefined : parseTangent(text, value)
+      if (text !== '' && typeof tangent === 'undefined') {
+        input.setCustomValidity(
+          'Escribe tantos números como componentes tiene el valor, separados por comas',
+        )
+        input.reportValidity()
+        return false
+      }
+      patch[side] = tangent
+    }
+    const selected = this.selected
+    this.tangentEditDirty = false
+    try {
+      this.timeline.editor.transaction(
+        (transaction) => transaction.setKeyframeTangents(selected, patch),
+        {label: 'Editar tangentes'},
+      )
+    } catch (error) {
+      this.tangentEditDirty = true
+      console.warn(error)
+      return false
+    }
+    this.updateTangentInputs(true)
+    return true
+  }
+
   private updateInterpolationPicker(): void {
     if (!this.interpolationButton || !this.interpolationMenu) return
     const documentVisual =
@@ -2196,6 +2332,7 @@ export class Timeline411HtmlView {
       this.updateKeyframeTimeInput(true)
       this.updateEventCueInputs(true)
       this.updateInterpolationPicker()
+      this.updateTangentInputs(true)
     }
     this.root?.focus({preventScroll: true})
   }
@@ -2213,6 +2350,7 @@ export class Timeline411HtmlView {
     this.updateKeyframeTimeInput(true)
     this.updateEventCueInputs(true)
     this.updateInterpolationPicker()
+    this.updateTangentInputs(true)
   }
 
   private pruneInvalidKeyframeSelection(): void {
@@ -2244,6 +2382,7 @@ export class Timeline411HtmlView {
     this.updateKeyframeTimeInput(true)
     this.updateEventCueInputs(true)
     this.updateInterpolationPicker()
+    this.updateTangentInputs(true)
     this.emitKeyframeSelectionChange()
     this.root?.focus({preventScroll: true})
   }
@@ -3170,6 +3309,42 @@ function findKeyframe(document: TimelineDocument, address: KeyframeAddress) {
   ]?.trackData[address.trackId]?.keyframes.find(
     (keyframe) => keyframe.id === address.keyframeId,
   )
+}
+
+/** A tangent as text: its numbers in the value's key order. */
+function formatTangent(tangent: SerializableValue): string {
+  const numbers: number[] = []
+  const collect = (value: SerializableValue) => {
+    if (typeof value === 'number') numbers.push(value)
+    else if (isSerializableMap(value)) {
+      for (const child of Object.values(value)) {
+        if (typeof child !== 'undefined') collect(child)
+      }
+    }
+  }
+  collect(tangent)
+  return numbers.map((number) => String(Number(number.toFixed(4)))).join(', ')
+}
+
+/** Reads "a, b, c" into a tangent shaped like the key's value. */
+function parseTangent(
+  text: string,
+  value: SerializableValue,
+): SerializableValue | undefined {
+  const numbers = text.split(',').map((part) => Number(part.trim()))
+  if (numbers.some((number) => !Number.isFinite(number))) return undefined
+  let index = 0
+  const build = (reference: SerializableValue): SerializableValue => {
+    if (typeof reference === 'number') return numbers[index++] ?? Number.NaN
+    if (!isSerializableMap(reference)) return reference
+    return Object.fromEntries(
+      Object.entries(reference).map(([key, child]) => [key, build(child ?? 0)]),
+    )
+  }
+  const tangent = build(value)
+  return index === numbers.length && sameNumericShape(tangent, value)
+    ? tangent
+    : undefined
 }
 
 function easingVisualColor(visual: EasingVisualDescriptor): string {

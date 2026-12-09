@@ -7,7 +7,7 @@ import {
   type AssemblyAsset,
   type EventRule,
 } from "@k511/core";
-import { ScenePlayer } from "@k511/three";
+import { ScenePlayer, assetClipCues } from "@k511/three";
 import { node } from "./fixtures";
 
 const play = (
@@ -151,5 +151,103 @@ describe("scene test player", () => {
       policy: "replace",
     };
     expect(() => parseProject(broken)).toThrow(/Missing event action clip/);
+  });
+});
+
+/** An authored one-second clip with timeline events at the given times. */
+function cued(id: string, cues: [string, number][]): AssemblyAsset["clips"][number] {
+  const track = {
+    type: "BasicKeyframedTrack",
+    keyframes: cues.map(([label, position]) => ({
+      id: "cue-" + label,
+      position,
+      value: '__timeline411_event__:{"label":"' + label + '"}',
+      handles: [0.5, 1, 0.5, 0],
+      connectedRight: true,
+    })),
+  };
+  return {
+    id,
+    name: id,
+    sheetId: "sheet",
+    targets: [],
+    timeline: {
+      definitionVersion: "0.4.0",
+      revisionHistory: [],
+      sheetsById: {
+        sheet: {
+          staticOverrides: {
+            byObject: {
+              __Timeline411_Events__: {
+                __timeline411: { eventFamilies: { f: { label: "Gestos" } } },
+              },
+            },
+          },
+          sequence: {
+            type: "PositionalSequence",
+            length: 1,
+            subUnitsPerUnit: 30,
+            tracksByObject: {
+              __Timeline411_Events__: {
+                trackIdByPropPath: { '["events","f"]': "t" },
+                trackData: { t: track },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+describe("timeline events in a scene test", () => {
+  const robot = (rules: EventRule[]): AssemblyAsset => ({
+    ...assemblyAsset("robot", "Robot"),
+    clips: [cued("wave", [["start", 0], ["peak", 0.5]]), cued("bow", [])],
+    rules,
+  });
+  const marker = (markerId: string): EventRule["source"] => ({
+    type: "marker",
+    clipId: "wave",
+    markerId,
+  });
+
+  it("lists the cues of authored clips with their labels", () => {
+    expect(
+      assetClipCues(robot([])).map((cue) => [cue.clipId, cue.label, cue.position]),
+    ).toEqual([
+      ["wave", "start", 0],
+      ["wave", "peak", 0.5],
+    ]);
+  });
+
+  it("fires each crossed cue once, even in one large step", () => {
+    const player = new ScenePlayer(
+      [
+        robot([
+          play("r1", { type: "click" }, "wave"),
+          play("r2", marker("cue-peak"), "bow"),
+        ]),
+      ],
+      [{ id: "a", assetId: "robot" }],
+    );
+    player.click(at("a"), 0);
+    player.advance(0.2);
+    // The event track does not get in the way of evaluating the clip.
+    expect(() => player.poses(0.2)).not.toThrow();
+    expect(player.log.filter((line) => line.startsWith("event"))).toEqual([
+      "event · Robot · start",
+    ]);
+    // One step past the peak: the cue fires once and its rule replaces the
+    // wave with the bow, which started at the cue's own time.
+    player.advance(0.9);
+    player.advance(0.95);
+    expect(player.log.slice(-2)).toEqual([
+      "event · Robot · peak",
+      "play · Robot · bow",
+    ]);
+    expect(player.isPlaying(at("a"))).toBe(true);
+    player.advance(1.6);
+    expect(player.isPlaying(at("a"))).toBe(false);
   });
 });

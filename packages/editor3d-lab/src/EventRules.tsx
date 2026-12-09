@@ -2,11 +2,24 @@ import { Button } from "@tmog/react";
 import { Icon } from "@tmog/icons";
 import { PanelHeader } from "@k511/ds";
 import { useTranslation } from "react-i18next";
+import { assetClipCues } from "@k511/three";
 import {
   assetClipOptions,
   type AssemblyAsset,
   type EventRule,
 } from "@k511/core";
+
+/** A rule source as an option value; the same source gives the same text. */
+const sourceValue = (source: EventRule["source"]) =>
+  source.type === "marker"
+    ? JSON.stringify({
+        type: source.type,
+        clipId: source.clipId,
+        markerId: source.markerId,
+      })
+    : source.type === "complete"
+      ? JSON.stringify({ type: source.type, clipId: source.clipId })
+      : JSON.stringify({ type: source.type });
 
 /**
  * "When this happens, do that" for one asset. Every copy of the asset in the
@@ -23,9 +36,14 @@ export function EventRules({
 }) {
   const { t } = useTranslation();
   const clips = assetClipOptions(asset);
+  const cues = assetClipCues(asset);
+  const clipName = (id: string) =>
+    clips.find((clip) => clip.id === id)?.name ?? id;
   // Only the rule kinds this editor can run are listed and editable.
   const supported = (rule: EventRule) =>
-    (rule.source.type === "click" || rule.source.type === "complete") &&
+    (rule.source.type === "click" ||
+      rule.source.type === "complete" ||
+      rule.source.type === "marker") &&
     (rule.action.type === "play" || rule.action.type === "stop");
   const update = (id: string, next: EventRule) =>
     onChange(asset.rules.map((rule) => (rule.id === id ? next : rule)));
@@ -43,28 +61,51 @@ export function EventRules({
             <select
               aria-label={t("events.source")}
               disabled={disabled}
-              value={
-                rule.source.type === "complete"
-                  ? "complete:" + rule.source.clipId
-                  : "click"
-              }
-              onChange={(event) => {
-                const value = event.currentTarget.value;
+              value={sourceValue(rule.source)}
+              onChange={(event) =>
                 update(rule.id, {
                   ...rule,
-                  source:
-                    value === "click"
-                      ? { type: "click" }
-                      : { type: "complete", clipId: value.slice(9) },
-                });
-              }}
+                  source: JSON.parse(event.currentTarget.value),
+                })
+              }
             >
-              <option value="click">{t("events.click")}</option>
+              <option value={sourceValue({ type: "click" })}>
+                {t("events.click")}
+              </option>
               {clips.map((clip) => (
-                <option key={clip.id} value={"complete:" + clip.id}>
+                <option
+                  key={clip.id}
+                  value={sourceValue({ type: "complete", clipId: clip.id })}
+                >
                   {t("events.complete", { name: clip.name })}
                 </option>
               ))}
+              {cues.map((cue) => (
+                <option
+                  key={cue.clipId + "/" + cue.id}
+                  value={sourceValue({
+                    type: "marker",
+                    clipId: cue.clipId,
+                    markerId: cue.id,
+                  })}
+                >
+                  {t("events.marker", {
+                    name: clipName(cue.clipId),
+                    event: cue.label,
+                  })}
+                </option>
+              ))}
+              {rule.source.type === "marker" &&
+                !cues.some(
+                  (cue) =>
+                    rule.source.type === "marker" &&
+                    cue.clipId === rule.source.clipId &&
+                    cue.id === rule.source.markerId,
+                ) && (
+                  <option value={sourceValue(rule.source)}>
+                    {t("events.missingMarker")}
+                  </option>
+                )}
             </select>
             <span>{t("events.then")}</span>
             <select

@@ -87,8 +87,13 @@ export const tutorialMessages = {
       pulir: {
         title: "Polish the animation",
         description:
-          "Continues the character's wave: Insert Pose, smooth curves between keyframes and an event rule.",
-        chapters: ["Starting point", "Insert Pose", "Curves", "Events"],
+          "Continues the character's wave: Insert Pose, CUBICSPLINE curves and events in the timeline.",
+        chapters: [
+          "Starting point",
+          "Insert Pose",
+          "CUBICSPLINE curves",
+          "Events",
+        ],
         steps: {
           intro:
             "We have rebuilt the result of “From pieces to animated character”: the character with its 11-bone rig and the Wave animation, open in the timeline.",
@@ -103,17 +108,26 @@ export const tutorialMessages = {
           armTrack: "Now collapse head and expand the arm, upper_arm.L.",
           selectKey:
             "Select the arm's first keyframe. The bar above shows its time and the interpolation of the segment that starts there.",
-          easeUp:
-            "Choose Ease In Out: the arm starts and stops smoothly instead of at constant speed.",
-          easeDown:
-            "The same for the segment that lowers the arm, from the 0.5 s keyframe. These are Bézier curves per segment; the CUBICSPLINE curves of an imported GLB show as “Curva importada” and cannot be authored yet.",
+          spline:
+            "Choose CUBICSPLINE, glTF's smooth curve: it passes through every keyframe with a tangent at each one. Without tangents of its own they are automatic.",
+          tangent:
+            "Its outgoing tangent (one number per component, units per second) sets how the arm leaves this keyframe: 0, 0, 0, 0 makes it start from rest. Empty means automatic.",
+          splineDown:
+            "The segment that lowers the arm, from the 0.5 s keyframe, also CUBICSPLINE. A GLB that already brings CUBICSPLINE keeps its keys and tangents when imported.",
           saveAnimation: "Save the animation.",
-          play: "Back to 0 s and play: compare the smooth wave with the first one.",
+          play: "Back to 0 s and play: the arm accelerates and brakes smoothly.",
+          family:
+            "Events live in the timeline too. Pause and create an event family, Gestures, with the + on the Events row.",
+          cue: "Move the playhead to 0.5 s, expand Events and add a cue to Gestures: the event fires each time the animation crosses it.",
+          cueLabel:
+            "Name it: pico (peak). Its label and an optional JSON payload are edited in the bar above.",
+          saveEvents: "Save the animation with its event.",
           addRule:
-            "$t(events.add) creates an event rule for this asset: when the object is clicked, play Wave.",
-          rule: "Each rule has an event (a click, or the end of an animation) and an action (play or stop). Markers inside the timeline will come later.",
-          saveAsset: "$t(saveAsset) stores the new pose, the curves and the rule.",
-          end: "Rules run while you test the scene: place this asset in the scene, press $t(events.test) and click it.",
+            "$t(events.add) creates a rule for this asset: when the object is clicked, play Wave.",
+          rule: 'The rule\'s event list now includes the timeline event: “"Wave" reaches «pico»”. Rules can react to it, play or stop animations.',
+          saveAsset:
+            "$t(saveAsset) stores the pose, the curves, the event and the rule.",
+          end: "Place this asset in the scene and press $t(events.test): click it to wave, and the last event shows «pico» as the arm passes its peak.",
         },
       },
       piezas: {
@@ -255,7 +269,8 @@ export const tutorialMessages = {
             "$t(animation.addSelection) añade la caja a la animación de la escena: tiene su propia fila en el timeline.",
           addPosition:
             "El + de la fila elige qué animar. Añade la posición: tiene un primer keyframe en 0 s con el valor actual.",
-          addRotation: "Añade también la rotación, para que la caja pueda girar.",
+          addRotation:
+            "Añade también la rotación, para que la caja pueda girar.",
           expandTracks:
             "Despliega la caja y su posición para ver una fila por propiedad, con su valor y sus keyframes.",
           keyEnd:
@@ -267,8 +282,13 @@ export const tutorialMessages = {
       pulir: {
         title: "Pulir la animación",
         description:
-          "Sigue con el saludo del personaje: Insertar pose, curvas suaves entre keyframes y una regla de evento.",
-        chapters: ["Punto de partida", "Insertar pose", "Curvas", "Eventos"],
+          "Sigue con el saludo del personaje: Insertar pose, curvas CUBICSPLINE y eventos en el timeline.",
+        chapters: [
+          "Punto de partida",
+          "Insertar pose",
+          "Curvas CUBICSPLINE",
+          "Eventos",
+        ],
         steps: {
           intro:
             "Hemos rehecho el resultado de «De piezas a personaje animado»: el personaje con su rig de 11 huesos y la animación Saludo, abierta en el timeline.",
@@ -283,17 +303,26 @@ export const tutorialMessages = {
           armTrack: "Ahora pliega head y despliega el brazo, upper_arm.L.",
           selectKey:
             "Selecciona el primer keyframe del brazo. La barra de arriba muestra su tiempo y la interpolación del tramo que empieza en él.",
-          easeUp:
-            "Elige Ease In Out: el brazo arranca y frena con suavidad en vez de ir a velocidad constante.",
-          easeDown:
-            "Lo mismo para el tramo que baja el brazo, desde el keyframe de 0,5 s. Son curvas Bézier por tramo; las curvas CUBICSPLINE de un GLB importado aparecen como «Curva importada» y aún no se pueden crear.",
+          spline:
+            "Elige CUBICSPLINE, la curva suave de glTF: pasa por todos los keyframes con una tangente en cada uno. Si no tienen tangentes propias, son automáticas.",
+          tangent:
+            "Su tangente de salida (un número por componente, en unidades por segundo) decide cómo sale el brazo de este keyframe: 0, 0, 0, 0 lo hace arrancar desde parado. Vacía es automática.",
+          splineDown:
+            "El tramo que baja el brazo, desde el keyframe de 0,5 s, también CUBICSPLINE. Un GLB que ya trae CUBICSPLINE conserva sus keyframes y tangentes al importarlo.",
           saveAnimation: "Guarda la animación.",
-          play: "Vuelve a 0 s y reproduce: compara el saludo suave con el primero.",
+          play: "Vuelve a 0 s y reproduce: el brazo acelera y frena con suavidad.",
+          family:
+            "Los eventos también están en el timeline. Pausa y crea una familia de eventos, Gestos, con el + de la fila Eventos.",
+          cue: "Lleva el cabezal a 0,5 s, despliega Eventos y añade un evento a Gestos: se dispara cada vez que la animación pasa por él.",
+          cueLabel:
+            "Ponle nombre: pico. Su etiqueta y un payload JSON opcional se editan en la barra de arriba.",
+          saveEvents: "Guarda la animación con su evento.",
           addRule:
-            "$t(events.add) crea una regla de evento para este asset: cuando se hace clic en el objeto, reproducir Saludo.",
-          rule: "Cada regla tiene un evento (un clic, o que termine una animación) y una acción (reproducir o parar). Los marcadores dentro del timeline llegarán más adelante.",
-          saveAsset: "$t(saveAsset) guarda la pose nueva, las curvas y la regla.",
-          end: "Las reglas actúan al probar la escena: coloca este asset en la escena, pulsa $t(events.test) y haz clic en él.",
+            "$t(events.add) crea una regla para este asset: cuando se hace clic en el objeto, reproducir Saludo.",
+          rule: 'La lista de eventos de la regla ya incluye el del timeline: «"Saludo" pasa por «pico»». Las reglas pueden reaccionar a él, reproduciendo o parando animaciones.',
+          saveAsset:
+            "$t(saveAsset) guarda la pose, las curvas, el evento y la regla.",
+          end: "Coloca este asset en la escena y pulsa $t(events.test): haz clic para que salude, y el último evento muestra «pico» cuando el brazo pasa por arriba.",
         },
       },
       piezas: {

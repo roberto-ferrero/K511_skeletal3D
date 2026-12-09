@@ -172,7 +172,7 @@ describe("editable imported timelines", () => {
     disposeInstanceModel(b);
     model.dispose();
   });
-  it("turns cubic tracks into editable linear keys and leaves the source untouched", () => {
+  it("keeps cubic tracks as spline keys with their tangents and leaves the source untouched", () => {
     const root = new Group(),
       node = new Group();
     node.name = "node";
@@ -210,10 +210,26 @@ describe("editable imported timelines", () => {
     const at = (time: number) => sampleClip(timeline, clip, time)[0].position;
     expect(at(0)).toEqual([0, 0, 0]);
     expect(at(1)).toEqual([2, 4, 6]);
-    // One key per frame keeps the curve: exact on the grid, close between.
-    expect(at(0.5)[0]).toBeCloseTo(hermite(0.5, 0, 3, 2, 3), 6);
-    expect(at(0.5)[1]).toBeCloseTo(2, 6);
-    expect(at(0.4)[1]).toBeCloseTo(hermite(0.4, 0, 0, 4, 0), 2);
+    // The two original keys stay, as CUBICSPLINE with the GLB's tangents.
+    const sheet = clip.timeline.sheetsById[clip.sheetId] as {
+      sequence: {
+        tracksByObject: Record<
+          string,
+          { trackData: Record<string, { keyframes: Record<string, unknown>[] }> }
+        >;
+      };
+    };
+    const x = Object.values(
+      Object.values(sheet.sequence.tracksByObject)[0]!.trackData,
+    )[0]!.keyframes;
+    expect(x.map((k) => [k.position, k.type, k.inTangent, k.outTangent])).toEqual([
+      [0, "spline", 0, 3],
+      [1, "spline", 3, 0],
+    ]);
+    // So the curve is exact everywhere, not only on a frame grid.
+    expect(at(0.5)[0]).toBeCloseTo(hermite(0.5, 0, 3, 2, 3), 9);
+    expect(at(0.4)[1]).toBeCloseTo(hermite(0.4, 0, 0, 4, 0), 9);
+    expect(at(0.37)[2]).toBeCloseTo(hermite(0.37, 0, 0, 6, 0), 9);
     // A straight line between the ends would give 1.6, not the curve's value.
     expect(Math.abs(at(0.4)[1] - 1.6)).toBeGreaterThan(0.15);
     timeline.dispose();

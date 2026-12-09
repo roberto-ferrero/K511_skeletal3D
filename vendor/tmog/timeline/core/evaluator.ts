@@ -1,4 +1,5 @@
 import {solveCubicBezier} from './easing'
+import {evaluateSplineSegment} from './spline'
 import type {
   EvaluatedSheet,
   SerializableMap,
@@ -36,6 +37,9 @@ export function evaluateTrack(
 
   if (!left.connectedRight || left.type === 'hold') {
     return cloneValue(left.value)
+  }
+  if (left.type === 'spline') {
+    return evaluateSplineSegment(keyframes, rightIndex - 1, time)
   }
 
   const valueProgress = solveCubicBezier(

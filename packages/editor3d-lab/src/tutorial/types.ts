@@ -19,13 +19,24 @@ export type TutorialAction =
   | { kind: "ctrlClick"; target: TutorialTarget }
   | { kind: "doubleClick"; target: TutorialTarget }
   /** Types into a field; the change is committed as the user would. */
-  | { kind: "type"; target: TutorialTarget; value: TutorialText }
+  | {
+      kind: "type";
+      target: TutorialTarget;
+      value: TutorialText;
+      /** Presses Enter after typing, for fields that only commit on it. */
+      submit?: boolean;
+    }
   /** Chooses the option whose value is `value` in a select. */
   | { kind: "select"; target: TutorialTarget; value: string }
   /** Opens the simulated file picker on a file input and chooses `file`. */
   | { kind: "pickFile"; target: TutorialTarget; file: string }
   /** Waits until a target exists (the app finished loading something). */
-  | { kind: "waitFor"; target: TutorialTarget; timeout?: number };
+  | { kind: "waitFor"; target: TutorialTarget; timeout?: number }
+  /**
+   * Scrolls a list from its top until `find` is rendered, with no cursor
+   * or bubble: for lists that only render the rows in view.
+   */
+  | { kind: "scrollTo"; target: TutorialTarget; find: TutorialTarget };
 
 export interface TutorialStep {
   /** Stable id: it names the step's text, `tutorial.<tutorial>.steps.<id>`. */

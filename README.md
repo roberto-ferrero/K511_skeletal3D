@@ -109,8 +109,9 @@ Open [the laboratory](http://127.0.0.1:5110/). No Phoenix, login, database, Dock
 startup, or TMOG API is required. Changes stay in memory; use **Save project** to
 keep them in a file.
 
-The repository is self-contained. Timeline411 (with the patch in
-`docs/handoff/tmog-timeline411.patch` applied), the built TMOG Design System
+The repository is self-contained. Timeline411 (with the patches
+`docs/handoff/tmog-timeline411.patch` and
+`docs/handoff/tmog-timeline411-spline-events.patch` applied, in that order), the built TMOG Design System
 packages and the TimelinePanel/shared modules used by the compatibility tests
 are vendored in `vendor/tmog`, and `vendor/tmog/SOURCE.json` records the TMOG
 commit they came from. No TMOG checkout is needed to run, test or build.

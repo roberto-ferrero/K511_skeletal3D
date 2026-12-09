@@ -35,7 +35,11 @@ export interface TheatreObjectTracksState {
   trackData: Record<string, TheatreBasicKeyframedTrack>
 }
 
-export type TheatreKeyframeType = 'bezier' | 'hold'
+/**
+ * 'spline' is glTF CUBICSPLINE: a Hermite curve through the keys whose
+ * tangents (units per second) are the keys' own, or automatic when absent.
+ */
+export type TheatreKeyframeType = 'bezier' | 'hold' | 'spline'
 
 export type CubicBezierHandles = readonly [number, number, number, number]
 
@@ -48,6 +52,10 @@ export interface TheatreKeyframe {
   handles: [number, number, number, number]
   connectedRight: boolean
   type?: TheatreKeyframeType
+  /** CUBICSPLINE tangent arriving at this key (same shape as value, per second). */
+  inTangent?: SerializableValue
+  /** CUBICSPLINE tangent leaving this key (same shape as value, per second). */
+  outTangent?: SerializableValue
 }
 
 export interface TheatreBasicKeyframedTrack {
@@ -59,6 +67,7 @@ export interface TheatreBasicKeyframedTrack {
 export type EasingPreset =
   | 'linear'
   | 'hold'
+  | 'spline'
   | 'ease'
   | 'easeIn'
   | 'easeOut'
