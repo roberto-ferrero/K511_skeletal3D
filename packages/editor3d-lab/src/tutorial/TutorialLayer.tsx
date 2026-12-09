@@ -37,6 +37,12 @@ import {
   waitForTarget,
 } from "./engine";
 import { tutorials } from "./tutorials";
+/** "2 · De piezas a personaje animado": numbered by its place in the menu. */
+function numberedTitle(t: TFunction, tutorial: Tutorial) {
+  const title = t(`tutorial.tutorials.${tutorial.id}.title`);
+  const n = tutorials.findIndex((item) => item.id === tutorial.id) + 1;
+  return n > 0 ? n + " · " + title : title;
+}
 import type { Tutorial, TutorialAction, TutorialTarget } from "./types";
 import "./tutorial.css";
 
@@ -111,7 +117,7 @@ export function TutorialMenu() {
             data-tutorial={tutorial.id}
           >
             <span className="tutorial-menu-title">
-              {t(`tutorial.tutorials.${tutorial.id}.title`)}
+              {numberedTitle(t, tutorial)}
             </span>
             <span className="tutorial-menu-description">
               {t(`tutorial.tutorials.${tutorial.id}.description`)}
@@ -543,7 +549,7 @@ function TutorialOverlay({
   const { t } = useTranslation();
   const { tutorial, index, phase } = run;
   const base = `tutorial.tutorials.${tutorial.id}`;
-  const title = t(base + ".title");
+  const title = numberedTitle(t, tutorial);
   const step = tutorial.steps[index];
   const chapters = t(base + ".chapters", { returnObjects: true }) as string[];
   const busy = phase === "acting" || phase === "preparing";

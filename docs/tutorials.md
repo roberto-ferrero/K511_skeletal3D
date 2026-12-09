@@ -2,7 +2,8 @@
 
 The **Tutorials** button in the header lists the tutorials shipped with the
 editor, each with its title, a short description and its size (steps and
-chapters). Choosing one asks for confirmation (it starts from an empty project)
+chapters). Titles are numbered by their place in the menu (“2 · De piezas a
+personaje animado”), here and in the playing banner. Choosing one asks for confirmation (it starts from an empty project)
 and enters **Playing tutorial** mode:
 
 - A transparent shield covers the editor: mouse and keyboard do nothing except
@@ -15,7 +16,7 @@ and enters **Playing tutorial** mode:
 - Choosing a file shows a simulated system picker; the file comes from the
   Object library folder (below).
 
-## “Get to know the editor” / «Conoce el editor» (first in the menu)
+## 1 · “Get to know the editor” / «Conoce el editor»
 
 20 bubbles in 5 chapters, no files needed: the header (Tutorials, Save and
 Open project, Undo), the library and instances (it adds a box primitive so
@@ -31,7 +32,7 @@ propiedad a Caja”, “Añadir keyframe a x”, “Editar valor de x”…), Sp
 every language; the box's name follows the language (`shapes.box`). The
 `select` action chooses an option of a select (the property picker).
 
-## “From pieces to animated character” / «De piezas a personaje animado»
+## 2 · “From pieces to animated character” / «De piezas a personaje animado»
 
 28 bubbles in 5 chapters: import `character-piezas.glb`, select its 11 pieces,
 create an Assembly3D from them, build an 11-bone rig (with Mirror) and bind the
@@ -45,7 +46,7 @@ row's disclosure button (“Desplegar objeto upper_arm.L”, Spanish in every
 language). `tests/tutorials.test.ts` checks that both still exist in
 `vendor/tmog/timeline/view/htmlView.ts`.
 
-## “Polish the animation” / «Pulir la animación»
+## 3 · “Polish the animation” / «Pulir la animación»
 
 Continues the previous one: its `setup` replays every action of «De piezas a
 personaje animado» at once, without bubbles (`piezasResult`), and pauses the
