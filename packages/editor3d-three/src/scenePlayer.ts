@@ -21,7 +21,8 @@ export type ClipCue = {
 /** Timeline events of an asset's authored clips, in time order. */
 export function assetClipCues(asset: AssetDefinition): ClipCue[] {
   if (asset.kind !== "assembly") return [];
-  return asset.clips.flatMap((clip) =>
+  // Imported clips carry events once edited here (their GLB stays as is).
+  return [...asset.clips, ...(asset.importedClips ?? [])].flatMap((clip) =>
     getTimelineEventFamilies(
       clip.timeline as unknown as TimelineDocument,
       clip.sheetId,

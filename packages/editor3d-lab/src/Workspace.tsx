@@ -18,6 +18,7 @@ import {
   type RigAnimationController,
 } from "./ImportedTimeline";
 import { ImportedModelInspector } from "./ImportedModelInspector";
+import { ImportedRigInspector, importedHasBones } from "./ImportedRigInspector";
 import { RigInspector } from "./RigInspector";
 import { assetIcon } from "./assetPresentation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -1555,15 +1556,18 @@ export function Workspace({
                   viewport={viewport}
                 />
               )}
-            {importedEditing && (
-              <ImportedComponentInspector
-                component={selectedComponent}
-                mode={componentMode}
-                onMode={setComponentMode}
-                controller={componentController}
-                onBaseChange={updateComponent}
-              />
-            )}
+            {importedEditing &&
+              // Bones are edited in the Rig panel, as in a rig built here.
+              (!importedHasBones(components.nodes) ||
+                (selectedComponent && selectedComponent.kind !== "bone")) && (
+                <ImportedComponentInspector
+                  component={selectedComponent}
+                  mode={componentMode}
+                  onMode={setComponentMode}
+                  controller={componentController}
+                  onBaseChange={updateComponent}
+                />
+              )}
             {editor && candidate?.kind === "assembly" && (
               <EventRules
                 asset={candidate}
@@ -1573,6 +1577,17 @@ export function Workspace({
                     ? definition({ ...candidate, rules })
                     : changeRigAsset({ ...candidate, rules })
                 }
+              />
+            )}
+            {importedEditing && importedHasBones(components.nodes) && (
+              <ImportedRigInspector
+                components={components.nodes}
+                selectedId={componentId}
+                onSelect={selectComponent}
+                mode={componentMode}
+                onMode={setComponentMode}
+                controller={componentController}
+                onBaseChange={updateComponent}
               />
             )}
             {candidate?.kind === "assembly" && !candidate.importedModel && (

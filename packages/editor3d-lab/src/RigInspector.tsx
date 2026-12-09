@@ -686,7 +686,7 @@ function VectorInputs({
     </fieldset>
   );
 }
-function VectorForm({
+export function VectorForm({
   label,
   values,
   action,

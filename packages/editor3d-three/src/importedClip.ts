@@ -26,6 +26,7 @@ import {
   type TimelineDocument,
   type SerializableMap,
   type TheatreKeyframe,
+  timelineEventsObjectKey,
 } from "@tmog/timeline411/core";
 import type { ImportedNodePose } from "./importedAnimation";
 
@@ -144,12 +145,14 @@ export function importClip(
       object.trackIdByPropPath[encoded] = tid;
       if (gltfCubic) {
         const axisIndex = ["x", "y", "z"].indexOf(axis);
-        const keyframes: TheatreKeyframe[] = Array.from(track.times).map((time, index) => ({
-          ...key(time, cubicPart(index, 1, axisIndex)),
-          type: "spline" as const,
-          inTangent: cubicPart(index, 0, axisIndex),
-          outTangent: cubicPart(index, 2, axisIndex),
-        }));
+        const keyframes: TheatreKeyframe[] = Array.from(track.times).map(
+          (time, index) => ({
+            ...key(time, cubicPart(index, 1, axisIndex)),
+            type: "spline" as const,
+            inTangent: cubicPart(index, 0, axisIndex),
+            outTangent: cubicPart(index, 2, axisIndex),
+          }),
+        );
         // Before its first key a glTF channel holds the first value.
         if (track.times[0]! > 0)
           keyframes.unshift(key(0, cubicPart(0, 1, axisIndex), true));
@@ -294,75 +297,134 @@ export function keyImportedComponent(
   input: Transform,
   resolve?: (path: number[]) => Transform | undefined,
 ) {
-  const transform = transformSchema.parse(input),
-    next = withComponent(clip, component);
+  return keyImportedComponents(
+    timeline,
+    clip,
+    [{ component, channels: [channel], transform: input }],
+    resolve,
+    "Key component " + channel,
+  );
+}
+/** Channels of a component that already have tracks in the clip. */
+export function importedTrackedChannels(
+  timeline: Timeline411,
+  clip: ImportedClip,
+  component: ImportedComponent,
+): (keyof Transform)[] {
+  const binding = clip.bindings.find(
+    (b) => importedNodeId(b.nodePath) === component.id,
+  );
+  if (!binding || !hasTimelineObject(timeline, clip.sheetId, binding.objectKey))
+    return [];
+  return (["position", "rotation", "scale"] as const).filter((channel) =>
+    hasTransformChannel(timeline, clip.sheetId, binding.objectKey, channel),
+  );
+}
+/**
+ * Keys several components at the playhead as one undoable step: each entry's
+ * channels take the values of its transform.
+ */
+export function keyImportedComponents(
+  timeline: Timeline411,
+  clip: ImportedClip,
+  entries: readonly {
+    component: ImportedComponent;
+    channels: readonly (keyof Transform)[];
+    transform: Transform;
+  }[],
+  resolve?: (path: number[]) => Transform | undefined,
+  label = "Key pose",
+) {
+  let next = clip;
+  const keyed = entries.map((entry) => {
+    const bound = withComponent(next, entry.component);
+    next = bound.clip;
+    return {
+      ...entry,
+      key: bound.key,
+      // Poses may carry extra fields (a node path): keep the transform.
+      transform: transformSchema.parse({
+        position: entry.transform.position,
+        rotation: entry.transform.rotation,
+        scale: entry.transform.scale,
+      }),
+    };
+  });
   const time = timeline.getPlayer(clip.sheetId).position;
   const vector = (v: number[]) => ({ x: v[0], y: v[1], z: v[2] });
-  const value =
-    channel === "rotation"
-      ? { ...vector(transform.rotation), w: transform.rotation[3] }
-      : vector(transform[channel]);
-  const rest =
-    channel === "rotation"
-      ? {
-          ...vector(component.transform.rotation),
-          w: component.transform.rotation[3],
+  timeline.store.transaction(label, (tx) => {
+    for (const { component, channels, transform, key } of keyed) {
+      tx.ensureObject({ sheetId: clip.sheetId, objectKey: key });
+      for (const channel of channels) {
+        const value =
+          channel === "rotation"
+            ? { ...vector(transform.rotation), w: transform.rotation[3] }
+            : vector(transform[channel]);
+        const rest =
+          channel === "rotation"
+            ? {
+                ...vector(component.transform.rotation),
+                w: component.transform.rotation[3],
+              }
+            : vector(component.transform[channel]);
+        for (const path of channel === "rotation"
+          ? [[channel]]
+          : ["x", "y", "z"].map((axis) => [channel, axis])) {
+          const address = { sheetId: clip.sheetId, objectKey: key, path };
+          const before =
+            timeline.document.sheetsById[clip.sheetId].sequence?.tracksByObject[
+              key
+            ];
+          const previousId = before?.trackIdByPropPath[JSON.stringify(path)];
+          const trackId = tx.sequenceProperty(address);
+          const currentValue =
+            channel === "rotation"
+              ? value
+              : (value as Record<string, number>)[path[1]!];
+          const restValue =
+            channel === "rotation"
+              ? rest
+              : (rest as Record<string, number>)[path[1]!];
+          if (!previousId && time > 0)
+            tx.addKeyframe(
+              { ...address, trackId },
+              {
+                position: 0,
+                value: restValue,
+                initial: true,
+                connectedRight: true,
+                type: "bezier",
+                handles: [0, 0, 1, 1],
+              },
+            );
+          const existing = previousId
+            ? before!.trackData[previousId].keyframes.find(
+                (k) => Math.abs(k.position - time) < 1e-6,
+              )
+            : undefined;
+          if (existing)
+            tx.updateKeyframe(
+              { ...address, trackId, keyframeId: existing.id },
+              { value: currentValue },
+            );
+          else
+            tx.addKeyframe(
+              { ...address, trackId },
+              {
+                position: time,
+                value: currentValue,
+                ...(time === 0 ? { initial: true } : {}),
+                connectedRight: true,
+                type: "bezier",
+                handles: [0, 0, 1, 1],
+              },
+            );
         }
-      : vector(component.transform[channel]);
-  timeline.store.transaction("Key component " + channel, (tx) => {
-    tx.ensureObject({ sheetId: clip.sheetId, objectKey: next.key });
-    for (const path of channel === "rotation"
-      ? [[channel]]
-      : ["x", "y", "z"].map((axis) => [channel, axis])) {
-      const address = { sheetId: clip.sheetId, objectKey: next.key, path };
-      const before =
-        timeline.document.sheetsById[clip.sheetId].sequence?.tracksByObject[
-          next.key
-        ];
-      const previousId = before?.trackIdByPropPath[JSON.stringify(path)];
-      const trackId = tx.sequenceProperty(address);
-      const currentValue =
-        channel === "rotation" ? value : value[path[1] as "x" | "y" | "z"];
-      const restValue =
-        channel === "rotation" ? rest : rest[path[1] as "x" | "y" | "z"];
-      if (!previousId && time > 0)
-        tx.addKeyframe(
-          { ...address, trackId },
-          {
-            position: 0,
-            value: restValue,
-            initial: true,
-            connectedRight: true,
-            type: "bezier",
-            handles: [0, 0, 1, 1],
-          },
-        );
-      const existing = previousId
-        ? before!.trackData[previousId].keyframes.find(
-            (k) => Math.abs(k.position - time) < 1e-6,
-          )
-        : undefined;
-      if (existing)
-        tx.updateKeyframe(
-          { ...address, trackId, keyframeId: existing.id },
-          { value: currentValue },
-        );
-      else
-        tx.addKeyframe(
-          { ...address, trackId },
-          {
-            position: time,
-            value: currentValue,
-            ...(time === 0 ? { initial: true } : {}),
-            connectedRight: true,
-            type: "bezier",
-            handles: [0, 0, 1, 1],
-          },
-        );
+      }
     }
   });
-  registerImported(timeline, next.clip, resolve);
-  return next.clip;
+  registerImported(timeline, next, resolve);
+  return next;
 }
 export function clipSnapshot(
   clip: ImportedClip,
@@ -388,6 +450,14 @@ export function validateClipTimeline(
   for (const [objectKey, object] of Object.entries(
     sheet.sequence?.tracksByObject ?? {},
   )) {
+    // Timeline events (cues that rules react to) are kept with the clip.
+    if (objectKey === timelineEventsObjectKey) {
+      for (const trackId of Object.values(object.trackIdByPropPath))
+        for (const key of object.trackData[trackId].keyframes)
+          if (typeof key.value !== "string")
+            throw new Error("Invalid timeline event.");
+      continue;
+    }
     if (!bindings.has(objectKey))
       throw new Error("This timeline only supports bound transform tracks.");
     for (const [encoded, trackId] of Object.entries(object.trackIdByPropPath)) {

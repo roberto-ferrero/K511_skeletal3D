@@ -80,25 +80,37 @@ it("exposes imported components, edits Base and Animation independently, and iso
     <EditorLab documentStore={store} resourceRepository={resources} />,
   );
   await user.dblClick(library().getByRole("treeitem", { name: "Character" }));
-  await user.click(await screen.findByRole("treeitem", { name: "Tip" }));
+  // Bones are edited in the Rig panel, as in a rig built in the editor.
+  await user.click(
+    (await screen.findAllByRole("treeitem", { name: "Tip" }))[0]!,
+  );
+  const rig = () => within(screen.getByRole("region", { name: "Rig" }));
   const inspector = () =>
     within(screen.getByRole("region", { name: "Imported component" }));
-  await user.click(inspector().getByRole("button", { name: "Rest" }));
-  const x = inspector().getByRole("textbox", { name: "Position X" });
-  fireEvent.focus(x);
-  fireEvent.change(x, { target: { value: "0.5" } });
-  fireEvent.keyDown(x, { key: "Enter" });
-  await user.click(button("Save Asset"));
   expect(
-    store.document.assets[0].kind === "assembly" &&
-      store.document.assets[0].importedModel?.overrides?.[0].transform
-        ?.position,
-  ).toEqual([0.5, 1, 0]);
-  await user.click(inspector().getByRole("button", { name: "Pose" }));
-  const z = inspector().getByRole("textbox", { name: "Rotation Z" });
-  fireEvent.focus(z);
+    screen.queryByRole("region", { name: "Imported component" }),
+  ).toBeNull();
+  await user.click(rig().getByRole("button", { name: "Skeleton" }));
+  const restZ = rig().getByRole("textbox", {
+    name: "Rest rotation · degrees Z",
+  });
+  fireEvent.change(restZ, { target: { value: "90" } });
+  await user.click(rig().getByRole("button", { name: "Apply rest edit" }));
+  await user.click(button("Save Asset"));
+  const rest = () => {
+    const asset = store.document.assets[0];
+    return (
+      asset.kind === "assembly" &&
+      asset.importedModel?.overrides?.[0].transform?.rotation.map(
+        (v) => Math.round(v * 1e4) / 1e4,
+      )
+    );
+  };
+  expect(rest()).toEqual([0, 0, 0.7071, 0.7071]);
+  await user.click(rig().getByRole("button", { name: "Pose" }));
+  const z = rig().getByRole("textbox", { name: "FK rotation · degrees Z" });
   fireEvent.change(z, { target: { value: "30" } });
-  fireEvent.keyDown(z, { key: "Enter" });
+  await user.click(rig().getByRole("button", { name: "Apply pose" }));
   await waitFor(() => expect(button("Save animation")).toBeEnabled());
   await user.click(button("Save animation"));
   await user.click(button("Save Asset"));
@@ -106,10 +118,8 @@ it("exposes imported components, edits Base and Animation independently, and iso
   expect(
     asset.kind === "assembly" && asset.importedClips?.[0].timeline,
   ).toBeTruthy();
-  expect(
-    asset.kind === "assembly" &&
-      asset.importedModel?.overrides?.[0].transform?.rotation,
-  ).toEqual([0, 0, 0, 1]);
+  // The pose is keyed in the clip; the rest stays as edited.
+  expect(rest()).toEqual([0, 0, 0.7071, 0.7071]);
   expect(
     view.container.querySelectorAll(".k411-timeline-tree-row--track"),
   ).toHaveLength(0);
@@ -122,6 +132,6 @@ it("exposes imported components, edits Base and Animation independently, and iso
   ).toBeInTheDocument();
   await user.click(screen.getByTitle("Parent component"));
   expect(
-    await screen.findByRole("treeitem", { name: "Tip" }),
+    (await screen.findAllByRole("treeitem", { name: "Tip" }))[0],
   ).toBeInTheDocument();
 }, 20000);

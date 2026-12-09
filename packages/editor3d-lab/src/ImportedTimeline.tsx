@@ -25,11 +25,18 @@ import {
   type AssetClip,
   type AssetClipEntry,
   type ResourceRepository,
+  type Transform,
 } from "@k511/core";
 import {
   addImportedComponent,
   keyImportedComponent,
+  keyImportedComponents,
+  importedTrackedChannels,
   importedNodeId,
+  importedNodePose,
+  copyImportedPose,
+  pastedImportedRotations,
+  type ImportedPoseCopy,
   type ImportedComponent,
   addInstanceToTimeline,
   createInstanceTimeline,
@@ -76,6 +83,8 @@ type RigProps = {
 };
 /** Survives switching clips and assets, so a pose can be reused elsewhere. */
 let copiedPose: RigPose | null = null;
+/** The same for imported skeletons: bone rotations by bone name. */
+let copiedImportedPose: ImportedPoseCopy | null = null;
 type Props = RigProps & {
   /** Scene has no occurrences, so it cannot own a default clip. */
   allowDefault?: boolean;
@@ -478,6 +487,12 @@ function ClipEditor(props: ClipEditorProps) {
     poses: new Map(),
   });
   const componentListeners = useRef(new Set<() => void>());
+  /**
+   * Imported bones posed by hand without a key (auto-key off). They stay
+   * until the playhead moves, as for authored rigs; untracked ones stay.
+   */
+  const held = useRef(new Map<string, Transform>());
+  const heldAt = useRef(0);
   const resolveComponent = (path: number[]) =>
     latest.current.components?.find((c) => c.id === importedNodeId(path))
       ?.transform;
@@ -522,6 +537,69 @@ function ClipEditor(props: ClipEditorProps) {
       setError("");
     } catch (error) {
       setError(error instanceof Error ? t(error.message) : String(error));
+    }
+  }
+  const importedBones = isImportedClip(clip)
+    ? (props.components ?? []).filter((c) => c.kind === "bone")
+    : [];
+  /** The pose an imported component shows now (keys, then hand edits). */
+  const importedPose = (component: ImportedComponent) =>
+    held.current.get(component.id) ??
+    componentSnapshot.current.poses.get(component.id) ??
+    component.transform;
+  /** Keys these imported bones' rotations (and tracked channels) as one step. */
+  function keyImported(
+    bones: readonly ImportedComponent[],
+    pose: (bone: ImportedComponent) => Transform,
+  ) {
+    const timeline = runtime.current;
+    if (!timeline || !isImportedClip(draft.current) || !bones.length) return;
+    try {
+      timeline.getPlayer(clip.sheetId).pause();
+      const current = draft.current;
+      draft.current = keyImportedComponents(
+        timeline,
+        current,
+        bones.map((component) => ({
+          component,
+          channels: [
+            ...new Set<keyof Transform>([
+              "rotation",
+              ...importedTrackedChannels(timeline, current, component),
+            ]),
+          ],
+          transform: pose(component),
+        })),
+        resolveComponent,
+        "Insert pose",
+      );
+      for (const bone of bones) held.current.delete(bone.id);
+      viewRef.current?.refreshLabels();
+      showSelection(true);
+      preview();
+      refresh((v) => v + 1);
+      setError("");
+    } catch (error) {
+      setError(error instanceof Error ? t(error.message) : String(error));
+    }
+  }
+  function pasteImported(mirrored: boolean) {
+    if (!copiedImportedPose) return;
+    const rotations = pastedImportedRotations(
+      importedBones,
+      copiedImportedPose,
+      mirrored,
+    );
+    const bones = importedBones.filter((bone) => rotations.has(bone.id));
+    const pose = (bone: ImportedComponent) => ({
+      ...importedPose(bone),
+      rotation: rotations.get(bone.id)!,
+    });
+    if (autoKey) keyImported(bones, pose);
+    else {
+      for (const bone of bones) held.current.set(bone.id, pose(bone));
+      heldAt.current = runtime.current?.getPlayer(clip.sheetId).position ?? 0;
+      preview();
     }
   }
   // Children whose clips the "animation" channel can play.
@@ -578,9 +656,20 @@ function ClipEditor(props: ClipEditorProps) {
     try {
       if (instanceId && isImportedClip(current)) {
         const base = latest.current.componentMode === "base";
-        const poses = base
+        const sampled = base
           ? []
           : sampleClip(timeline, current, undefined, resolveComponent);
+        const byId = new Map(
+          sampled.map((p) => [importedNodeId(p.nodePath), p] as const),
+        );
+        if (!base)
+          for (const [id, transform] of held.current) {
+            const component = latest.current.components?.find(
+              (c) => c.id === id,
+            );
+            if (component) byId.set(id, importedNodePose(component, transform));
+          }
+        const poses = [...byId.values()];
         latest.current.viewport?.setImportedPose(
           instanceId,
           base ? null : poses,
@@ -680,9 +769,9 @@ function ClipEditor(props: ClipEditorProps) {
           )?.name ?? key
         );
       },
-      // Clips authored here keep their timeline events (cues that rules
-      // react to); imported clips stay transform-only, like their GLB.
-      showEvents: !isImportedClip(clip),
+      // Timeline events (cues that rules react to). Imported clips keep
+      // theirs with the clip's edits here; the GLB is not changed.
+      showEvents: true,
       virtualizeRows: true,
       initiallyCollapsed: true,
       deferCollapsedContent: true,
@@ -722,7 +811,23 @@ function ClipEditor(props: ClipEditorProps) {
     };
     const off = timeline.on("document:change", changed);
     const offPreview = timeline.on("document:preview", changed);
-    const evaluation = timeline.subscribeEvaluation(clip.sheetId, preview);
+    const evaluation = timeline.subscribeEvaluation(clip.sheetId, () => {
+      const current = draft.current;
+      if (
+        isImportedClip(current) &&
+        held.current.size &&
+        timeline.getPlayer(clip.sheetId).position !== heldAt.current
+      )
+        for (const id of [...held.current.keys()]) {
+          const component = latest.current.components?.find((c) => c.id === id);
+          if (
+            !component ||
+            importedTrackedChannels(timeline, current, component).length
+          )
+            held.current.delete(id);
+        }
+      preview();
+    });
     if (isImportedClip(clip)) {
       const controller: ComponentAnimationController = {
         subscribe: (listener) => {
@@ -731,9 +836,21 @@ function ClipEditor(props: ClipEditorProps) {
         },
         getSnapshot: () => componentSnapshot.current,
         pause: () => timeline.getPlayer(clip.sheetId).pause(),
+        resetPose: () => {
+          held.current.clear();
+          preview();
+        },
         edit: (component, channel, transform) => {
           if (!isImportedClip(draft.current)) return;
           timeline.getPlayer(clip.sheetId).pause();
+          if (!autoKeyRef.current) {
+            // Auto-key off: pose by hand; Insert pose records it.
+            held.current.set(component.id, transform);
+            heldAt.current = timeline.getPlayer(clip.sheetId).position;
+            preview();
+            return;
+          }
+          held.current.delete(component.id);
           draft.current = keyImportedComponent(
             timeline,
             draft.current,
@@ -793,10 +910,14 @@ function ClipEditor(props: ClipEditorProps) {
     props.rigSelection?.id,
   ]);
   // Entering Pose shows the animated pose at the playhead.
-  const posing = Boolean(props.rigPose);
+  const rigPosing = Boolean(props.rigPose);
   useEffect(() => {
-    if (posing) preview();
-  }, [posing]);
+    if (rigPosing) preview();
+  }, [rigPosing]);
+  /** Pose tools apply: the rig is in Pose, or the imported skeleton too. */
+  const posing = isImportedClip(clip)
+    ? props.componentMode !== "base"
+    : rigPosing;
   const labels = JSON.stringify(instances.map((i) => [i.id, i.name]));
   useEffect(() => {
     viewRef.current?.refreshLabels();
@@ -905,7 +1026,7 @@ function ClipEditor(props: ClipEditorProps) {
               )}
             </Button>
           }
-          {rig && (
+          {(rig || importedBones.length > 0) && (
             <>
               <Button
                 size="xs"
@@ -921,25 +1042,32 @@ function ClipEditor(props: ClipEditorProps) {
                 size="xs"
                 variant="ghost"
                 data-tour="insert-pose"
-                disabled={!props.rigPose || !runtime.current}
+                disabled={!posing || !runtime.current}
                 title={t(
-                  props.rigPose
+                  posing
                     ? "animation.insertPoseHint"
                     : "animation.insertPoseNeedsPose",
                 )}
-                onClick={() =>
-                  props.rigPose && keyRig(keyableRigTargets(rig), props.rigPose)
-                }
+                onClick={() => {
+                  if (!rig) keyImported(importedBones, importedPose);
+                  else if (props.rigPose)
+                    keyRig(keyableRigTargets(rig), props.rigPose);
+                }}
               >
                 {t("animation.insertPose")}
               </Button>
               <Button
                 size="xs"
                 variant="ghost"
-                disabled={!props.rigPose}
+                disabled={!posing}
                 title={t("animation.copyPoseHint")}
                 onClick={() => {
-                  copiedPose = structuredClone(props.rigPose!);
+                  if (rig) copiedPose = structuredClone(props.rigPose!);
+                  else
+                    copiedImportedPose = copyImportedPose(
+                      importedBones,
+                      importedPose,
+                    );
                   refresh((v) => v + 1);
                 }}
               >
@@ -950,13 +1078,14 @@ function ClipEditor(props: ClipEditorProps) {
                   key={String(mirrored)}
                   size="xs"
                   variant="ghost"
-                  disabled={!props.rigPose || !copiedPose}
+                  disabled={!posing || !(rig ? copiedPose : copiedImportedPose)}
                   title={t(
                     mirrored
                       ? "animation.pasteMirroredHint"
                       : "animation.pastePoseHint",
                   )}
                   onClick={() => {
+                    if (!rig) return pasteImported(mirrored);
                     if (!copiedPose || !props.rigPose) return;
                     const source = mirrored
                       ? mirrorRigPose(rig, copiedPose)

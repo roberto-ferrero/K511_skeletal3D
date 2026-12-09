@@ -44,3 +44,5 @@ export * from "./nestedPlayback";
 export * from "./rigClip";
 export * from "./rigExport";
 export * from "./scenePlayer";
+
+export * from "./importedPose";

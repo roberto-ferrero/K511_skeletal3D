@@ -14,6 +14,8 @@ export type ComponentAnimationController = {
   subscribe(listener: () => void): () => void;
   getSnapshot(): ComponentAnimationSnapshot;
   pause(): void;
+  /** Drops the bones posed by hand without a key. */
+  resetPose(): void;
   edit(
     component: ImportedComponent,
     channel: keyof Transform,

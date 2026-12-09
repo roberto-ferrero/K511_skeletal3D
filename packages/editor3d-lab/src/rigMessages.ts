@@ -60,6 +60,12 @@ export const rigMessages = {
     referenceError:
       "Remove child bones, bindings and chains before deleting this bone.",
     selectionHint: "Select a bone or control in the tree or viewport.",
+    importedRestHint:
+      "Skeleton edits the rest of the imported bones, saved with this asset. The GLB file is not changed.",
+    importedPoseHint:
+      "Pose the bones over the open animation. With Auto-key on, each change records a key; Reset pose drops changes without a key.",
+    importedPosition: "Position",
+    applyPosition: "Apply position",
     previewOnly:
       "With an animation open and Auto-key on, pose edits record keyframes at the playhead. Otherwise the pose is a preview.",
     endpoint: "Rest endpoint",
@@ -126,6 +132,12 @@ export const rigMessages = {
     referenceError:
       "Elimina los hijos, vínculos y cadenas antes de borrar este hueso.",
     selectionHint: "Selecciona un hueso o control en el árbol o en el visor.",
+    importedRestHint:
+      "Esqueleto edita el reposo de los huesos importados y se guarda con este asset. El archivo GLB no cambia.",
+    importedPoseHint:
+      "Posa los huesos sobre la animación abierta. Con Auto-key, cada cambio graba un keyframe; Restablecer pose descarta los cambios sin keyframe.",
+    importedPosition: "Posición",
+    applyPosition: "Aplicar posición",
     previewOnly:
       "Con una animación abierta y Auto-key activado, cada cambio de pose graba un keyframe en el playhead. Si no, la pose es solo una vista previa.",
     endpoint: "Extremo de reposo",

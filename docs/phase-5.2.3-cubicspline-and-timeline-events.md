@@ -36,8 +36,9 @@ The tutorial «Pulir la animación» walks through both
 
 - Clips authored in the editor show Timeline411's **Eventos** group: event
   families (`+` on the row) and cues on them (the family row's keyframe
-  button), with a label and an optional JSON payload. Imported clips stay
-  transform-only, like their GLB.
+  button), with a label and an optional JSON payload. Imported clips show
+  it too since 2026-12-09: their events are saved with the clip's edits and the
+  GLB is not changed.
 - Authored clips accept the event track in validation and evaluation.
 - **Rules.** The asset's event rules list each cue as a source:
   `"Saludo" pasa por «pico»`. A rule whose cue was deleted keeps its data and
