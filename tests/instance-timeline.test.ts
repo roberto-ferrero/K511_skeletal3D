@@ -114,7 +114,9 @@ describe("instance timeline bindings", () => {
         .position[0],
     ).toBe(9);
     expect(restored.instances[0].transform.position[0]).toBe(1);
-    expect(restored.assets[1].clips![0]).toEqual(saved);
+    expect((restored.assets[1] as { clips?: unknown[] }).clips![0]).toEqual(
+      saved,
+    );
     reopened.dispose();
     timeline.dispose();
   });

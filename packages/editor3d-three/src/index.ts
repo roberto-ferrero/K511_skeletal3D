@@ -47,3 +47,5 @@ export * from "./scenePlayer";
 
 export * from "./importedPose";
 export * from "./rigSkin";
+export { PathView, pathLine } from "./pathView";
+export type { PathSelection, PathViewportState } from "./pathView";

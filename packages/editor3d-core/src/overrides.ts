@@ -42,7 +42,8 @@ export function editableProperty(
     return property;
   if (
     value.target.kind === "root" &&
-    (asset.kind === "mesh" || Boolean(asset.importedModel)) &&
+    (asset.kind === "mesh" ||
+      (asset.kind === "assembly" && Boolean(asset.importedModel))) &&
     ["color", "roughness", "metalness"].includes(property)
   )
     return property;
@@ -149,6 +150,7 @@ export function listOverrideTargets(
   const result: OverrideTarget[] = [];
   function visit(id: string, path: string[], names: string[]) {
     const asset = assets.find((a) => a.id === id)!;
+    if (asset.kind === "path") return;
     if (asset.kind === "mesh" || asset.importedModel)
       result.push({
         target: { kind: "root", occurrenceIds: path },

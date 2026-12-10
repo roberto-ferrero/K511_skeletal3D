@@ -22,7 +22,9 @@ import {
   Object3D,
   Raycaster,
   SkinnedMesh,
+  type Line,
 } from "three";
+import { pathLine } from "./pathView";
 import {
   parseProject,
   editableProperty,
@@ -95,6 +97,13 @@ export class SceneGraph {
   private readonly baseColors = new WeakMap<Material, Color>();
   private readonly appliedColors = new Map<string, string | undefined>();
   private disposed = false;
+  /** Path curves are guides: shown while editing, hidden while testing. */
+  private pathsVisible = true;
+  private pathLines = new Set<Line>();
+  setPathsVisible(visible: boolean) {
+    this.pathsVisible = visible;
+    for (const line of this.pathLines) line.visible = visible;
+  }
   constructor(
     document: ProjectDocument,
     private readonly models?: ResourceModels,
@@ -122,6 +131,7 @@ export class SceneGraph {
       if (visited.has(id)) return;
       visited.add(id);
       const asset = assets.get(id)!;
+      if (asset.kind === "path") return;
       if (asset.kind === "mesh") {
         if (asset.source.type === "resource")
           resources.add(asset.source.resourceId);
@@ -144,16 +154,18 @@ export class SceneGraph {
       const dependency =
         asset.kind === "assembly"
           ? asset.nodes.map((node) => fingerprint(node.assetId))
-          : asset.source.type === "resource"
-            ? [
-                this.models?.revision(asset.source.resourceId),
-                document.resources.find(
-                  (resource) =>
-                    asset.source.type === "resource" &&
-                    resource.id === asset.source.resourceId,
-                ),
-              ]
-            : [];
+          : asset.kind === "path"
+            ? []
+            : asset.source.type === "resource"
+              ? [
+                  this.models?.revision(asset.source.resourceId),
+                  document.resources.find(
+                    (resource) =>
+                      asset.source.type === "resource" &&
+                      resource.id === asset.source.resourceId,
+                  ),
+                ]
+              : [];
       const result = JSON.stringify([asset, dependency, this.models?.version]);
       fingerprints.set(id, result);
       return result;
@@ -276,6 +288,17 @@ export class SceneGraph {
         path,
         asset.importedModel.overrides,
       );
+    }
+    if (asset.kind === "path") {
+      const line = pathLine(asset);
+      line.visible = this.pathsVisible;
+      this.pathLines.add(line);
+      this.identities.set(line, {
+        instanceId,
+        address: { kind: "root", occurrenceIds: [...path] },
+      });
+      content.add(line);
+      return;
     }
     if (asset.kind === "mesh") {
       if (asset.elements) {
@@ -636,10 +659,13 @@ export class SceneGraph {
   }
   pick(raycaster: Raycaster): SceneTarget | null {
     this.root.updateWorldMatrix(true, true);
+    const threshold = raycaster.params.Line.threshold;
+    raycaster.params.Line.threshold = 0.08;
     const hits = raycaster.intersectObjects(
-      this.meshes.filter(isWorldVisible),
+      [...this.meshes, ...this.pathLines].filter(isWorldVisible),
       false,
     );
+    raycaster.params.Line.threshold = threshold;
     const identity = hits[0] && this.identities.get(hits[0].object);
     return identity
       ? {
@@ -689,6 +715,11 @@ export class SceneGraph {
     this.meshes = this.meshes.filter(
       (mesh) => this.identities.get(mesh)?.instanceId !== id,
     );
+    for (const line of this.pathLines)
+      if (this.identities.get(line)?.instanceId === id) {
+        line.geometry.dispose();
+        this.pathLines.delete(line);
+      }
     for (const [key, object] of this.targets)
       if (this.identities.get(object)?.instanceId === id)
         this.targets.delete(key);

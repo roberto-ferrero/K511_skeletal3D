@@ -28,7 +28,7 @@ export function assetAnimations(
   asset: AssetDefinition,
   sources: readonly AssetClipEntry[] = [],
 ): AssetClipEntry[] {
-  if (asset.kind === "mesh") return [];
+  if (asset.kind !== "assembly") return [];
   if (!importedResource(asset))
     return (asset.clips ?? []).map((clip) => ({
       id: clip.id,
@@ -103,7 +103,7 @@ export function emptyAnimation(
   id: string,
   name: string,
 ): AssetClip {
-  if (asset.kind === "mesh") throw new Error("animation.meshScope");
+  if (asset.kind !== "assembly") throw new Error("animation.meshScope");
   const common = {
     id,
     name,
@@ -139,7 +139,7 @@ export function putAnimation(
   asset: AssetDefinition,
   clip: AssetClip,
 ): AssetDefinition {
-  if (asset.kind === "mesh") throw new Error("animation.meshScope");
+  if (asset.kind !== "assembly") throw new Error("animation.meshScope");
   if (isImportedClip(clip)) {
     if (
       asset.kind !== "assembly" ||
@@ -167,7 +167,7 @@ export function editAnimationCollection(
   entries: readonly AssetClipEntry[],
   edit: AnimationCollectionEdit,
 ): AssetDefinition {
-  if (asset.kind === "mesh") throw new Error("animation.meshScope");
+  if (asset.kind !== "assembly") throw new Error("animation.meshScope");
   if (edit.type === "create" || edit.type === "duplicate") {
     const id = edit.type === "create" ? edit.id : edit.newId;
     if (

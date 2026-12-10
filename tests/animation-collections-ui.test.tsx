@@ -111,7 +111,9 @@ describe("animation collection UI", () => {
       ),
     );
     await nameDialog(user, "New animation", "Wave");
-    expect(store.document.assets[0].clips).toEqual([]);
+    expect((store.document.assets[0] as { clips?: unknown[] }).clips).toEqual(
+      [],
+    );
     expect(
       screen.getByRole("treeitem", { name: "Wave", selected: true }),
     ).toBeInTheDocument();

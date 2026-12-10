@@ -44,6 +44,7 @@ import {
   hasTimelineObject,
   instanceClipSnapshot,
   sampleInstanceTimeline,
+  followsPath,
   instanceKeyedAt,
   keyInstanceTransform,
   decodeGlb,
@@ -650,6 +651,24 @@ function ClipEditor(props: ClipEditorProps) {
     latestSchedulable.current
       .find((item) => item.instance.id === instanceId)
       ?.clips.map((c) => ({ id: c.id, name: c.name })) ?? [];
+  // Paths placed next to each object, which its path channel can follow.
+  const pathsOf = (instanceId: string) =>
+    latest.current.instances
+      .filter(
+        (i) =>
+          i.id !== instanceId &&
+          props.assets.find((a) => a.id === i.assetId)?.kind === "path",
+      )
+      .map((i) => ({ id: i.id, name: i.name }));
+  const pathResolver = (id: string) => {
+    const instance = latest.current.instances.find((i) => i.id === id);
+    const asset = latestAssets.current.find((a) => a.id === instance?.assetId);
+    return instance && asset?.kind === "path"
+      ? { asset, transform: instance.transform }
+      : undefined;
+  };
+  const latestAssets = useRef(props.assets);
+  latestAssets.current = props.assets;
   const latestSchedulable = useRef(schedulable);
   latestSchedulable.current = schedulable;
   function restore() {
@@ -716,6 +735,7 @@ function ClipEditor(props: ClipEditorProps) {
           timeline,
           current,
           (id) => latest.current.instances.find((i) => i.id === id)?.transform,
+          pathResolver,
         );
         if (
           poses.some(
@@ -768,6 +788,7 @@ function ClipEditor(props: ClipEditorProps) {
             (id) =>
               latest.current.instances.find((i) => i.id === id)?.transform,
             clipsOf,
+            pathsOf,
           );
     } catch (error) {
       setError(String(error));
@@ -937,6 +958,8 @@ function ClipEditor(props: ClipEditorProps) {
           timeline &&
             !isImportedClip(current) &&
             !timeline.getPlayer(current.sheetId).playing &&
+            // On a path the gizmo would fight the path: key it in the timeline.
+            !followsPath(timeline, current, id) &&
             instanceKeyedAt(timeline, current, id).length,
         );
       },
@@ -1061,6 +1084,7 @@ function ClipEditor(props: ClipEditorProps) {
                         latest.current.instances.find((i) => i.id === id)
                           ?.transform,
                       clipsOf,
+                      pathsOf,
                     );
                   }
                   viewRef.current?.refreshLabels();

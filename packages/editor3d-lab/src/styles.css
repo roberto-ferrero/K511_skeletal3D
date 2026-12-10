@@ -1323,3 +1323,48 @@ input {
   gap: 6px;
   margin: 8px 0;
 }
+
+/* Path editor: same layout as the rig inspector. */
+.path-inspector {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  border: 1px solid var(--panel-border);
+  min-width: 0;
+}
+.path-inspector > :not(.k511-panel-header) {
+  margin-inline: 10px;
+}
+.path-inspector > :last-child {
+  margin-bottom: 10px;
+}
+.path-inspector fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.path-inspector h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.path-inspector legend {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.path-part {
+  all: unset;
+  cursor: pointer;
+  border-bottom: 1px dashed transparent;
+}
+.path-part[aria-pressed="true"] {
+  color: #ffd15a;
+  border-bottom-color: currentColor;
+}
+.path-inspector input {
+  min-width: 0;
+}

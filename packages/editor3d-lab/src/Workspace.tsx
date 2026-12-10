@@ -21,6 +21,7 @@ import { ImportedModelInspector } from "./ImportedModelInspector";
 import { PanelHelp } from "./PanelHelp";
 import { ImportedRigInspector, importedHasBones } from "./ImportedRigInspector";
 import { RigInspector } from "./RigInspector";
+import { PathInspector } from "./PathInspector";
 import { assetIcon } from "./assetPresentation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Input, Select, Modal } from "@tmog/react";
@@ -68,6 +69,8 @@ import {
   type RigPose,
   type RigSelection,
   type RigViewportState,
+  type PathSelection,
+  type PathViewportState,
   type SceneViewport,
   type ViewportContext,
   type ViewState,
@@ -175,6 +178,9 @@ export function Workspace({
   const pending = instancePending || rigPending || timelinePending || opening;
   const [rigPose, setRigPose] = useState<RigPose | null>(null);
   const [rigSelection, setRigSelection] = useState<RigSelection | null>(null);
+  const [pathSelection, setPathSelection] = useState<PathSelection | null>(
+    null,
+  );
   // Test mode runs the event rules against the scene without editing it.
   const [testing, setTesting] = useState(false);
   const [testEvent, setTestEvent] = useState("");
@@ -203,7 +209,8 @@ export function Workspace({
           document,
           editor.draft.meshInitial!,
         )
-      : editor.draft.definition.importedModel
+      : editor.draft.definition.kind === "path" ||
+          editor.draft.definition.importedModel
         ? editor.draft.definition
         : { ...editor.draft.definition, nodes: document.instances }
     : null;
@@ -251,7 +258,7 @@ export function Workspace({
               (o) => !editableProperty(document.assets, n.assetId, o),
             ),
           )
-        : Boolean(a.material.textureResourceId),
+        : a.kind === "mesh" && Boolean(a.material.textureResourceId),
     );
   const primitiveEditing = Boolean(editor && candidate?.kind === "mesh");
   useEffect(() => {
@@ -391,7 +398,7 @@ export function Workspace({
     else go(next);
   }
   function openLibrary(assetId: string) {
-    const asset = project.assets.find((a) => a.id === assetId);
+    const asset = store.document.assets.find((a) => a.id === assetId);
     if (asset)
       request({
         route: {
@@ -826,6 +833,10 @@ export function Workspace({
     setEditor({ ...editor, draft: { ...editor.draft, definition: next } });
   }
   const testActive = testing && !editor && Boolean(viewport);
+  // Paths are guides for authoring: a test shows the scene as played.
+  useEffect(() => {
+    viewport?.setPathsVisible(!testActive);
+  }, [viewport, testActive]);
   const testDocument = useRef(project);
   testDocument.current = project;
   useEffect(() => {
@@ -914,6 +925,23 @@ export function Workspace({
         }
       : undefined;
 
+  const pathEditing: PathViewportState | undefined =
+    candidate?.kind === "path"
+      ? {
+          asset: candidate,
+          selected:
+            pathSelection &&
+            candidate.points.some((p) => p.id === pathSelection.pointId)
+              ? pathSelection
+              : null,
+          onSelect: (selection) => {
+            if (!pending) setPathSelection(selection);
+          },
+          onCommit: (next) => {
+            if (!pending) definition(next);
+          },
+        }
+      : undefined;
   const importedViewport: ImportedViewportState | undefined = importedEditing
     ? {
         instanceId: "asset-preview",
@@ -1300,6 +1328,7 @@ export function Workspace({
                     : (selected?.id ?? null)
                 }
                 rigEditing={rigEditing}
+                pathEditing={pathEditing}
                 importedEditing={importedViewport}
                 mode={mode}
                 onSelect={setSelected}
@@ -1443,13 +1472,15 @@ export function Workspace({
                     {t(
                       candidate.kind === "mesh"
                         ? "assetTypeMesh"
-                        : candidate.importedModel?.info.boneCount
-                          ? "imported.type"
-                          : candidate.rig?.skins?.length
-                            ? "assetTypeSkinnedRig"
-                            : candidate.rig
-                              ? "assetTypeRigged"
-                              : "assetTypeAssembly",
+                        : candidate.kind === "path"
+                          ? "assetTypePath"
+                          : candidate.importedModel?.info.boneCount
+                            ? "imported.type"
+                            : candidate.rig?.skins?.length
+                              ? "assetTypeSkinnedRig"
+                              : candidate.rig
+                                ? "assetTypeRigged"
+                                : "assetTypeAssembly",
                     )}
                   </span>
                 </div>
@@ -1472,6 +1503,21 @@ export function Workspace({
                     })
                   }
                 />
+                {candidate.kind === "path" && (
+                  <PathInspector
+                    asset={candidate}
+                    selection={pathEditing?.selected ?? null}
+                    onSelect={(selection) => {
+                      if (
+                        !pending ||
+                        selection?.pointId === pathSelection?.pointId
+                      )
+                        setPathSelection(selection);
+                    }}
+                    onChange={definition}
+                    onPendingChange={setRigPending}
+                  />
+                )}
                 {primitiveEditing && (
                   <div className="extract-actions">
                     {(["mesh", "assembly"] as const).map((kind) => {

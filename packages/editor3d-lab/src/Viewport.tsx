@@ -6,6 +6,7 @@ import {
   SceneViewport,
   type ViewportContext,
   type RigViewportState,
+  type PathViewportState,
   type ImportedViewportState,
   type ModelState,
   type NavigationState,
@@ -21,6 +22,7 @@ export interface ViewportProps {
   previewOnly?: boolean;
   transformDisabled?: boolean;
   rigEditing?: RigViewportState;
+  pathEditing?: PathViewportState;
   importedEditing?: ImportedViewportState;
   viewMemory?: { current: ViewState | null };
   onActivate?(id: string): void;
@@ -40,6 +42,7 @@ export function Viewport({
   previewOnly,
   transformDisabled,
   rigEditing,
+  pathEditing,
   importedEditing,
   viewMemory,
   onActivate,
@@ -122,6 +125,9 @@ export function Viewport({
   useEffect(() => {
     viewport.current?.setRigEditing(rigEditing);
   }, [rigEditing, attempt, store]);
+  useEffect(() => {
+    viewport.current?.setPathEditing(pathEditing);
+  }, [pathEditing, attempt, store]);
   useEffect(() => {
     viewport.current?.setImportedEditing(importedEditing);
   }, [importedEditing, attempt, store]);

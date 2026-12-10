@@ -127,12 +127,14 @@ export function normalizeAssetScopes(
 
 export function assetType(
   asset: AssetDefinition,
-): "MeshObject" | "Assembly3D" | "RiggedAssembly" {
+): "MeshObject" | "Assembly3D" | "RiggedAssembly" | "Path" {
   return asset.kind === "mesh"
     ? "MeshObject"
-    : asset.rig || asset.importedModel?.info.boneCount
-      ? "RiggedAssembly"
-      : "Assembly3D";
+    : asset.kind === "path"
+      ? "Path"
+      : asset.rig || asset.importedModel?.info.boneCount
+        ? "RiggedAssembly"
+        : "Assembly3D";
 }
 
 /**
@@ -142,7 +144,7 @@ export function assetType(
  * as a skin. Null for assets without bones.
  */
 export function rigKind(asset: AssetDefinition): "rigid" | "skinned" | null {
-  if (asset.kind === "mesh") return null;
+  if (asset.kind !== "assembly") return null;
   if (asset.importedModel?.info.boneCount) return "skinned";
   if (!asset.rig) return null;
   return asset.rig.skins?.length ? "skinned" : "rigid";

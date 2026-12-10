@@ -19,3 +19,4 @@ export * from "./animationTrack";
 export * from "./projectPackage";
 
 export * from "./assetScopes";
+export * from "./pathMath";

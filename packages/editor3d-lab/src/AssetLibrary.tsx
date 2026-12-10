@@ -18,6 +18,7 @@ import {
   renameLibraryItem,
   type LibraryItem,
   primitiveAsset,
+  pathAsset,
   placeAsset,
   suggestInstanceName,
   type AssetDefinition,
@@ -57,6 +58,15 @@ export function AssetLibrary({
   const [itemName, setItemName] = useState("");
   const [libraryError, setLibraryError] = useState("");
   const [placingAsset, setPlacingAsset] = useState<string | null>(null);
+  /** "Path", "Path 2"…: library names stay distinguishable. */
+  function uniqueName(wanted: string) {
+    const taken = new Set(
+      store.document.assets.map((a) => a.name.toLowerCase()),
+    );
+    let name = wanted;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = wanted + " " + n;
+    return name;
+  }
   useEffect(() => {
     const off = importer.subscribe(() => {
       setState(importer.state);
@@ -187,6 +197,26 @@ export function AssetLibrary({
           icon="plus"
           disabled={store.isPreviewing || disabled}
           onClick={() => setDialog("primitive")}
+        />
+        <Button
+          aria-label={t("path.addPath")}
+          title={t("path.addPath")}
+          data-tour="add-path"
+          size="xs"
+          variant="ghost"
+          icon="spline"
+          disabled={store.isPreviewing || disabled}
+          onClick={() => {
+            // A path starts as one point, opened right away to draw it.
+            const asset = pathAsset(
+              "asset-" + crypto.randomUUID(),
+              uniqueName(t("path.newName")),
+            );
+            const id = "instance-" + crypto.randomUUID();
+            store.execute(addAsset(asset, id));
+            onSelect(id);
+            onEditAsset?.(asset.id);
+          }}
         />
         <Button
           data-tour="import-glb"

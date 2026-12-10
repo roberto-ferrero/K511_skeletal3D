@@ -5,6 +5,15 @@ import {
 import { mergeAxisTracks } from "./vectorTracks";
 import {
   ANIMATION_CHANNEL,
+  NO_PATH,
+  PATH_CHANNEL,
+  PATH_FORWARD_AXES,
+  PATH_FORWARD_CHANNEL,
+  PATH_PROGRESS_CHANNEL,
+  PathSampler,
+  followPath,
+  type PathAsset,
+  type PathForwardAxis,
   identityTransform,
   targetKey,
   transformSchema,
@@ -48,11 +57,20 @@ export function hasTimelineObject(
 export type ClipsOf = (
   instanceId: string,
 ) => readonly { id: string; name: string }[];
+/** Paths placed next to an object, which it can follow. */
+export type PathsOf = (
+  instanceId: string,
+) => readonly { id: string; name: string }[];
+/** A placed path: its curve and where it stands. */
+export type PathResolver = (
+  instanceId: string,
+) => { asset: PathAsset; transform: Transform } | undefined;
 export function registerClipTargets(
   timeline: Timeline411,
   clip: AnimationClip,
   resolve?: (id: string) => Transform | undefined,
   clipsOf?: ClipsOf,
+  pathsOf?: PathsOf,
 ) {
   for (const binding of clip.targets) {
     if (!hasTimelineObject(timeline, clip.sheetId, binding.objectKey)) continue;
@@ -80,6 +98,7 @@ export function registerClipTargets(
       () => resolve?.(id) ?? binding.rest ?? identityTransform(),
       undefined,
       clipsOf?.(id) ?? [],
+      pathsOf?.(id) ?? [],
     );
   }
 }
@@ -87,6 +106,7 @@ export function createInstanceTimeline(
   clip: AnimationClip,
   resolve?: (id: string) => Transform | undefined,
   clipsOf?: ClipsOf,
+  pathsOf?: PathsOf,
 ) {
   const timeline = new Timeline411(
     mergeAxisTracks(clip.timeline as unknown as TimelineDocument),
@@ -94,7 +114,7 @@ export function createInstanceTimeline(
   );
   try {
     validateInstanceTimeline(clip, timeline.document);
-    registerClipTargets(timeline, clip, resolve, clipsOf);
+    registerClipTargets(timeline, clip, resolve, clipsOf, pathsOf);
     return timeline;
   } catch (error) {
     timeline.dispose();
@@ -108,6 +128,7 @@ export function addInstanceToTimeline(
   instance: AssetInstance,
   resolve?: (id: string) => Transform | undefined,
   clipsOf?: ClipsOf,
+  pathsOf?: PathsOf,
 ): AnimationClip {
   const target = { kind: "node" as const, occurrenceIds: [], id: instance.id };
   const existing = clip.targets.find(
@@ -132,7 +153,7 @@ export function addInstanceToTimeline(
   timeline.store.transaction("Add instance to animation", (tx) => {
     tx.ensureObject({ sheetId: clip.sheetId, objectKey: key });
   });
-  registerClipTargets(timeline, next, resolve, clipsOf);
+  registerClipTargets(timeline, next, resolve, clipsOf, pathsOf);
   return next;
 }
 export function instanceClipSnapshot(
@@ -177,6 +198,24 @@ export function validateInstanceTimeline(
     }
     for (const [encoded, id] of Object.entries(object.trackIdByPropPath)) {
       const path = JSON.parse(encoded);
+      if (path.length === 1 && path[0] === PATH_CHANNEL) {
+        for (const frame of object.trackData[id].keyframes)
+          if (typeof frame.value !== "string" || !frame.value)
+            throw new Error("Invalid path channel value.");
+        continue;
+      }
+      if (path.length === 1 && path[0] === PATH_PROGRESS_CHANNEL) {
+        for (const frame of object.trackData[id].keyframes)
+          if (typeof frame.value !== "number" || !Number.isFinite(frame.value))
+            throw new Error("Invalid path progress value.");
+        continue;
+      }
+      if (path.length === 1 && path[0] === PATH_FORWARD_CHANNEL) {
+        for (const frame of object.trackData[id].keyframes)
+          if (!PATH_FORWARD_AXES.includes(frame.value as PathForwardAxis))
+            throw new Error("Invalid path axis value.");
+        continue;
+      }
       if (path.length === 1 && path[0] === ANIMATION_CHANNEL) {
         for (const frame of object.trackData[id].keyframes)
           if (typeof frame.value !== "string" || !frame.value)
@@ -209,7 +248,9 @@ export function sampleInstanceTimeline(
   timeline: Timeline411,
   clip: AnimationClip,
   resolve?: (id: string) => Transform | undefined,
+  paths?: PathResolver,
 ): InstancePose[] {
+  const samplers = new Map<string, PathSampler>();
   const evaluated = timeline.evaluate(
     clip.sheetId,
     timeline.player.position,
@@ -221,8 +262,14 @@ export function sampleInstanceTimeline(
         b.target.kind !== "bone" &&
         b.target.kind !== "control" &&
         hasTimelineObject(timeline, clip.sheetId, b.objectKey) &&
-        (["position", "rotation", "scale"] as const).some((channel) =>
-          hasTransformChannel(timeline, clip.sheetId, b.objectKey, channel),
+        (["position", "rotation", "scale", PATH_CHANNEL] as const).some(
+          (channel) =>
+            hasTransformChannel(
+              timeline,
+              clip.sheetId,
+              b.objectKey,
+              channel as keyof Transform,
+            ),
         ),
     )
     .map((binding) => {
@@ -241,6 +288,52 @@ export function sampleInstanceTimeline(
           key === "rotation" ? ["x", "y", "z", "w"] : ["x", "y", "z"]
         ).map((axis, i) => Number(item?.[axis] ?? rest[key][i]));
       };
+      const has = (key: string) =>
+        hasTransformChannel(
+          timeline,
+          clip.sheetId,
+          binding.objectKey,
+          key as keyof Transform,
+        );
+      const pathId = has(PATH_CHANNEL) ? value?.[PATH_CHANNEL] : undefined;
+      const placed =
+        typeof pathId === "string" && pathId !== NO_PATH
+          ? paths?.(pathId)
+          : undefined;
+      if (placed) {
+        let sampler = samplers.get(pathId as string);
+        if (!sampler)
+          samplers.set(
+            pathId as string,
+            (sampler = new PathSampler(placed.asset)),
+          );
+        const progress = Number(value?.[PATH_PROGRESS_CHANNEL] ?? 0);
+        const forward = String(value?.[PATH_FORWARD_CHANNEL] ?? "+Z");
+        // On a path, the object's own keys are an offset in the path's frame.
+        return {
+          instanceId: binding.target.id,
+          transform: transformSchema.parse(
+            followPath(
+              placed.asset,
+              placed.transform,
+              Number.isFinite(progress) ? progress : 0,
+              (PATH_FORWARD_AXES as readonly string[]).includes(forward)
+                ? (forward as PathForwardAxis)
+                : "+Z",
+              {
+                position: has("position")
+                  ? (read("position") as [number, number, number])
+                  : null,
+                rotation: has("rotation")
+                  ? (read("rotation") as [number, number, number, number])
+                  : null,
+              },
+              read("scale") as [number, number, number],
+              sampler,
+            ),
+          ),
+        };
+      }
       return {
         instanceId: binding.target.id,
         transform: transformSchema.parse({
@@ -304,7 +397,11 @@ export function keyInstanceTransform(
   };
   timeline.store.transaction(label, (tx) => {
     for (const channel of channels) {
-      const address = { sheetId: clip.sheetId, objectKey: key, path: [channel] };
+      const address = {
+        sheetId: clip.sheetId,
+        objectKey: key,
+        path: [channel],
+      };
       const before =
         timeline.document.sheetsById[clip.sheetId].sequence?.tracksByObject[
           key
@@ -343,4 +440,21 @@ export function keyInstanceTransform(
         );
     }
   });
+}
+/** Whether an instance has a path channel in the clip: its place comes from the path. */
+export function followsPath(
+  timeline: Timeline411,
+  clip: AnimationClip,
+  instanceId: string,
+) {
+  const key = instanceObjectKey(clip, instanceId);
+  return Boolean(
+    key &&
+      hasTransformChannel(
+        timeline,
+        clip.sheetId,
+        key,
+        PATH_CHANNEL as keyof Transform,
+      ),
+  );
 }

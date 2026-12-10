@@ -95,9 +95,15 @@ it("adds instance tracks from the active scope and highlights without duplicates
   fireEvent.input(x, { target: { value: "3, 0, 0" } });
   fireEvent.keyDown(x, { key: "Enter" });
   await user.click(button("Save animation"));
-  expect(store.document.assets[1].clips).toEqual([]);
+  expect((store.document.assets[1] as { clips?: unknown[] }).clips).toEqual([]);
   await user.click(button("Save Asset"));
-  expect(store.document.assets[1].clips![0].targets).toHaveLength(2);
+  expect(
+    (
+      (store.document.assets[1] as { clips?: unknown[] }).clips![0] as {
+        targets: unknown[];
+      }
+    ).targets,
+  ).toHaveLength(2);
   expect(
     store.document.assets[1].kind === "assembly" &&
       store.document.assets[1].nodes[0].transform.position,
@@ -167,7 +173,9 @@ it("previews edits, protects collection switching and restores on rest/discard/u
   ).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("Save or discard");
   view.rerender(ui(structuredClone(asset)));
-  expect(screen.getAllByLabelText("Editar valor de position")[0]).toHaveValue("4, 0, 0");
+  expect(screen.getAllByLabelText("Editar valor de position")[0]).toHaveValue(
+    "4, 0, 0",
+  );
   fireEvent.click(button("Save animation"));
   const saved = onChange.mock.calls[0][0];
   view.rerender(ui(saved));

@@ -213,6 +213,10 @@ export function parseProject(input: unknown): ProjectDocument {
     return result;
   }
   for (const asset of project.assets) {
+    if (asset.kind === "path") {
+      unique(asset.points, "path point");
+      continue;
+    }
     if (asset.kind === "mesh") {
       unique(asset.elements ?? [], "mesh element");
       for (const element of asset.elements ?? []) {

@@ -66,3 +66,24 @@ export function addAsset(
     },
   };
 }
+/** A new path: one point at the origin, ready to grow from there. */
+export function pathAsset(id: string, name: string) {
+  return assetSchema.parse({
+    version: 1,
+    kind: "path",
+    id,
+    name,
+    revision: 1,
+    closed: false,
+    points: [
+      {
+        id: "point-1",
+        position: [0, 0, 0],
+        in: [-0.7, 0, 0],
+        out: [0.7, 0, 0],
+        mode: "smooth",
+        tilt: 0,
+      },
+    ],
+  }) as Extract<AssetDefinition, { kind: "path" }>;
+}

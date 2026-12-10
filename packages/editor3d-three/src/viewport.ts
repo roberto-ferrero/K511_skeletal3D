@@ -2,6 +2,7 @@ import { threePoseAdapter } from "./index";
 import { ImportedView, type ImportedViewportState } from "./importedView";
 import type { InstancePose } from "./instanceClip";
 import { RigView, type RigViewportState } from "./rigView";
+import { PathView, type PathViewportState } from "./pathView";
 import type { RigPose } from "./rigMath";
 import {
   axisDirections,
@@ -97,6 +98,11 @@ export class SceneViewport {
   private contextLayer?: ContextLayer;
   private readOnly = false;
   private rigView?: RigView;
+  private pathView?: PathView;
+  private pathGesture?: {
+    state: PathViewportState;
+    draft?: import("@k511/core").PathAsset;
+  };
   private importedView?: ImportedView;
   private importedGesture?: import("@k511/core").Transform;
   private rigGesture?: RigPose;
@@ -286,6 +292,19 @@ export class SceneViewport {
     this.invalidate();
   }
   private attachSelection() {
+    if (this.pathView) {
+      const object = this.pathView.selectedObject;
+      if (
+        !this.readOnly &&
+        object &&
+        contextAllowsGizmo(this.graph.root.matrix)
+      ) {
+        this.gizmo.setMode("translate");
+        if (this.gizmo.object !== object) this.gizmo.attach(object);
+      } else this.gizmo.detach();
+      this.outline.visible = false;
+      return;
+    }
     if (this.importedView) {
       const view = this.importedView;
       if (
@@ -414,6 +433,29 @@ export class SceneViewport {
     } else if (this.rigView) this.rigView.update(state);
     else this.rigView = new RigView(this.graph, state);
     this.attachSelection();
+    this.invalidate();
+  }
+  /** Editing helpers of an open path asset (points, handles); undefined ends them. */
+  setPathEditing(state?: PathViewportState) {
+    if (
+      this.pathGesture &&
+      JSON.stringify(this.pathGesture.state.selected) !==
+        JSON.stringify(state?.selected)
+    )
+      this.cancel();
+    if (!state) {
+      this.pathView?.dispose();
+      this.pathView = undefined;
+    } else if (this.pathView) {
+      if (!this.pathGesture) this.pathView.update(state);
+      else this.pathView.state = state;
+    } else this.pathView = new PathView(this.graph.root, state);
+    this.attachSelection();
+    this.invalidate();
+  }
+  /** Hides path curves, as when testing the scene. */
+  setPathsVisible(visible: boolean) {
+    this.graph.setPathsVisible(visible);
     this.invalidate();
   }
   setReadOnly(value: boolean) {
@@ -670,6 +712,11 @@ export class SceneViewport {
     );
   }
   private begin = () => {
+    if (this.pathView?.selectedObject) {
+      this.pathGesture = { state: this.pathView.state };
+      if (this.pointer) this.pointer.consumed = true;
+      return;
+    }
     if (this.importedView?.canManipulate && this.importedView.selectedObject) {
       this.importedView.state.onStart();
       this.importedGesture = readObjectTransform(
@@ -697,6 +744,14 @@ export class SceneViewport {
     this.gesture.begin(this.selected, "Transform instance");
   };
   private preview = () => {
+    if (!this.suppress && this.pathGesture && this.pathView) {
+      const draft = this.pathView.fromHandle();
+      this.pathGesture.draft = draft;
+      this.pathView.update({ ...this.pathView.state, asset: draft });
+      this.pathGesture.state.onPreview?.(draft);
+      this.invalidate();
+      return;
+    }
     if (!this.suppress && this.importedGesture && this.importedView) {
       this.importedView.refresh();
       this.outline.box.copy(this.importedView.bounds());
@@ -736,6 +791,14 @@ export class SceneViewport {
     }
   };
   private commit = () => {
+    if (this.pathGesture) {
+      const { draft, state } = this.pathGesture;
+      this.pathGesture = undefined;
+      this.orbit.enabled = true;
+      if (!this.suppress && draft) state.onCommit(draft);
+      this.invalidate();
+      return;
+    }
     if (this.importedGesture && this.importedView?.selectedObject) {
       const initial = this.importedGesture;
       this.importedGesture = undefined;
@@ -805,6 +868,22 @@ export class SceneViewport {
   };
   /** Also ends the control's pointer session, so a later pointer-up cannot recommit. */
   cancel = () => {
+    if (this.pathGesture && this.pathView) {
+      const { state } = this.pathGesture;
+      this.pathGesture = undefined;
+      this.suppress = true;
+      this.gizmo.reset();
+      this.gizmo.pointerUp(null);
+      this.gizmo.disconnect();
+      this.gizmo.connect(this.renderer.domElement);
+      this.suppress = false;
+      this.pathView.update(state);
+      state.onPreview?.(state.asset);
+      this.orbit.enabled = true;
+      if (this.pointer) this.pointer.consumed = true;
+      this.invalidate();
+      return;
+    }
     if (this.importedGesture && this.importedView?.selectedObject) {
       const initial = this.importedGesture;
       this.importedGesture = undefined;
@@ -886,6 +965,7 @@ export class SceneViewport {
     if (
       event.key === "Escape" &&
       (this.gesture.active ||
+        this.pathGesture ||
         this.rigGesture ||
         this.structureGesture ||
         this.importedGesture)
@@ -937,6 +1017,12 @@ export class SceneViewport {
       return;
     if (this.onPick) {
       this.onPick(this.graph.pick(this.rayAt(event.clientX, event.clientY)));
+      return;
+    }
+    if (!this.readOnly && this.pathView) {
+      this.pathView.state.onSelect(
+        this.pathView.pick(this.rayAt(event.clientX, event.clientY)),
+      );
       return;
     }
     if (!this.readOnly && this.importedView) {

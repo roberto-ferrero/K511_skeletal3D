@@ -1,0 +1,17 @@
+diff --git a/vendor/tmog/timeline/view/htmlView.ts b/vendor/tmog/timeline/view/htmlView.ts
+index 1b0e2f2..a010aa8 100644
+--- a/vendor/tmog/timeline/view/htmlView.ts
++++ b/vendor/tmog/timeline/view/htmlView.ts
+@@ -3375,7 +3375,11 @@ function formatPropertyValue(
+   if (typeof value === 'undefined') return '—'
+   if (typeof value === 'number') return formatNumber(value)
+   if (typeof value === 'boolean') return value ? 'true' : 'false'
+-  if (typeof value === 'string') return value
++  // A choice shows its label (a clip or path name), not its stored id.
++  if (typeof value === 'string')
++    return config?.type === 'stringLiteral'
++      ? (config.valuesAndLabels[value] ?? value)
++      : value
+   if (config?.type === 'quaternion' && isSerializableMap(value)) {
+     return formatEuler(value as QuaternionValue)
+   }

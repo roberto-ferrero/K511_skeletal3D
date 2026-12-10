@@ -2,6 +2,7 @@ import { componentMessages } from "./componentMessages";
 import { animationMessages } from "./animationMessages";
 import { importedMessages } from "./importedMessages";
 import { rigMessages } from "./rigMessages";
+import { pathMessages } from "./pathMessages";
 import { eventMessages } from "./eventMessages";
 import { helpMessages } from "./helpMessages";
 import { tutorialMessages } from "./tutorial/tutorialMessages";
@@ -12,6 +13,7 @@ export const messages = {
     translation: {
       components: componentMessages.en,
       rig: rigMessages.en,
+      path: pathMessages.en,
       events: eventMessages.en,
       help: helpMessages.en,
       imported: importedMessages.en,
@@ -47,6 +49,8 @@ export const messages = {
       assetType: "Asset type",
       assetTypeMesh: "Static mesh block with private editable elements",
       assetTypeAssembly: "Compound asset with editable child instances",
+      assetTypePath:
+        "A 3D Bézier curve that objects in the scene timeline can travel along",
       assetTypeRigged:
         "Rig built in the editor: each piece moves whole with its bone",
       assetTypeSkinnedRig:
@@ -347,6 +351,7 @@ export const messages = {
     translation: {
       components: componentMessages.es,
       rig: rigMessages.es,
+      path: pathMessages.es,
       events: eventMessages.es,
       help: helpMessages.es,
       imported: importedMessages.es,
@@ -385,6 +390,8 @@ export const messages = {
       assetTypeMesh:
         "Bloque de mallas estáticas con elementos internos editables",
       assetTypeAssembly: "Asset compuesto con instancias hijas editables",
+      assetTypePath:
+        "Curva Bézier en 3D que los objetos del timeline de escena pueden recorrer",
       assetTypeRigged:
         "Rig creado en el editor: cada pieza se mueve entera con su hueso",
       assetTypeSkinnedRig:

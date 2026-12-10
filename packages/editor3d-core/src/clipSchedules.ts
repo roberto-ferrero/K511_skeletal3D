@@ -22,7 +22,7 @@ export function clipDuration(clip: AnimationClip | ImportedClip): number {
  * decoded GLB: source clips come from the import metadata, overlaid by edits.
  */
 export function assetClipOptions(asset: AssetDefinition): ClipOption[] {
-  if (asset.kind === "mesh") return [];
+  if (asset.kind !== "assembly") return [];
   if (!asset.importedModel)
     return (asset.clips ?? []).map((clip) => ({
       id: clip.id,

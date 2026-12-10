@@ -17,5 +17,7 @@ export function assetIcon(
         ? "bone"
         : asset.kind === "assembly"
           ? "boxes"
-          : "box";
+          : asset.kind === "path"
+            ? "spline"
+            : "box";
 }

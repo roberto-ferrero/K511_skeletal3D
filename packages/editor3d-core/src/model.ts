@@ -363,9 +363,37 @@ const assemblySchema = z
     rules: z.array(ruleSchema),
   })
   .strict();
+/**
+ * One point of a path: where the curve passes and its two Bézier handles,
+ * relative to the point. Smooth points keep both handles on one line; corner
+ * points move them independently. Tilt banks whatever follows the path,
+ * degrees around the direction of travel.
+ */
+export const pathPointSchema = z
+  .object({
+    id: idSchema,
+    position: vector,
+    in: vector,
+    out: vector,
+    mode: z.enum(["smooth", "corner"]),
+    tilt: z.number().finite(),
+  })
+  .strict();
+export type PathPoint = z.infer<typeof pathPointSchema>;
+/** A 3D curve of cubic Bézier segments that other objects can travel along. */
+const pathSchema = z
+  .object({
+    ...commonAsset,
+    kind: z.literal("path"),
+    closed: z.boolean(),
+    points: z.array(pathPointSchema).min(1).max(512),
+  })
+  .strict();
+export type PathAsset = z.infer<typeof pathSchema>;
 export const assetSchema = z.discriminatedUnion("kind", [
   meshSchema,
   assemblySchema,
+  pathSchema,
 ]);
 export type AssetDefinition = z.infer<typeof assetSchema>;
 export type AssemblyAsset = Extract<AssetDefinition, { kind: "assembly" }>;
