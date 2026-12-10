@@ -20,6 +20,7 @@ import {
   primitiveAsset,
   placeAsset,
   suggestInstanceName,
+  type AssetDefinition,
   type DocumentStore,
   type PrimitiveShape,
   type ResourceRepository,
@@ -32,6 +33,7 @@ export function AssetLibrary({
   onSelect,
   onEditAsset,
   onPlaceAsset,
+  draft,
   disabled = false,
 }: {
   store: DocumentStore;
@@ -39,6 +41,11 @@ export function AssetLibrary({
   onSelect(id: string): void;
   onEditAsset?(id: string): void;
   onPlaceAsset?(id: string): void;
+  /**
+   * The asset open in the editor with its unsaved changes: its icon shows
+   * the draft's type (a rig just created or bound as a skin) before saving.
+   */
+  draft?: AssetDefinition | null;
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
@@ -100,7 +107,7 @@ export function AssetLibrary({
         .map((asset) => ({
           id: itemKey({ kind: "asset", id: asset.id }),
           label: asset.name,
-          icon: assetIcon(asset),
+          icon: assetIcon(draft?.id === asset.id ? draft : asset),
           labelClassName: "asset-name",
         })),
     ];

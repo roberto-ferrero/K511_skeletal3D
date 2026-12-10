@@ -1014,6 +1014,7 @@ export function Workspace({
                   }}
                   onEditAsset={openLibrary}
                   onPlaceAsset={editor ? (id) => place(id) : undefined}
+                  draft={candidate}
                   disabled={active.isPreviewing}
                 />
               </div>
