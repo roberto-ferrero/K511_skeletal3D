@@ -128,6 +128,21 @@ function TransformField({
       gesture.cancel();
     };
   }, [gesture]);
+  // The gesture starts with the first change, not on focus: a focused field
+  // alone must not lock the rest of the editor. While a change is pending, a
+  // press anywhere else applies it first, so the control under the pointer
+  // (disabled during the edit) works again.
+  useEffect(() => {
+    const applyOnOutsidePress = (event: PointerEvent) => {
+      if (!editing.current) return;
+      const target = event.target as Node | null;
+      if (target && target === document.activeElement) return;
+      finish();
+    };
+    window.addEventListener("pointerdown", applyOnOutsidePress, true);
+    return () =>
+      window.removeEventListener("pointerdown", applyOnOutsidePress, true);
+  });
   function begin() {
     if (editing.current) return;
     if (store.isPreviewing) return;
@@ -162,7 +177,6 @@ function TransformField({
       value={editing.current ? draft : round(value)}
       decimalScale={5}
       step={channel === "rotation" ? 1 : 0.1}
-      onFocus={begin}
       onBlur={() => finish()}
       onChange={(next) => {
         begin();
