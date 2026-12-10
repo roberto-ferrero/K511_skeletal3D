@@ -160,14 +160,26 @@ export function getTimelineContentEnd(
   sheetId: string,
 ): number {
   const sequence = document.sheetsById[sheetId]?.sequence
-  let contentEnd = sequence?.length ?? 0
+  return Math.max(
+    sequence?.length ?? 0,
+    getTimelineLastKeyframePosition(document, sheetId),
+  )
+}
+
+/** Posición del último keyframe (o evento) de la sheet; 0 si no hay ninguno. */
+export function getTimelineLastKeyframePosition(
+  document: TimelineDocument,
+  sheetId: string,
+): number {
+  const sequence = document.sheetsById[sheetId]?.sequence
+  let last = 0
   for (const objectTracks of Object.values(sequence?.tracksByObject ?? {})) {
     for (const track of Object.values(objectTracks.trackData)) {
       const lastKeyframe = track.keyframes[track.keyframes.length - 1]
-      if (lastKeyframe) contentEnd = Math.max(contentEnd, lastKeyframe.position)
+      if (lastKeyframe) last = Math.max(last, lastKeyframe.position)
     }
   }
-  return contentEnd
+  return last
 }
 
 export function collectRowConnectorIntervals(

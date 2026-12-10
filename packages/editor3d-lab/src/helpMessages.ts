@@ -147,6 +147,7 @@ const en: HelpMessages = {
             "Play, the time field and the ruler move the playhead. Each row is an object and its animated properties; diamonds are keyframes.",
             "Position, rotation and scale are one row each, with x, y and z together (rotation in degrees). On a frame with a keyframe of the selected object, the viewport gizmos edit that keyframe.",
             "Click a key to select it and change its time, value and interpolation in the bar above. Show selection in timeline adds the selected object.",
+            "The shaded part of the ruler is the timeline's duration. Drag the bracket at its end to change it: it cannot be shorter than the last keyframe, and dragging past the right edge keeps extending it.",
           ],
         },
         {
@@ -291,6 +292,7 @@ const es: HelpMessages = {
             "Reproducir, el campo de tiempo y la regla mueven el cabezal. Cada fila es un objeto y sus propiedades animadas; los rombos son keyframes.",
             "Posición, rotación y escala son una fila cada una, con x, y, z juntos (la rotación en grados). En un frame con un keyframe del objeto seleccionado, los gizmos del visor editan ese keyframe.",
             "Pulsa un keyframe para seleccionarlo y cambiar su tiempo, valor e interpolación en la barra de arriba. Mostrar selección en timeline añade el objeto seleccionado.",
+            "La parte sombreada de la regla es la duración del timeline. Arrastra el corchete del final para cambiarla: no puede quedar antes del último keyframe, y si lo llevas más allá del borde derecho sigue ampliándose.",
           ],
         },
         {

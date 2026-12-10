@@ -44,6 +44,7 @@ import {
   collectRowKeyframes,
   createViewportGridTicks,
   getTimelineContentEnd,
+  getTimelineLastKeyframePosition,
   projectTimelineRowValue,
   snapToFrame,
 } from '../core/projection'
@@ -763,6 +764,37 @@ export class Timeline411HtmlView {
       ruler.appendChild(label)
     }
 
+    // Tramo de la duración: sombreado en la regla, zona atenuada después del
+    // final y manejador para cambiar la duración arrastrando.
+    const durationX = timeToViewportSurfaceX(
+      this.timeline.getDuration(this.sheetId),
+      viewport,
+    )
+    const surfaceHeight = Math.max(contentHeight, this.timelineScroll.clientHeight)
+    const rulerRange = document.createElement('span')
+    rulerRange.className = 'k411-timeline-ruler__range'
+    rulerRange.style.width = `${durationX}px`
+    ruler.prepend(rulerRange)
+    const outsideRange = document.createElement('span')
+    outsideRange.className = 'k411-timeline-outside-range'
+    outsideRange.style.left = `${durationX}px`
+    outsideRange.style.top = `${rulerHeight}px`
+    outsideRange.style.width = `${Math.max(0, this.surfaceWidth - durationX)}px`
+    outsideRange.style.height = `${Math.max(0, surfaceHeight - rulerHeight)}px`
+    outsideRange.setAttribute('aria-hidden', 'true')
+    this.surface.appendChild(outsideRange)
+    const durationHandle = document.createElement('button')
+    durationHandle.type = 'button'
+    durationHandle.className = 'k411-timeline-duration-handle'
+    durationHandle.dataset.tour = 'timeline-duration-handle'
+    durationHandle.style.left = `${durationX}px`
+    durationHandle.setAttribute('aria-label', 'Cambiar duración del timeline')
+    durationHandle.title =
+      'Arrastrar para cambiar la duración (no se puede acortar antes del último keyframe)'
+    durationHandle.addEventListener('pointerdown', this.startDurationDrag)
+    durationHandle.addEventListener('dblclick', (event) => event.stopPropagation())
+    ruler.appendChild(durationHandle)
+
     rows.forEach((row, index) => {
       if (index < firstRow || index >= lastRow) return
       const y = rulerHeight + index * rowHeight
@@ -1457,6 +1489,17 @@ export class Timeline411HtmlView {
     if (!Number.isFinite(duration) || duration <= 0) {
       this.durationInput.setCustomValidity(
         'La duración debe ser un número mayor que cero',
+      )
+      this.durationInput.reportValidity()
+      return false
+    }
+    const lastKeyframe = getTimelineLastKeyframePosition(
+      this.timeline.document,
+      this.sheetId,
+    )
+    if (duration < lastKeyframe - 1e-9) {
+      this.durationInput.setCustomValidity(
+        `La duración no puede ser menor que el último keyframe (${formatDuration(lastKeyframe)}s)`,
       )
       this.durationInput.reportValidity()
       return false
@@ -2611,6 +2654,118 @@ export class Timeline411HtmlView {
     return Number(
       Math.max(minimumDelta, Math.min(maximumDelta, requestedDelta)).toFixed(6),
     )
+  }
+
+  /**
+   * Arrastre del manejador de final de duración. No se puede acortar por debajo
+   * del último keyframe; al llevarlo al borde derecho la vista se desplaza y la
+   * duración sigue creciendo, sin límite. Todo el arrastre es un solo paso de
+   * deshacer; Escape lo cancela.
+   */
+  private readonly startDurationDrag = (event: PointerEvent): void => {
+    if (this.spacePressed || event.button !== 0 || !this.timelineScroll) return
+    event.preventDefault()
+    event.stopPropagation()
+    this.cancelPointerInteraction?.()
+    if (this.activeGesture?.active) return
+    this.timeline.getPlayer(this.sheetId).pause()
+
+    const fps = this.timeline.getFps(this.sheetId)
+    const frame = 1 / fps
+    const minimum = Math.max(
+      frame,
+      getTimelineLastKeyframePosition(this.timeline.document, this.sheetId),
+    )
+    const initialDuration = this.timeline.getDuration(this.sheetId)
+    const initialViewport = this.viewport.snapshot
+    // Congelar la escala: en modo «ajustar» la vista se reajustaría a cada paso.
+    this.viewport.setVisibleRange(
+      initialViewport.visibleStart,
+      initialViewport.visibleEnd,
+      'programmatic',
+    )
+    const gesture = this.timeline.store.beginGesture('Cambiar duración')
+    this.activeGesture = gesture
+    this.root?.classList.add('k411-timeline-root--duration-drag')
+    let lastClientX = event.clientX
+    let current = initialDuration
+    const edgeZone = 16
+
+    const setDuration = (requested: number): void => {
+      const next = Number(Math.max(minimum, requested).toFixed(6))
+      if (Math.abs(next - current) < 1e-9) return
+      current = next
+      gesture.update((transaction) => transaction.setLength(this.sheetId, next))
+      // Mantener el final a la vista cuando crece más allá del borde derecho.
+      const snapshot = this.viewport.snapshot
+      const span = snapshot.visibleEnd - snapshot.visibleStart
+      if (next > snapshot.visibleEnd) {
+        this.viewport.setVisibleRange(next - span, next, 'scroll')
+      }
+    }
+    const pointerX = (): number => {
+      const rect = this.timelineScroll!.getBoundingClientRect()
+      return lastClientX - rect.left
+    }
+    const followPointer = (): void => {
+      const snapshot = this.viewport.snapshot
+      const x = pointerX()
+      if (x > snapshot.width - edgeZone && current >= snapshot.visibleEnd - 1e-6) {
+        return // en el borde: crece con el autodesplazamiento
+      }
+      const span = snapshot.visibleEnd - snapshot.visibleStart
+      const time = snapshot.visibleStart + (x / snapshot.width) * span
+      setDuration(snapToFrame(Math.max(0, time), fps))
+    }
+    const autoScroll = window.setInterval(() => {
+      const snapshot = this.viewport.snapshot
+      const overshoot = pointerX() - (snapshot.width - edgeZone)
+      if (overshoot <= 0) return
+      const span = snapshot.visibleEnd - snapshot.visibleStart
+      const step = Math.max(frame, span * 0.0006 * Math.min(overshoot, 120))
+      setDuration(snapToFrame(Math.max(current, snapshot.visibleEnd) + step, fps))
+    }, 40)
+
+    const move = (moveEvent: PointerEvent): void => {
+      lastClientX = moveEvent.clientX
+      followPointer()
+    }
+    const cleanup = (): void => {
+      window.clearInterval(autoScroll)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', cancel)
+      this.root?.classList.remove('k411-timeline-root--duration-drag')
+      if (this.cancelPointerInteraction === cancel) {
+        this.cancelPointerInteraction = undefined
+      }
+      if (this.activeGesture === gesture) this.activeGesture = undefined
+    }
+    const finish = (): void => {
+      if (gesture.active) {
+        if (Math.abs(current - initialDuration) > 1e-9) gesture.commit()
+        else gesture.cancel()
+      }
+      // La vista conserva la escala (no se reajusta): así se ve dónde acaba
+      // la duración y lo que queda después. Doble clic en la regla reajusta.
+      cleanup()
+    }
+    const cancel = (): void => {
+      if (gesture.active) gesture.cancel()
+      cleanup()
+      if (initialViewport.mode === 'fit') this.viewport.fitToSequence()
+      else {
+        this.viewport.setVisibleRange(
+          initialViewport.visibleStart,
+          initialViewport.visibleEnd,
+          'programmatic',
+        )
+      }
+    }
+    this.cancelPointerInteraction = cancel
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish, {once: true})
+    window.addEventListener('pointercancel', cancel, {once: true})
   }
 
   private readonly startPlayheadDrag = (event: PointerEvent): void => {

@@ -759,6 +759,74 @@ describe('vista Timeline 411 HTML', () => {
     timeline.dispose()
   })
 
+  it('sombrea la duración y la cambia con el manejador sin recortar keyframes', () => {
+    const timeline = new Timeline411(projectState)
+    const view = new Timeline411HtmlView(timeline, 'Animated scene')
+    view.mount('#timeline-test')
+    const scroll = document.querySelector<HTMLElement>('.k411-timeline-scroll')
+    if (!scroll) throw new Error('No se encontró el scroll temporal')
+    Object.defineProperty(scroll, 'clientWidth', {configurable: true, value: 600})
+    view.viewport.setMetrics(3, 30, 600)
+    view.viewport.setVisibleRange(0, 4.5)
+    const handle = (): HTMLElement => {
+      const element = document.querySelector<HTMLElement>(
+        '.k411-timeline-duration-handle',
+      )
+      if (!element) throw new Error('No se encontró el manejador de duración')
+      return element
+    }
+    const range = document.querySelector<HTMLElement>('.k411-timeline-ruler__range')
+    expect(range?.style.width).toBe('400px')
+    expect(
+      document.querySelector<HTMLElement>('.k411-timeline-outside-range')?.style.left,
+    ).toBe('400px')
+    const duration = document.querySelector<HTMLInputElement>(
+      '.k411-timeline-duration-input',
+    )!
+
+    const drag = (toX: number): void => {
+      handle().dispatchEvent(
+        new MouseEvent('pointerdown', {bubbles: true, button: 0, clientX: 400}),
+      )
+      window.dispatchEvent(new MouseEvent('pointermove', {clientX: toX}))
+      window.dispatchEvent(new MouseEvent('pointerup', {clientX: toX}))
+    }
+
+    // Ampliar: 480 px de 600 en una vista de 4,5 s → 3,6 s.
+    drag(480)
+    expect(timeline.getDuration('Animated scene')).toBeCloseTo(3.6, 6)
+    expect(duration.value).toBe('3.600')
+    expect(timeline.store.history.undoLabel).toBe('Cambiar duración')
+
+    // Recortar: el último keyframe está en 3 s, no se puede bajar de ahí.
+    drag(100)
+    expect(timeline.getDuration('Animated scene')).toBeCloseTo(3, 6)
+
+    // El campo de texto aplica el mismo límite.
+    duration.focus()
+    duration.value = '2'
+    duration.dispatchEvent(new Event('input', {bubbles: true}))
+    duration.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+    expect(timeline.getDuration('Animated scene')).toBeCloseTo(3, 6)
+    expect(duration.validationMessage).toMatch(/último keyframe/)
+
+    // Escape durante el arrastre lo cancela.
+    duration.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
+    handle().dispatchEvent(
+      new MouseEvent('pointerdown', {bubbles: true, button: 0, clientX: 400}),
+    )
+    window.dispatchEvent(new MouseEvent('pointermove', {clientX: 550}))
+    expect(timeline.getDuration('Animated scene')).toBeGreaterThan(3)
+    document
+      .querySelector('[data-timeline411-view]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
+    expect(timeline.getDuration('Animated scene')).toBeCloseTo(3, 6)
+    window.dispatchEvent(new MouseEvent('pointerup', {clientX: 550}))
+
+    view.dispose()
+    timeline.dispose()
+  })
+
   it('edita el tiempo del keyframe seleccionado con snapping y validación', () => {
     const timeline = new Timeline411(projectState)
     const view = new Timeline411HtmlView(timeline, 'Animated scene')
