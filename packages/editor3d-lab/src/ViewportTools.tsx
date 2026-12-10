@@ -36,7 +36,7 @@ export function ViewportTools({
       onDragOver={(event) => event.stopPropagation()}
       onDrop={(event) => event.stopPropagation()}
     >
-      <div className="viewport-view-controls">
+      <div className="viewport-view-controls" data-tour="view-orientation">
         <OrientationGizmo
           label={t("viewOrientation")}
           disabled={disabled}

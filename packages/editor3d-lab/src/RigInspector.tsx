@@ -39,6 +39,7 @@ export function RigInspector({
   onChange,
   onPendingChange,
   pending,
+  selectionLocked = pending,
   onPieceSelect,
   onExport,
 }: {
@@ -51,6 +52,11 @@ export function RigInspector({
   onChange(asset: AssemblyAsset): void;
   onPendingChange(value: boolean): void;
   pending: boolean;
+  /**
+   * Whether choosing another bone is blocked. Unsaved keys of the open
+   * animation do not block it: several bones can be keyed before saving.
+   */
+  selectionLocked?: boolean;
   onPieceSelect(id: string): void;
   onExport?(): Promise<void>;
 }) {
@@ -189,6 +195,7 @@ export function RigInspector({
               </Button>
               {pose && (
                 <Button
+                  data-tour="rig-reset-pose"
                   size="xs"
                   variant="ghost"
                   onClick={() => onPose(emptyRigPose())}
@@ -203,7 +210,7 @@ export function RigInspector({
                 nodes={tree(null)}
                 selectedId={bone?.id ?? null}
                 onSelect={(id) => {
-                  if (!pending) onSelect({ kind: "bone", id });
+                  if (!selectionLocked) onSelect({ kind: "bone", id });
                 }}
                 ariaLabel={t("rig.bones")}
                 emptyLabel={t("rig.empty")}

@@ -26,10 +26,15 @@ export type TutorialAction =
       /** Presses Enter after typing, for fields that only commit on it. */
       submit?: boolean;
     }
-  /** Chooses the option whose value is `value` in a select. */
-  | { kind: "select"; target: TutorialTarget; value: string }
+  /** Chooses the option whose value, or else label, is `value` in a select. */
+  | { kind: "select"; target: TutorialTarget; value: TutorialText }
   /** Opens the simulated file picker on a file input and chooses `file`. */
   | { kind: "pickFile"; target: TutorialTarget; file: string }
+  /**
+   * Turns the mouse wheel over a target (the viewport) `steps` notches:
+   * positive zooms the camera out, negative in.
+   */
+  | { kind: "wheel"; target: TutorialTarget; steps: number }
   /** Waits until a target exists (the app finished loading something). */
   | { kind: "waitFor"; target: TutorialTarget; timeout?: number }
   /**

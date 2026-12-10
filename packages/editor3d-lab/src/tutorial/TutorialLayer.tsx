@@ -293,9 +293,33 @@ export function TutorialProvider({
       case "select": {
         const select = element as HTMLSelectElement;
         if (animate) await press(signal);
-        select.value = action.value;
+        const wanted = text(action.value, tr);
+        // By value, or else by the visible label (options whose values are
+        // ids, such as the clips an animation channel can play).
+        const option = [...select.options].find(
+          (o) => o.value === wanted || o.textContent === wanted,
+        );
+        select.value = option?.value ?? wanted;
         select.dispatchEvent(new Event("input", { bubbles: true }));
         select.dispatchEvent(new Event("change", { bubbles: true }));
+        break;
+      }
+      case "wheel": {
+        // OrbitControls listens on the canvas.
+        const canvas = element.querySelector("canvas") ?? element;
+        const { x, y } = center(canvas);
+        for (let i = 0; i < Math.abs(action.steps); i++) {
+          canvas.dispatchEvent(
+            new WheelEvent("wheel", {
+              deltaY: Math.sign(action.steps) * 100,
+              clientX: x,
+              clientY: y,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+          await sleep(animate ? 90 / speed : 10, signal);
+        }
         break;
       }
       case "pickFile":

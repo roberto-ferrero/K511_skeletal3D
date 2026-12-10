@@ -2,8 +2,7 @@
 
 The **Tutorials** button in the header lists the tutorials shipped with the
 editor, each with its title, a short description and its size (steps and
-chapters). Titles are numbered by their place in the menu (“2 · De piezas a
-personaje animado”), here and in the playing banner. Choosing one asks for confirmation (it starts from an empty project)
+chapters). Titles are numbered by their place in the menu (“2 · Rig rígido: un flexo”), here and in the playing banner. Choosing one asks for confirmation (it starts from an empty project)
 and enters **Playing tutorial** mode:
 
 - A transparent shield covers the editor: mouse and keyboard do nothing except
@@ -16,69 +15,55 @@ and enters **Playing tutorial** mode:
 - Choosing a file shows a simulated system picker; the file comes from the
   Object library folder (below).
 
-## 1 · “Get to know the editor” / «Conoce el editor»
+## 1 · “The interface and asset types” / «La interfaz y los tipos de asset»
 
-20 bubbles in 5 chapters, no files needed: the header (Tutorials, Save and
-Open project, Undo), the library and instances (it adds a box primitive so
-there is something to show), the viewport and its gizmo tools (Rotate, Move,
-Frame selection), the inspector (it scales the box to 0.5 so it stays in view
-while animated) and the Animations panel, and the timeline: Add selection to
-timeline, add the position and rotation properties with the row's +, expand
-the tracks, add keyframes at 1 s (x = 1, rotation 90° around Y) and play the
-animation from 0 s.
+20 bubbles in 5 chapters with `lamp.glb` and `fish.glb`: the header (Save and
+Open project, Undo); the library (a box primitive and both imports) and the
+three asset types: **MeshObject** (one mesh), **Assembly3D** (pieces, like the
+lamp) and **RiggedAssembly** (with a skeleton, rigid or skinning, like the
+fish); the instances list, the inspector (the lamp and the box are moved apart
+on X), the viewport (Frame all) and its tools; then it opens the fish to show
+its type, its animations and the timeline (plays Nadar), and goes back to the
+scene timeline.
 
-The timeline controls are found by Timeline411's own labels (“Añadir
-propiedad a Caja”, “Añadir keyframe a x”, “Editar valor de x”…), Spanish in
-every language; the box's name follows the language (`shapes.box`). The
-`select` action chooses an option of a select (the property picker).
+## 2 · “Rigid rig: a desk lamp” / «Rig rígido: un flexo»
 
-## 2 · “From pieces to animated character” / «De piezas a personaje animado»
+26 bubbles in 4 chapters with `lamp.glb`, a desk lamp made of four separate
+pieces (base, lower_arm, upper_arm, head), the ideal case for a rigid rig:
+each piece follows one bone without deforming. It extracts the three moving
+pieces into a new asset, renames it (Flexo / Desk lamp), builds a four-bone
+chain (`base` → `lower_arm` → `upper_arm` → `head`, origins local to the
+parent, bones along +Y), binds with **Bind pieces**, tries poses (lower_arm
+25°, upper_arm −30°) and resets them, then records a nod of the head (X 0°,
+40°, 0° at 0, 0.5 and 1 s) with Auto-key, saves the animation, plays it and
+saves the asset.
 
-28 bubbles in 5 chapters: import `character-piezas.glb`, select its 11 pieces,
-create an Assembly3D from them, build an 11-bone rig (with Mirror) and bind the
-pieces, then record a three-keyframe arm wave in Pose with Auto-key, play it and
-save the asset. After the first keyframe the tutorial expands the arm's track
-in the timeline, so the next keyframes can be seen as they are recorded.
+## 3 · “Skinning rig: the fish” / «Rig con skinning: el pez»
 
-Timeline411 is vendored and has no `data-tour` markers: its targets use its
-class names, and the arm's track is found by the label Timeline411 gives the
-row's disclosure button (“Desplegar objeto upper_arm.L”, Spanish in every
-language). `tests/tutorials.test.ts` checks that both still exist in
-`vendor/tmog/timeline/view/htmlView.ts`.
+19 bubbles in 4 chapters with `fish-mesh.glb` (the fish with no skeleton):
+extract its single mesh element `Fish_1`, rename the asset (Pez / Fish), build
+a four-bone spine (`head` → `body` → `tail` → `fin`; the root turns −90° on X
+so the chain runs along the fish), select the mesh and press **Bind as skin**
+(automatic weights). It looks from above (Y of the orientation gizmo), bends
+tail and fin on Z to show the smooth curve, resets the pose and saves.
 
-## 3 · “Polish the animation” / «Pulir la animación»
+## 4 · “The fish swims and jumps” / «El pez nada y salta»
 
-Continues the previous one: its `setup` replays every action of «De piezas a
-personaje animado» at once, without bubbles (`piezasResult`), and pauses the
-wave, so it starts from the rigged character with the Saludo animation open.
-Then 20 bubbles in 4 chapters: turn Auto-key off, tilt the head at 0.5 s and
-record all bones with **Insert pose** (head's track expanded to show the new
-keyframe); expand the arm's track and give both of its segments the
-**CUBICSPLINE** curve, setting the first key's outgoing tangent to 0 so the arm
-starts from rest, then save and play; finally create the event family Gestos in
-the timeline, add the cue «pico» at 0.5 s, save, add an event rule (click → play
-Saludo), show that the rule's event list now includes «"Saludo" pasa por
-«pico»», and save the asset. See [CUBICSPLINE curves and timeline
-events](phase-5.2.3-cubicspline-and-timeline-events.md).
+25 bubbles in 4 chapters. Its `setup` replays tutorial 3 without bubbles
+(`pielResult`). It records two clips in the fish asset: **Nadar / Swim**
+(tail and fin Z ±20°/±25°) and **Saltar / Jump** (body and tail bend on X),
+saves the asset, goes back to the scene, deletes the imported model and places
+the Pez asset (Place selected, then the instance dialog's button). In the
+scene timeline: duration 4 s, Add selection to timeline, the `animation` and
+`position` properties, and keys: swim from z −2, jump at 1.5 s up to y 1.2 at
+2 s, back in the water swimming at 2.5 s, z 3 at 4 s. The view is set from the
+side (X) and zoomed out with the `wheel` action, and the scene plays.
 
-Keyframes are found by Timeline411's labels (“rotation: 0.500s”, the first one
-ends in “· Inicial (tiempo fijo)”), the curve by its preset menu
-(`k411-timeline-preset`, `k411-timeline-preset-menu`) and the tangent, event
-family and cue fields by their labels. The timeline tree only renders the rows
-in view, so the `scrollTo` action scrolls it from the top until a row or key is
-there; `type` with `submit` presses Enter for fields that only commit on it
-(the family name). The tutorial's own simulated keys go through the keyboard
-shield; the person's keys stay blocked.
-
-## 4 · “A tree that sways (skinning)” / «Un árbol que se mece (skinning)»
-
-22 bubbles in 5 chapters: import `tree.glb` (one continuous mesh, no
-skeleton), create an Assembly3D from its single mesh element (the importer
-names it `Tree_1`, and so is the new asset), build a three-bone trunk
-(`trunk` → `middle` → `top`), select the mesh and press **Bind as skin**
-(automatic weights), then record a three-keyframe sway of `middle` (Z 20°,
-−20°, 20°) in Pose with Auto-key, play it and save the asset. The viewport
-is framed after opening the asset and after binding so the bend is visible.
+The `animation` channel's select lists the asset's clips by name; the `select`
+action takes a translated text and matches an option's value or its label.
+Timeline411's row labels are Spanish in every language (“Desplegar objeto
+tail”, “Añadir propiedad a Pez”…). Choosing another bone is allowed while the
+open animation has unsaved keys (`selectionLocked` in RigInspector).
 
 ## Object library (sample files outside git)
 
@@ -102,7 +87,7 @@ and Girar. Without an argument it writes into the Object library folder.
 node scripts/generate-fish.mjs
 ```
 
-The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves.
+The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves. `lamp.glb` comes from `node scripts/generate-lamp.mjs`: a desk lamp in four mesh nodes (base, lower_arm, upper_arm, head), each with its origin at its pivot, for the rigid rig tutorial. The tutorials need `lamp.glb`, `fish.glb` and `fish-mesh.glb` in the Object library.
 
 ## Keeping tutorials up to date
 

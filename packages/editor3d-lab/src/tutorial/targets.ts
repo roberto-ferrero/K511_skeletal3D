@@ -32,14 +32,22 @@ export const tutorialTargets = {
   extractAssembly: '[data-tour="extract-assembly"]',
   saveAsset: '[data-tour="save-asset"]',
   frameAll: '[data-tour="frame-all"]',
+  viewOrientation: '[data-tour="view-orientation"]',
   rigCreate: '[data-tour="rig-create"]',
   rigPose: '[data-tour="rig-pose"]',
+  rigResetPose: '[data-tour="rig-reset-pose"]',
   rigBones: '[data-tour="rig-bones"]',
   rigAddRoot: '[data-tour="rig-add-root"]',
   rigAddChild: '[data-tour="rig-add-child"]',
   rigMirror: '[data-tour="rig-mirror"]',
   rigBindLoose: '[data-tour="rig-bind-loose"]',
   rigBindSkin: '[data-tour="rig-bind-skin"]',
+  backToScene: '[data-tour="back-to-scene"]',
+  placeAsset: '[data-tour="place-asset"]',
+  placeInstance: '[data-tour="place-instance"]',
+  deleteSelection: '[data-tour="delete-selection"]',
+  assetName: 'input[data-tour="asset-name"]',
+  assetType: '[data-tour="asset-type"]',
   boneName: 'input[data-tour="bone-name"]',
   boneOriginX: 'input[data-tour="bone-origin-x"]',
   boneOriginY: 'input[data-tour="bone-origin-y"]',
@@ -47,6 +55,7 @@ export const tutorialTargets = {
   boneRotationX: 'input[data-tour="bone-rotation-x"]',
   boneLength: 'input[data-tour="bone-length"]',
   boneApply: '[data-tour="bone-apply"]',
+  poseRotationX: 'input[data-tour="pose-rotation-x"]',
   poseRotationZ: 'input[data-tour="pose-rotation-z"]',
   poseApply: '[data-tour="pose-rotation-apply"]',
   animationCreate: '[data-tour="animation-create"]',
@@ -56,6 +65,7 @@ export const tutorialTargets = {
   autoKey: '[data-tour="auto-key"]',
   // Timeline411 controls (external view, no markers of ours).
   timelineTime: '[data-tour="timeline"] input.k411-timeline-time',
+  timelineDuration: '[data-tour="timeline"] input.k411-timeline-duration-input',
   // Rows of the timeline tree; an item names a row's disclosure button by
   // its aria-label, which Timeline411 writes in Spanish in every language
   // ("Desplegar objeto <name>" while collapsed).

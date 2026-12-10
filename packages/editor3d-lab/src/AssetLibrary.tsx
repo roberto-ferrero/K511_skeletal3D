@@ -233,6 +233,7 @@ export function AssetLibrary({
         />
         <Button
           aria-label={t("placeSelected")}
+          data-tour="place-asset"
           title={t("placeSelected")}
           size="xs"
           variant="ghost"
@@ -435,7 +436,11 @@ function PlacementDialog({
           error={error ? t("instanceNameError") : undefined}
         />
         <p className="muted">{t("placementHint")}</p>
-        <Button type="submit" disabled={store.isPreviewing}>
+        <Button
+          type="submit"
+          data-tour="place-instance"
+          disabled={store.isPreviewing}
+        >
           {t("placeInstance")}
         </Button>
       </form>

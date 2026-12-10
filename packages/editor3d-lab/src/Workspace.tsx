@@ -1394,6 +1394,7 @@ export function Workspace({
                   <Button
                     size="xs"
                     variant="ghost"
+                    data-tour="back-to-scene"
                     onClick={() => request({ route: null })}
                   >
                     {t("closeDraft")}
@@ -1428,6 +1429,7 @@ export function Workspace({
                 <h3>{t("assetDefinition")}</h3>
                 <div
                   className="asset-type-summary"
+                  data-tour="asset-type"
                   role="group"
                   aria-label={t("assetType")}
                 >
@@ -1459,6 +1461,7 @@ export function Workspace({
                 </p>
                 <Input
                   className="asset-name-field"
+                  data-tour="asset-name"
                   label={t("assetName")}
                   value={candidate.name}
                   maxLength={160}
@@ -1664,6 +1667,7 @@ export function Workspace({
                 }}
                 onChange={changeRigAsset}
                 pending={pending}
+                selectionLocked={instancePending || rigPending || opening}
                 onPendingChange={setRigPending}
                 onPieceSelect={(id) => setSelected(id)}
                 onExport={
