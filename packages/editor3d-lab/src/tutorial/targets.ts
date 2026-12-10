@@ -39,6 +39,7 @@ export const tutorialTargets = {
   rigAddChild: '[data-tour="rig-add-child"]',
   rigMirror: '[data-tour="rig-mirror"]',
   rigBindLoose: '[data-tour="rig-bind-loose"]',
+  rigBindSkin: '[data-tour="rig-bind-skin"]',
   boneName: 'input[data-tour="bone-name"]',
   boneOriginX: 'input[data-tour="bone-origin-x"]',
   boneOriginY: 'input[data-tour="bone-origin-y"]',

@@ -192,6 +192,57 @@ export const tutorialMessages = {
             "Finally, $t(saveAsset) stores the rig and the animation in the library.",
         },
       },
+      arbol: {
+        title: "A tree that sways (skinning)",
+        description:
+          "Import a tree made of one continuous mesh, give it a three-bone trunk, bind it as a skin and make it sway.",
+        animationName: "Sway",
+        chapters: [
+          "Import the tree",
+          "New Assembly3D",
+          "Skeleton",
+          "Skin",
+          "Animation",
+        ],
+        steps: {
+          import: "Press $t(importGlb) to bring a model into the library.",
+          chooseFile:
+            "Choose tree.glb. It is a single continuous mesh: trunk, branches and leaves, with no skeleton.",
+          openModel:
+            "Double-click the model to see what it is made of: one mesh element.",
+          selectMesh: "Select the tree's mesh.",
+          extract:
+            'Press $t(extract.toAssembly, {"count": 1}). It creates a new Assembly3D in the library with the mesh, ready for a rig.',
+          openAssembly:
+            "Double-click the new Assembly3D in the library to enter it.",
+          createRig:
+            "Press $t(rig.create). This time the skeleton will not move whole pieces: it will bend the mesh.",
+          rootBone:
+            "$t(rig.add) creates the first bone, the base of the trunk: origin on the ground and 1 m long, up the trunk.",
+          middleBone:
+            "$t(rig.addChild) adds the middle of the trunk, starting where the first bone ends (1 m up).",
+          topBone:
+            "A third bone for the top of the tree. The trunk now has a chain of three bones.",
+          selectPiece: "Select the tree's mesh in the instances panel.",
+          bindSkin:
+            "$t(rig.bindSkin) joins the mesh to the whole skeleton. Each vertex gets automatic weights from its distance to the bones, so near a joint it follows both bones and the bend is smooth.",
+          newAnimation:
+            "Create an animation with the + of the $t(animation.collection) panel and give it a name.",
+          pose: "Switch to $t(rig.pose) to rotate the bones.",
+          selectBone:
+            "Select the middle bone. With $t(animation.autoKey) on, every rotation records a keyframe at the playhead.",
+          keyStart:
+            "At 0 s lean it 20° on Z. The trunk bends smoothly above the joint instead of breaking.",
+          expandTrack:
+            "Expand the bone's track in the timeline to watch the next keyframes being recorded.",
+          keySway: "At 0.5 s lean it to the other side: Z rotation −20°.",
+          keyEnd: "At 1 s back to 20°, so the loop joins up without a jump.",
+          saveAnimation: "Save the animation.",
+          play: "Go back to 0 s and press play: the tree sways in the wind.",
+          saveAsset:
+            "$t(saveAsset) stores the rig, the skin and the animation. Export GLB writes it as a real glTF skin.",
+        },
+      },
     },
   },
   es: {
@@ -385,6 +436,58 @@ export const tutorialMessages = {
           play: "Vuelve a 0 s y pulsa reproducir para ver el saludo.",
           saveAsset:
             "Por último, $t(saveAsset) guarda el rig y la animación en la biblioteca.",
+        },
+      },
+      arbol: {
+        title: "Un árbol que se mece (skinning)",
+        description:
+          "Importa un árbol hecho de una sola malla continua, dale un tronco de tres huesos, vincúlalo como piel y haz que se meza.",
+        animationName: "Mecer",
+        chapters: [
+          "Importar el árbol",
+          "Nuevo Assembly3D",
+          "Esqueleto",
+          "Piel",
+          "Animación",
+        ],
+        steps: {
+          import: "Pulsa $t(importGlb) para traer un modelo a la biblioteca.",
+          chooseFile:
+            "Elige tree.glb. Es una sola malla continua: tronco, ramas y hojas, sin esqueleto.",
+          openModel:
+            "Haz doble clic en el modelo para ver de qué está hecho: un único elemento de malla.",
+          selectMesh: "Selecciona la malla del árbol.",
+          extract:
+            'Pulsa $t(extract.toAssembly, {"count": 1}). Crea en la biblioteca un Assembly3D nuevo con la malla, listo para un rig.',
+          openAssembly:
+            "Haz doble clic en el Assembly3D nuevo de la biblioteca para entrar en él.",
+          createRig:
+            "Pulsa $t(rig.create). Esta vez el esqueleto no moverá piezas enteras: doblará la malla.",
+          rootBone:
+            "$t(rig.add) crea el primer hueso, la base del tronco: origen en el suelo y 1 m de largo, tronco arriba.",
+          middleBone:
+            "$t(rig.addChild) añade el centro del tronco, que empieza donde acaba el primero (a 1 m).",
+          topBone:
+            "Un tercer hueso para la copa. El tronco ya tiene una cadena de tres huesos.",
+          selectPiece:
+            "Selecciona la malla del árbol en el panel de instancias.",
+          bindSkin:
+            "$t(rig.bindSkin) une la malla a todo el esqueleto. Cada vértice recibe pesos automáticos según su distancia a los huesos, así que cerca de una articulación sigue a los dos y la curva sale suave.",
+          newAnimation:
+            "Crea una animación con el + del panel $t(animation.collection) y ponle nombre.",
+          pose: "Pasa a $t(rig.pose) para girar los huesos.",
+          selectBone:
+            "Selecciona el hueso del centro. Con $t(animation.autoKey) activado, cada giro graba un keyframe en la posición del cabezal.",
+          keyStart:
+            "En 0 s inclínalo 20° en Z. El tronco se curva con suavidad por encima de la articulación en vez de partirse.",
+          expandTrack:
+            "Despliega la pista del hueso en el timeline para ver cómo se graban los siguientes keyframes.",
+          keySway: "En 0,5 s inclínalo al otro lado: rotación Z −20°.",
+          keyEnd: "En 1 s vuelve a 20°, para que el bucle enlace sin salto.",
+          saveAnimation: "Guarda la animación.",
+          play: "Vuelve a 0 s y pulsa reproducir: el árbol se mece con el viento.",
+          saveAsset:
+            "$t(saveAsset) guarda el rig, la piel y la animación. Exportar GLB lo escribe como un skin glTF de verdad.",
         },
       },
     },

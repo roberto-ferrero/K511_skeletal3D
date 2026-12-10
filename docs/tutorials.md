@@ -70,6 +70,16 @@ there; `type` with `submit` presses Enter for fields that only commit on it
 (the family name). The tutorial's own simulated keys go through the keyboard
 shield; the person's keys stay blocked.
 
+## 4 · “A tree that sways (skinning)” / «Un árbol que se mece (skinning)»
+
+22 bubbles in 5 chapters: import `tree.glb` (one continuous mesh, no
+skeleton), create an Assembly3D from its single mesh element (the importer
+names it `Tree_1`, and so is the new asset), build a three-bone trunk
+(`trunk` → `middle` → `top`), select the mesh and press **Bind as skin**
+(automatic weights), then record a three-keyframe sway of `middle` (Z 20°,
+−20°, 20°) in Pose with Auto-key, play it and save the asset. The viewport
+is framed after opening the asset and after binding so the bend is visible.
+
 ## Object library (sample files outside git)
 
 GLB files are not in the repository. The dev server serves them at
@@ -91,6 +101,8 @@ and Girar. Without an argument it writes into the Object library folder.
 ```powershell
 node scripts/generate-fish.mjs
 ```
+
+The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves.
 
 ## Keeping tutorials up to date
 
