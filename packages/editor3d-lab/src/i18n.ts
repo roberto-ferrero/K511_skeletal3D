@@ -49,6 +49,8 @@ export const messages = {
       assetTypeAssembly: "Compound asset with editable child instances",
       assetTypeRigged:
         "Rig built in the editor: each piece moves whole with its bone",
+      assetTypeSkinnedRig:
+        "Rig built in the editor: the skeleton deforms the pieces bound as a skin",
       rigKind: { rigid: "rigid", skinned: "skinning" },
       localField: "Local",
       linkedProperties: "Linked properties",
@@ -385,6 +387,8 @@ export const messages = {
       assetTypeAssembly: "Asset compuesto con instancias hijas editables",
       assetTypeRigged:
         "Rig creado en el editor: cada pieza se mueve entera con su hueso",
+      assetTypeSkinnedRig:
+        "Rig creado en el editor: el esqueleto deforma las piezas vinculadas como piel",
       rigKind: { rigid: "rígido", skinned: "skinning" },
       localField: "Local",
       linkedProperties: "Propiedades vinculadas",

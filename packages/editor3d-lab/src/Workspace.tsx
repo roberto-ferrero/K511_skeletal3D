@@ -1442,9 +1442,11 @@ export function Workspace({
                         ? "assetTypeMesh"
                         : candidate.importedModel?.info.boneCount
                           ? "imported.type"
-                          : candidate.rig
-                            ? "assetTypeRigged"
-                            : "assetTypeAssembly",
+                          : candidate.rig?.skins?.length
+                            ? "assetTypeSkinnedRig"
+                            : candidate.rig
+                              ? "assetTypeRigged"
+                              : "assetTypeAssembly",
                     )}
                   </span>
                 </div>

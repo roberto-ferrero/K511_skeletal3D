@@ -278,6 +278,13 @@ export function bindRigPiece(
   rig.bindings = rig.bindings.filter(
     (b) => b.target.kind !== "node" || b.target.id !== pieceId,
   );
+  if (boneId && rig.skins) {
+    // A piece either follows one bone or is deformed by the skeleton.
+    rig.skins = rig.skins.filter(
+      (s) => s.target.kind !== "node" || s.target.id !== pieceId,
+    );
+    if (!rig.skins.length) delete rig.skins;
+  }
   if (boneId) {
     const bone = evaluateRig(rig, emptyRigPose(), false).bones.get(boneId);
     if (!bone) throw new Error("Missing bone");
@@ -508,6 +515,9 @@ export function autoBindPieces(asset: AssemblyAsset): {
       piece.parentId ||
       asset.rig.bindings.some(
         (b) => b.target.kind === "node" && b.target.id === piece.id,
+      ) ||
+      asset.rig.skins?.some(
+        (s) => s.target.kind === "node" && s.target.id === piece.id,
       )
     )
       continue;

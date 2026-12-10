@@ -9,6 +9,7 @@ import {
   type RigPose,
 } from "./rigMath";
 import { representableTransform } from "./assemblyComposition";
+import { RigSkins } from "./rigSkin";
 import { readObjectTransform } from "./transformMath";
 import {
   Box3,
@@ -83,6 +84,7 @@ export class SceneGraph {
       nodes: Map<string, Group>;
       bones: Map<string, Group>;
       controls: Map<string, Group>;
+      skins: RigSkins;
       rest?: AssemblyAsset;
     }
   >();
@@ -448,6 +450,8 @@ export class SceneGraph {
           },
         });
       }
+      const skins = new RigSkins();
+      skins.sync(asset, (id) => nodes.get(id));
       this.rigs.set(JSON.stringify([instanceId, path]), {
         instanceId,
         path: [...path],
@@ -455,6 +459,7 @@ export class SceneGraph {
         nodes,
         bones,
         controls,
+        skins,
       });
     }
   }
@@ -537,6 +542,7 @@ export class SceneGraph {
       );
     for (const [id, position] of evaluated.controls)
       entry.controls.get(id)!.position.copy(position);
+    entry.skins.pose(entry.asset, pose ? evaluated.bones : null);
     this.root.updateMatrixWorld(true);
     return evaluated;
   }
@@ -674,7 +680,10 @@ export class SceneGraph {
     root.clear();
     this.placements.delete(id);
     for (const [key, entry] of this.rigs)
-      if (entry.instanceId === id) this.rigs.delete(key);
+      if (entry.instanceId === id) {
+        entry.skins.dispose();
+        this.rigs.delete(key);
+      }
     this.signatures.delete(id);
     this.appliedColors.delete(id);
     this.meshes = this.meshes.filter(

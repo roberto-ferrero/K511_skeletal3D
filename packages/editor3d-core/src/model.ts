@@ -137,6 +137,12 @@ const rigSchema = z
         })
         .strict(),
     ),
+    /**
+     * Pieces deformed by the whole skeleton (skinning). Their vertex weights
+     * are automatic: computed from the rest skeleton and the piece's rest
+     * geometry, so they follow later rest edits without being stored.
+     */
+    skins: z.array(z.object({ target: targetSchema }).strict()).optional(),
     chains: z.array(
       z
         .object({

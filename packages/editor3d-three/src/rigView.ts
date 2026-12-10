@@ -21,6 +21,7 @@ import {
   type RigSelection,
 } from "./rigMath";
 import { representableTransform } from "./assemblyComposition";
+import { RigSkins } from "./rigSkin";
 import { threePoseAdapter } from "./index";
 import type { SceneGraph } from "./sceneGraph";
 
@@ -61,6 +62,8 @@ export class RigView {
     new LineBasicMaterial({ color: 0xd283ff, depthTest: false }),
   );
   private signature = "";
+  /** Pieces deformed by the skeleton (skin bindings). */
+  private skins = new RigSkins();
   /** Gizmo target for the selected bone end while editing the skeleton. */
   private structureHandle = new Group();
   state: RigViewportState;
@@ -171,6 +174,8 @@ export class RigView {
       const object = this.graph.placements.get(id);
       if (object) threePoseAdapter.applyTransform(object, t);
     }
+    this.skins.sync(state.asset, (id) => this.graph.placements.get(id));
+    this.skins.pose(state.asset, state.pose ? evaluated.bones : null);
     for (const [id, matrix] of evaluated.bones)
       threePoseAdapter.applyTransform(
         this.handles.get("bone:" + id)!,
@@ -251,6 +256,7 @@ export class RigView {
     return pose;
   }
   dispose() {
+    this.skins.dispose();
     this.root.removeFromParent();
     this.root.clear();
     this.sphere.dispose();

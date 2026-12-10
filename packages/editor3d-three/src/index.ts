@@ -46,3 +46,4 @@ export * from "./rigExport";
 export * from "./scenePlayer";
 
 export * from "./importedPose";
+export * from "./rigSkin";

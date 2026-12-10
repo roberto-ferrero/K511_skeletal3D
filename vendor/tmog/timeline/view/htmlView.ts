@@ -2689,7 +2689,8 @@ export class Timeline411HtmlView {
     this.root?.classList.add('k411-timeline-root--duration-drag')
     let lastClientX = event.clientX
     let current = initialDuration
-    const edgeZone = 16
+    // Más allá del borde derecho la duración crece sola (autodesplazamiento).
+    const edgeZone = 0
 
     const setDuration = (requested: number): void => {
       const next = Number(Math.max(minimum, requested).toFixed(6))
@@ -2742,13 +2743,21 @@ export class Timeline411HtmlView {
       if (this.activeGesture === gesture) this.activeGesture = undefined
     }
     const finish = (): void => {
+      const changed = Math.abs(current - initialDuration) > 1e-9
       if (gesture.active) {
-        if (Math.abs(current - initialDuration) > 1e-9) gesture.commit()
+        if (changed) gesture.commit()
         else gesture.cancel()
       }
       // La vista conserva la escala (no se reajusta): así se ve dónde acaba
       // la duración y lo que queda después. Doble clic en la regla reajusta.
       cleanup()
+      // Un clic sin arrastrar sobre el manejador mueve el cabezal, como en
+      // el resto de la regla (el manejador tapa el final de la regla).
+      if (!changed) {
+        this.timeline
+          .getPlayer(this.sheetId)
+          .seek(this.timeFromClientX(lastClientX, true))
+      }
     }
     const cancel = (): void => {
       if (gesture.active) gesture.cancel()

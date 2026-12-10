@@ -1,6 +1,12 @@
 import {
   AnimationClip as ThreeClip,
+  Bone,
+  Float32BufferAttribute,
   Group,
+  Mesh,
+  Skeleton,
+  SkinnedMesh,
+  Uint16BufferAttribute,
   Matrix4,
   Object3D,
   Quaternion,
@@ -15,13 +21,15 @@ import { createInstanceTimeline, sampleInstanceTimeline } from "./instanceClip";
 import { threePoseAdapter } from "./index";
 import { sampleRigTimeline } from "./rigClip";
 import { emptyRigPose, evaluateRig } from "./rigMath";
+import { restGeometryOf, skinWeightsOf } from "./rigSkin";
 
 const FPS = 30;
 /**
  * Builds a standard node hierarchy for an authored rig: one node per bone,
  * each bound piece under its bone, loose pieces under the root. Clips are
  * baked at 30 fps with IK solved, so any glTF player reproduces the motion
- * without knowing about the editor's controls.
+ * without knowing about the editor's controls. Skinned pieces become glTF
+ * skins over the bone nodes, with their automatic weights, in the rest pose.
  */
 export function buildRigExport(
   asset: AssemblyAsset,
@@ -31,9 +39,9 @@ export function buildRigExport(
   if (!rig) throw new Error("rig.exportNeedsRig");
   const root = new Group();
   root.name = asset.name;
-  const bones = new Map<string, Object3D>();
+  const bones = new Map<string, Bone>();
   for (const bone of rig.bones) {
-    const object = new Object3D();
+    const object = new Bone();
     object.name = bone.name;
     threePoseAdapter.applyTransform(object, bone.rest);
     bones.set(bone.id, object);
@@ -60,6 +68,10 @@ export function buildRigExport(
       loose.set(node.id, copy);
     }
   }
+  skinExport(
+    root,
+    rig.bones.map((bone) => bones.get(bone.id)!),
+  );
   const animations = asset.clips.map((clip) => {
     const rest = (id: string) =>
       asset.nodes.find((node) => node.id === id)?.transform;
@@ -162,4 +174,38 @@ export async function exportRigGlb(
   });
   if (!(result instanceof ArrayBuffer)) throw new Error("rig.exportFailed");
   return new Uint8Array(result);
+}
+
+/** Replaces each skinned piece's meshes by glTF skins bound at rest. */
+function skinExport(root: Group, joints: Bone[]) {
+  const targets: Mesh[] = [];
+  root.traverse((object) => {
+    if (object instanceof Mesh && skinWeightsOf(object.geometry))
+      targets.push(object);
+  });
+  if (!targets.length) return;
+  root.updateMatrixWorld(true);
+  const skeleton = new Skeleton(joints);
+  for (const mesh of targets) {
+    const weights = skinWeightsOf(mesh.geometry)!;
+    const geometry = restGeometryOf(mesh.geometry).clone();
+    geometry.setAttribute(
+      "skinIndex",
+      new Uint16BufferAttribute(weights.joints, 4),
+    );
+    geometry.setAttribute(
+      "skinWeight",
+      new Float32BufferAttribute(weights.weights, 4),
+    );
+    const skinned = new SkinnedMesh(geometry, mesh.material);
+    skinned.name = mesh.name;
+    skinned.position.copy(mesh.position);
+    skinned.quaternion.copy(mesh.quaternion);
+    skinned.scale.copy(mesh.scale);
+    const parent = mesh.parent!;
+    parent.add(skinned);
+    parent.remove(mesh);
+    skinned.updateMatrixWorld(true);
+    skinned.bind(skeleton, skinned.matrixWorld);
+  }
 }

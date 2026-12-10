@@ -36,11 +36,17 @@ export const rigMessages = {
       "Transient preview. Reset restores authored controls; Skeleton restores rest.",
     boundHint:
       "Bound piece transforms are driven by the rig. Unbind it in Skeleton mode before editing its placement.",
-    selectedPiece: "Rigid piece",
+    selectedPiece: "Piece",
     bindingBone: "Binding bone",
     bind: "Bind / rebind",
     unbind: "Unbind",
-    bindings: "Rigid bindings",
+    bindSkin: "Bind as skin",
+    unbindSkin: "Remove skin",
+    skinHint:
+      "Bind / rebind moves the whole piece with one bone. Bind as skin deforms a continuous mesh with every bone, with automatic weights.",
+    skinBound:
+      "Skinned: the skeleton deforms this piece. Weights are automatic and follow the rest skeleton.",
+    bindings: "Bindings",
     chains: "Two-bone IK",
     chainRoot: "Root bone",
     chainMid: "Middle bone",
@@ -108,11 +114,17 @@ export const rigMessages = {
       "Previsualización temporal. Restablecer recupera los controles guardados; Estructura vuelve al reposo.",
     boundHint:
       "El rig controla las transformaciones de esta pieza. Desvincúlala en Estructura antes de editar su posición.",
-    selectedPiece: "Pieza rígida",
+    selectedPiece: "Pieza",
     bindingBone: "Hueso de vínculo",
     bind: "Vincular / revincular",
     unbind: "Desvincular",
-    bindings: "Vínculos rígidos",
+    bindSkin: "Vincular como piel",
+    unbindSkin: "Quitar piel",
+    skinHint:
+      "Vincular / revincular mueve la pieza entera con un hueso. Vincular como piel deforma una malla continua con todos los huesos, con pesos automáticos.",
+    skinBound:
+      "Con skinning: el esqueleto deforma esta pieza. Los pesos son automáticos y siguen al esqueleto en reposo.",
+    bindings: "Vínculos",
     chains: "IK de dos huesos",
     chainRoot: "Hueso raíz",
     chainMid: "Hueso intermedio",

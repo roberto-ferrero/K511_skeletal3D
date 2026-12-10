@@ -95,7 +95,11 @@ function color(x, y, z) {
   return orange.map((c, i) => c * (1 - belly) + pale[i] * belly);
 }
 
-export function buildFishGlb() {
+/**
+ * With `skinned` false the result is the same mesh alone (fish-mesh.glb): no
+ * bones, weights or animations, to practise skinning it in the editor.
+ */
+export function buildFishGlb({ skinned = true } = {}) {
   const positions = [],
     colors = [],
     joints = [],
@@ -314,48 +318,54 @@ export function buildFishGlb() {
   const IBM = accessor(new Float32Array(inverse), 5126, "MAT4");
 
   const FIRST_BONE_NODE = 2;
-  const animations = clips.map((clip) => {
-    const steps = Math.round(clip.duration * 30);
-    const times = Array.from(
-      { length: steps + 1 },
-      (_, k) => (k / steps) * clip.duration,
-    );
-    const input = accessor(new Float32Array(times), 5126, "SCALAR", {
-      min: [0],
-      max: [clip.duration],
-    });
-    const samplers = BONES.map((_, bone) => ({
-      input,
-      output: accessor(
-        new Float32Array(
-          times.flatMap((time) =>
-            quaternionY(clip.angle(bone, time, clip.duration)),
+  const animations = !skinned
+    ? []
+    : clips.map((clip) => {
+        const steps = Math.round(clip.duration * 30);
+        const times = Array.from(
+          { length: steps + 1 },
+          (_, k) => (k / steps) * clip.duration,
+        );
+        const input = accessor(new Float32Array(times), 5126, "SCALAR", {
+          min: [0],
+          max: [clip.duration],
+        });
+        const samplers = BONES.map((_, bone) => ({
+          input,
+          output: accessor(
+            new Float32Array(
+              times.flatMap((time) =>
+                quaternionY(clip.angle(bone, time, clip.duration)),
+              ),
+            ),
+            5126,
+            "VEC4",
           ),
-        ),
-        5126,
-        "VEC4",
-      ),
-      interpolation: "LINEAR",
-    }));
-    return {
-      name: clip.name,
-      samplers,
-      channels: BONES.map((_, bone) => ({
-        sampler: bone,
-        target: { node: FIRST_BONE_NODE + bone, path: "rotation" },
-      })),
-    };
-  });
+          interpolation: "LINEAR",
+        }));
+        return {
+          name: clip.name,
+          samplers,
+          channels: BONES.map((_, bone) => ({
+            sampler: bone,
+            target: { node: FIRST_BONE_NODE + bone, path: "rotation" },
+          })),
+        };
+      });
 
-  const nodes = [
-    { name: "Fish", children: [1, FIRST_BONE_NODE] },
-    { name: "FishBody", mesh: 0, skin: 0 },
-    ...BONES.map(([name, z], i) => ({
-      name,
-      translation: i === 0 ? [0, LIFT, z] : [0, 0, z - BONES[i - 1][1]],
-      ...(i < BONES.length - 1 ? { children: [FIRST_BONE_NODE + i + 1] } : {}),
-    })),
-  ];
+  const nodes = !skinned
+    ? [{ name: "Fish", mesh: 0 }]
+    : [
+        { name: "Fish", children: [1, FIRST_BONE_NODE] },
+        { name: "FishBody", mesh: 0, skin: 0 },
+        ...BONES.map(([name, z], i) => ({
+          name,
+          translation: i === 0 ? [0, LIFT, z] : [0, 0, z - BONES[i - 1][1]],
+          ...(i < BONES.length - 1
+            ? { children: [FIRST_BONE_NODE + i + 1] }
+            : {}),
+        })),
+      ];
   const doc = {
     asset: {
       version: "2.0",
@@ -364,14 +374,16 @@ export function buildFishGlb() {
     scene: 0,
     scenes: [{ name: "Fish", nodes: [0] }],
     nodes,
-    skins: [
-      {
-        name: "FishSkin",
-        joints: BONES.map((_, i) => FIRST_BONE_NODE + i),
-        inverseBindMatrices: IBM,
-        skeleton: FIRST_BONE_NODE,
-      },
-    ],
+    skins: !skinned
+      ? undefined
+      : [
+          {
+            name: "FishSkin",
+            joints: BONES.map((_, i) => FIRST_BONE_NODE + i),
+            inverseBindMatrices: IBM,
+            skeleton: FIRST_BONE_NODE,
+          },
+        ],
     materials: [
       {
         name: "FishSkin",
@@ -388,14 +400,16 @@ export function buildFishGlb() {
         name: "FishBody",
         primitives: [
           {
-            attributes: { POSITION, NORMAL, COLOR_0, JOINTS_0, WEIGHTS_0 },
+            attributes: skinned
+              ? { POSITION, NORMAL, COLOR_0, JOINTS_0, WEIGHTS_0 }
+              : { POSITION, NORMAL, COLOR_0 },
             indices: INDICES,
             material: 0,
           },
         ],
       },
     ],
-    animations,
+    animations: skinned ? animations : undefined,
     buffers: [{ byteLength: length }],
     bufferViews: views,
     accessors,
@@ -440,4 +454,9 @@ if (
   const bytes = buildFishGlb();
   writeFileSync(target, bytes);
   console.log(`fish.glb written: ${target} (${bytes.length} bytes)`);
+  // The same fish without skeleton, to skin it in the editor.
+  const plain = join(dirname(target), "fish-mesh.glb"),
+    meshBytes = buildFishGlb({ skinned: false });
+  writeFileSync(plain, meshBytes);
+  console.log(`fish-mesh.glb written: ${plain} (${meshBytes.length} bytes)`);
 }

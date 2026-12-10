@@ -316,6 +316,16 @@ export function parseProject(input: unknown): ProjectDocument {
         check(!bound.has(key), "Piece bound to multiple bones");
         bound.add(key);
       }
+      for (const skin of asset.rig.skins ?? []) {
+        check(
+          skin.target.kind === "node" && skin.target.occurrenceIds.length === 0,
+          "Skin bindings must address a direct piece in their owning assembly",
+        );
+        resolveTarget(project.assets, asset.id, skin.target);
+        const key = targetKey(skin.target);
+        check(!bound.has(key), "A piece is either bound to a bone or skinned");
+        bound.add(key);
+      }
       const writers = new Set<string>();
       for (const chain of asset.rig.chains) {
         const root = bones.get(chain.rootBoneId);

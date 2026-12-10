@@ -10,6 +10,8 @@ import {
 } from "@k511/core";
 import {
   bindRigPiece,
+  bindRigSkin,
+  skinnedPieceIds,
   changeTransformComponent,
   displayedTransform,
   emptyRigPose,
@@ -121,6 +123,7 @@ export function RigInspector({
   const bound = rig?.bindings.find(
     (b) => b.target.kind === "node" && b.target.id === piece?.id,
   );
+  const skinned = Boolean(piece && skinnedPieceIds(asset).has(piece.id));
   const chosenBone =
     rig?.bones.find(
       (b) => b.id === (bindingBone ?? bone?.id ?? bound?.boneId),
@@ -131,7 +134,11 @@ export function RigInspector({
   return (
     <section className="rig-panel" aria-label={t("rig.title")}>
       <PanelHeader
-        title={t("rig.title") + " · " + t("rigKind.rigid")}
+        title={
+          t("rig.title") +
+          " · " +
+          t(rig?.skins?.length ? "rigKind.skinned" : "rigKind.rigid")
+        }
         level={3}
       />
       <div className="rig-body">
@@ -488,6 +495,31 @@ export function RigInspector({
                     }
                   >
                     {t("rig.unbind")}
+                  </Button>
+                </div>
+                <p className="muted">
+                  {skinned ? t("rig.skinBound") : t("rig.skinHint")}
+                </p>
+                <div className="rig-actions">
+                  <Button
+                    size="xs"
+                    data-tour="rig-bind-skin"
+                    disabled={!piece || !rig.bones.length || pending}
+                    onClick={() =>
+                      run(() => change(bindRigSkin(asset, piece!.id, true)))
+                    }
+                  >
+                    {t("rig.bindSkin")}
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={!skinned || pending}
+                    onClick={() =>
+                      run(() => change(bindRigSkin(asset, piece!.id, false)))
+                    }
+                  >
+                    {t("rig.unbindSkin")}
                   </Button>
                 </div>
               </fieldset>

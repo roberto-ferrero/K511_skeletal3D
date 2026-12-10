@@ -137,13 +137,15 @@ export function assetType(
 
 /**
  * The two kinds of RiggedAssembly. Rigid: a rig built in the editor, each
- * piece attached whole to a bone. Skinned: a skeleton imported in a GLB that
- * deforms its mesh by vertex weights. Null for assets without bones.
+ * piece attached whole to a bone. Skinned: a skeleton that deforms a mesh by
+ * vertex weights, imported in a GLB or built in the editor with a piece bound
+ * as a skin. Null for assets without bones.
  */
 export function rigKind(asset: AssetDefinition): "rigid" | "skinned" | null {
   if (asset.kind === "mesh") return null;
   if (asset.importedModel?.info.boneCount) return "skinned";
-  return asset.rig ? "rigid" : null;
+  if (!asset.rig) return null;
+  return asset.rig.skins?.length ? "skinned" : "rigid";
 }
 
 /** Projection only: Scene's collection is serialized on the project, never in the library. */
