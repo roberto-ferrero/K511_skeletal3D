@@ -46,7 +46,9 @@ try {
       nodes.map((node) => node.getAttribute("data-tutorial")),
     );
     await page.close();
-    return list;
+    // K511_TUTORIALS=zorro,pez checks only those.
+    const only = process.env.K511_TUTORIALS?.split(",");
+    return only ? list.filter((id) => only.includes(id)) : list;
   })();
   for (const id of ids)
     for (const language of ["en", "es"]) {

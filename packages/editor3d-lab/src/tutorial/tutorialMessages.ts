@@ -9,6 +9,9 @@ export const tutorialMessages = {
     progress: "{{current}} / {{total}}",
     previous: "Previous step",
     next: "Next step",
+    autorun: "Autorun",
+    autorunHint:
+      "Goes on by itself after a short reading time. Untick it to stop.",
     finish: "Finish",
     exit: "Exit tutorial",
     retry: "Retry step",
@@ -232,6 +235,75 @@ export const tutorialMessages = {
           play: "Back to 0 s and play: the fish swims, leaps and swims on.",
         },
       },
+      zorro: {
+        title: "The fox chases the butterfly",
+        description:
+          "Two animated models from the library: the fox gets a looping Jump, a closed path becomes the route, and the scene's timeline makes the fox run after the butterfly and jump now and then.",
+        fox: "Fox",
+        butterfly: "Butterfly",
+        route: "Route",
+        jump: "Jump",
+        chapters: [
+          "The models",
+          "Jump",
+          "The route",
+          "The scene",
+          "Scene timeline",
+        ],
+        steps: {
+          importFox:
+            "$t(importGlb) and choose the fox. It comes with one clip, Take 001: running.",
+          importButterfly:
+            "Import the butterfly too. Its clip is a looping flutter.",
+          nameButterfly:
+            "Open the butterfly, call it Butterfly and $t(saveAsset).",
+          openFox: "Open the fox, call it Fox and look at it from the side.",
+          newJump:
+            "Create the Jump animation and switch to $t(rig.pose). With $t(animation.autoKey) every change records a keyframe.",
+          crouch:
+            "At 0 s it crouches: front legs back, hind legs forward, body level. Each bone turns on Z; the root (_rootJoint) stays on the ground.",
+          takeOff:
+            "At 0.25 s it takes off: nose up, legs stretched, the root rises.",
+          apex: "At 0.5 s it is at the top, stretched out, its tail high.",
+          landing:
+            "At 0.75 s it comes down nose first, front legs reaching for the ground.",
+          loop: "At 1 s the crouch again: the clip ends as it starts, so it loops.",
+          saveJump: "Save Jump.",
+          saveFox: "$t(saveAsset) and go back to the scene.",
+          addPath:
+            "$t(path.addPath): a path with one point, open for editing. Call it Route.",
+          firstPoint: "Select its point and move it to 6, 0, 0.",
+          morePoints:
+            "$t(path.add) three times: 0, 0, −4 · −6, 0, 0 · 0, 0, 4.",
+          close:
+            "$t(path.closed) joins the last point to the first, and $t(path.smoothAll) rounds it into an oval.",
+          savePath: "$t(saveAsset) and go back to the scene.",
+          foxScale:
+            "The fox model is huge: name its copy Fox and scale it 0.05 (about 1.4 m).",
+          butterflyScale:
+            "The butterfly is tiny: name it Butterfly and scale it 5.",
+          routeName:
+            "Name the path's copy Route: that is the name the timeline shows.",
+          duration: "The scene's timeline lasts 1 s. Make it 10 s.",
+          addFox:
+            "Add the fox to the timeline with four properties: animation, path, progress and forward.",
+          foxStart:
+            "At 0 s: path Route, forward −X (where its head points), animation Take 001 and progress 0.",
+          foxEnd: "At 10 s, progress 0.94: almost a whole lap.",
+          foxJumps:
+            "Jump at 3 s and at 6.5 s, and Take 001 again one second later. Then fold the fox.",
+          addButterfly:
+            "Add the butterfly with the same properties and position as well.",
+          butterflyStart:
+            "At 0 s: path Route, forward +Z, its Animation, progress 0.06 (just ahead of the fox) and position 0, 1, 0: one metre up.",
+          butterflyFlight:
+            "Its height goes up and down every 2.5 s, and at 10 s its progress reaches 1.",
+          saveScene: "Save the scene's animation.",
+          play: "Back to 0 s and play: the fox runs after the butterfly and jumps twice.",
+          saveProject:
+            "$t(projectFile.save) keeps it all in one file; $t(projectFile.open) brings it back.",
+        },
+      },
     },
   },
   es: {
@@ -243,6 +315,9 @@ export const tutorialMessages = {
     progress: "{{current}} / {{total}}",
     previous: "Paso anterior",
     next: "Paso siguiente",
+    autorun: "Autorun",
+    autorunHint:
+      "Avanza solo tras un breve tiempo de lectura. Desmárcalo para parar.",
     finish: "Terminar",
     exit: "Salir del tutorial",
     retry: "Reintentar paso",
@@ -465,6 +540,73 @@ export const tutorialMessages = {
           keyEnd: "En 4 s ha nadado hasta 0, 0, 3.",
           saveScene: "Guarda la animación de la escena.",
           play: "Vuelve a 0 s y reproduce: el pez nada, salta y sigue nadando.",
+        },
+      },
+      zorro: {
+        title: "El zorro persigue a la mariposa",
+        description:
+          "Dos modelos animados de la librería: el zorro gana un Saltar en bucle, un path cerrado hace de recorrido y el timeline de la escena hace que el zorro corra tras la mariposa y salte de vez en cuando.",
+        fox: "Zorro",
+        butterfly: "Mariposa",
+        route: "Recorrido",
+        jump: "Saltar",
+        chapters: [
+          "Los modelos",
+          "Saltar",
+          "El recorrido",
+          "La escena",
+          "Timeline de escena",
+        ],
+        steps: {
+          importFox:
+            "$t(importGlb) y elige el zorro. Trae un solo clip, Take 001: correr.",
+          importButterfly:
+            "Importa también la mariposa. Su clip es un aleteo en bucle.",
+          nameButterfly: "Abre la mariposa, llámala Mariposa y $t(saveAsset).",
+          openFox: "Abre el zorro, llámalo Zorro y míralo de lado.",
+          newJump:
+            "Crea la animación Saltar y pasa a $t(rig.pose). Con $t(animation.autoKey) cada cambio graba un keyframe.",
+          crouch:
+            "En 0 s se agacha: patas delanteras atrás, traseras adelante, cuerpo recto. Cada hueso gira en Z; la raíz (_rootJoint) sigue en el suelo.",
+          takeOff:
+            "En 0,25 s despega: hocico arriba, patas estiradas y la raíz sube.",
+          apex: "En 0,5 s está en lo más alto, estirado y con la cola alta.",
+          landing:
+            "En 0,75 s baja de morro, con las patas delanteras buscando el suelo.",
+          loop: "En 1 s, otra vez agachado: el clip acaba como empieza y encadena en bucle.",
+          saveJump: "Guarda Saltar.",
+          saveFox: "$t(saveAsset) y vuelve a la escena.",
+          addPath:
+            "$t(path.addPath): un path con un punto, abierto para editarlo. Llámalo Recorrido.",
+          firstPoint: "Selecciona su punto y llévalo a 6, 0, 0.",
+          morePoints: "$t(path.add) tres veces: 0, 0, −4 · −6, 0, 0 · 0, 0, 4.",
+          close:
+            "$t(path.closed) une el último punto con el primero y $t(path.smoothAll) lo redondea en un óvalo.",
+          savePath: "$t(saveAsset) y vuelve a la escena.",
+          foxScale:
+            "El modelo del zorro es enorme: llama Zorro a su copia y escálala a 0,05 (unos 1,4 m).",
+          butterflyScale:
+            "La mariposa es diminuta: llámala Mariposa y escálala a 5.",
+          routeName:
+            "Llama Recorrido a la copia del path: es el nombre que muestra el timeline.",
+          duration: "El timeline de la escena dura 1 s. Ponlo a 10 s.",
+          addFox:
+            "Añade el zorro al timeline con cuatro propiedades: animation, path, progress y forward.",
+          foxStart:
+            "En 0 s: path Recorrido, forward −X (hacia donde mira su cabeza), animation Take 001 y progress 0.",
+          foxEnd: "En 10 s, progress 0,94: casi una vuelta entera.",
+          foxJumps:
+            "Saltar en 3 s y en 6,5 s, y otra vez Take 001 un segundo después. Después pliega el zorro.",
+          addButterfly:
+            "Añade la mariposa con las mismas propiedades y además position.",
+          butterflyStart:
+            "En 0 s: path Recorrido, forward +Z, su Animation, progress 0,06 (justo delante del zorro) y position 0, 1, 0: a un metro de altura.",
+          butterflyFlight:
+            "Su altura sube y baja cada 2,5 s, y en 10 s su progress llega a 1.",
+          saveScene: "Guarda la animación de la escena.",
+          play: "Vuelve a 0 s y reproduce: el zorro corre tras la mariposa y salta dos veces.",
+          saveProject:
+            "$t(projectFile.save) lo guarda todo en un archivo; $t(projectFile.open) lo recupera.",
         },
       },
     },

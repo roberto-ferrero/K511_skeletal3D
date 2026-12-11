@@ -92,18 +92,20 @@ export function PathInspector({
           onChange({ ...asset, closed: event.currentTarget.checked })
         }
       />
-      <HierarchyTree
-        ariaLabel={t("path.points")}
-        emptyLabel=""
-        nodes={asset.points.map((p, i) => ({
-          id: p.id,
-          label: label(i),
-          icon: "circle-dot",
-          description: t(p.mode === "smooth" ? "path.smooth" : "path.corner"),
-        }))}
-        selectedId={point?.id ?? null}
-        onSelect={(id) => onSelect({ pointId: id, part: "point" })}
-      />
+      <div data-tour="path-points">
+        <HierarchyTree
+          ariaLabel={t("path.points")}
+          emptyLabel=""
+          nodes={asset.points.map((p, i) => ({
+            id: p.id,
+            label: label(i),
+            icon: "circle-dot",
+            description: t(p.mode === "smooth" ? "path.smooth" : "path.corner"),
+          }))}
+          selectedId={point?.id ?? null}
+          onSelect={(id) => onSelect({ pointId: id, part: "point" })}
+        />
+      </div>
       <div className="rig-actions">
         <Button size="xs" data-tour="path-add" onClick={addAfter}>
           {t("path.add")}

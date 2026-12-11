@@ -12,6 +12,10 @@ and enters **Playing tutorial** mode:
 - Every step stops with a bubble next to the control it explains, with
   **Previous step**, **Next step** and **Exit tutorial**. Previous rebuilds the
   earlier steps from an empty project, so the scene always matches the step.
+- **Autorun** (a checkbox in the bubble and in the start dialog, remembered
+  between sessions) presses Next by itself after a short reading time: 1.5 s
+  plus 45 ms per character of the step's text, between 2.5 and 8 s. A bar in
+  the bubble fills while it waits; unticking it stops at the current step.
 - Choosing a file shows a simulated system picker; the file comes from the
   Object library folder (below).
 
@@ -65,6 +69,29 @@ Timeline411's row labels are Spanish in every language (“Desplegar objeto
 tail”, “Añadir propiedad a Pez”…). Choosing another bone is allowed while the
 open animation has unsaved keys (`selectionLocked` in RigInspector).
 
+## 5 · “The fox chases the butterfly” / «El zorro persigue a la mariposa»
+
+31 bubbles in 5 chapters with the two Sketchfab models
+`low_poly_fox_running_animation.glb` and
+`animated_flying_fluttering_butterfly_loop.glb`. Both are imported and renamed
+(Zorro/Fox, Mariposa/Butterfly). The fox gets a looping **Saltar / Jump** clip
+(1 s) keyed with Auto-key on six bones (Z rotations: Body_01, Tail1_03, both
+front and hind legs) and on the root's height (`_rootJoint` Position Y):
+crouch at 0 s, take-off at 0.25 s, top at 0.5 s, landing at 0.75 s and the
+crouch again at 1 s. A closed path, Recorrido/Route, gets four points
+(6,0,0 · 0,0,−4 · −6,0,0 · 0,0,4) and Smooth curve. In the scene the fox is
+scaled 0.05 and the butterfly 5 (its GLB is scaled 0.01 inside). The scene
+timeline lasts 10 s: the fox follows the route (forward −X, progress 0 → 0.94)
+running Take 001 and switching to Jump at 3 s and 6.5 s for one second; the
+butterfly follows it 0.06 ahead (forward +Z) with a position offset of 0.9 to
+1.5 m. The last step points at Save project. The same scene, built by hand,
+is in `Proyectos/zorro-mariposa.k511.json` next to the Object library.
+
+Pose values in the fox's Jump are absolute angles chosen to differ from the
+current value, because Apply is disabled while a field is unchanged.
+`npm run check:tutorials` checks every tutorial; `K511_TUTORIALS=zorro`
+limits it to some.
+
 ## Object library (sample files outside git)
 
 GLB files are not in the repository. The dev server serves them at
@@ -87,7 +114,7 @@ and Girar. Without an argument it writes into the Object library folder.
 node scripts/generate-fish.mjs
 ```
 
-The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves. `lamp.glb` comes from `node scripts/generate-lamp.mjs`: a desk lamp in four mesh nodes (base, lower_arm, upper_arm, head), each with its origin at its pivot, for the rigid rig tutorial. The tutorials need `lamp.glb`, `fish.glb` and `fish-mesh.glb` in the Object library.
+The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves. `lamp.glb` comes from `node scripts/generate-lamp.mjs`: a desk lamp in four mesh nodes (base, lower_arm, upper_arm, head), each with its origin at its pivot, for the rigid rig tutorial. The tutorials need `lamp.glb`, `fish.glb`, `fish-mesh.glb` and the two Sketchfab models above in the Object library.
 
 ## Keeping tutorials up to date
 

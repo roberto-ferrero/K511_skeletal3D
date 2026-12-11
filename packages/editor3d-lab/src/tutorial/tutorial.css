@@ -392,3 +392,33 @@
   font-size: 11px;
   opacity: 0.55;
 }
+
+/* Autorun: the checkbox and the bar that fills during the reading time. */
+.tutorial-autorun {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--tutorial-muted);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.tutorial-autorun + .tutorial-progress {
+  margin-right: 0;
+}
+.tutorial-autorun-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: #4fa3ff;
+  transform-origin: left;
+  animation: tutorial-autorun-fill linear forwards;
+}
+@keyframes tutorial-autorun-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

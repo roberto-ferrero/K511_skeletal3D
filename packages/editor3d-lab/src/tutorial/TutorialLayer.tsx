@@ -82,6 +82,15 @@ interface TutorialApi {
 }
 const TutorialContext = createContext<TutorialApi | null>(null);
 
+const AUTORUN_KEY = "k511.tutorial.autorun";
+/**
+ * How long Autorun leaves a step on screen before pressing Next: a short
+ * reading time that grows with the text, between 2.5 and 8 seconds.
+ */
+export function readingTime(text: string): number {
+  return Math.min(8000, Math.max(2500, 1500 + 45 * text.length));
+}
+
 /** Playback speed; `?tutorialSpeed=8` runs the automatic checks faster. */
 const speed = (() => {
   const value = Number(
@@ -170,6 +179,13 @@ export function TutorialProvider({
   const [anchor, setAnchor] = useState<Rect | null>(null);
   const [picker, setPicker] = useState<Picker | null>(null);
   const job = useRef<AbortController | null>(null);
+  const [autorun, setAutorunState] = useState(
+    () => window.localStorage?.getItem(AUTORUN_KEY) === "1",
+  );
+  const setAutorun = (value: boolean) => {
+    window.localStorage?.setItem(AUTORUN_KEY, value ? "1" : "0");
+    setAutorunState(value);
+  };
   const tRef = useRef<TFunction>(t);
   tRef.current = t;
 
@@ -477,6 +493,22 @@ export function TutorialProvider({
     setCursor({ visible: false, pressed: false, ctrl: false });
   }, []);
 
+  // Autorun: after a short reading time, Next presses itself.
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  const autoStep =
+    autorun && run?.phase === "showing" ? run.tutorial.steps[run.index] : null;
+  const autoDelay = autoStep
+    ? readingTime(
+        t(`tutorial.tutorials.${run!.tutorial.id}.steps.${autoStep.id}`),
+      ) / speed
+    : 0;
+  useEffect(() => {
+    if (!autoStep) return;
+    const timer = window.setTimeout(() => nextRef.current(), autoDelay);
+    return () => window.clearTimeout(timer);
+  }, [autoStep, autoDelay]);
+
   // ── Blocking the editor while playing ───────────────────────────────────
   const active = run !== null;
   useEffect(() => {
@@ -542,6 +574,9 @@ export function TutorialProvider({
             onPrevious={previous}
             onRetry={retry}
             onExit={exit}
+            autorun={autorun}
+            autoDelay={autoDelay}
+            onAutorun={setAutorun}
           />,
           document.body,
         )}
@@ -559,6 +594,9 @@ function TutorialOverlay({
   onPrevious,
   onRetry,
   onExit,
+  autorun,
+  autoDelay,
+  onAutorun,
 }: {
   run: Run;
   cursor: Cursor;
@@ -569,9 +607,23 @@ function TutorialOverlay({
   onPrevious(): void;
   onRetry(): void;
   onExit(): void;
+  autorun: boolean;
+  autoDelay: number;
+  onAutorun(value: boolean): void;
 }) {
   const { t } = useTranslation();
   const { tutorial, index, phase } = run;
+  const autorunBox = (
+    <label className="tutorial-autorun" title={t("tutorial.autorunHint")}>
+      <input
+        type="checkbox"
+        data-tutorial-autorun
+        checked={autorun}
+        onChange={(event) => onAutorun(event.currentTarget.checked)}
+      />
+      {t("tutorial.autorun")}
+    </label>
+  );
   const base = `tutorial.tutorials.${tutorial.id}`;
   const title = numberedTitle(t, tutorial);
   const step = tutorial.steps[index];
@@ -612,6 +664,7 @@ function TutorialOverlay({
             <p>{t(base + ".description")}</p>
             <p className="tutorial-muted">{t("tutorial.confirmBody")}</p>
             <div className="tutorial-actions">
+              {autorunBox}
               <button
                 type="button"
                 className="tutorial-button"
@@ -696,7 +749,15 @@ function TutorialOverlay({
                 ? t("tutorial.preparing")
                 : t(`${base}.steps.${step.id}`)}
             </p>
+            {autoDelay > 0 && (
+              <div
+                key={index}
+                className="tutorial-autorun-bar"
+                style={{ animationDuration: autoDelay + "ms" }}
+              />
+            )}
             <div className="tutorial-actions">
+              {autorunBox}
               <span className="tutorial-progress">
                 {t("tutorial.progress", {
                   current: index + 1,

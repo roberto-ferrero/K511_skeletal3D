@@ -148,6 +148,7 @@ export function ImportedRigInspector({
             />
             {!boneParent(bone) && (
               <VectorForm
+                tour="pose-position"
                 key={bone.id + mode + JSON.stringify(transform.position)}
                 label={t("rig.importedPosition")}
                 action={t("rig.applyPosition")}

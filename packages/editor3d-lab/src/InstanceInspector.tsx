@@ -76,6 +76,7 @@ export function InstanceInspector({
         <Input
           size="sm"
           className="instance-name-field"
+          data-tour="instance-name"
           label={t("instanceName")}
           value={name}
           maxLength={160}
@@ -90,6 +91,7 @@ export function InstanceInspector({
           type="submit"
           size="sm"
           variant="secondary"
+          data-tour="instance-rename"
           disabled={store.isPreviewing}
         >
           {t("renameInstance")}
