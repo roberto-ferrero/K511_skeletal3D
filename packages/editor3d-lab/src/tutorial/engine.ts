@@ -166,7 +166,8 @@ export interface ObjectLibrary {
 
 export async function objectLibrary(): Promise<ObjectLibrary> {
   try {
-    const response = await fetch("/object-library/");
+    // Relative, so a build served from a subfolder finds its copy.
+    const response = await fetch("object-library/index.json");
     if (!response.ok) return { folder: null, files: [] };
     return (await response.json()) as ObjectLibrary;
   } catch {
@@ -175,7 +176,7 @@ export async function objectLibrary(): Promise<ObjectLibrary> {
 }
 
 export async function objectLibraryFile(name: string): Promise<File> {
-  const response = await fetch("/object-library/" + encodeURIComponent(name));
+  const response = await fetch("object-library/" + encodeURIComponent(name));
   if (!response.ok) throw new Error(name);
   return new File([await response.blob()], name, {
     type: "model/gltf-binary",

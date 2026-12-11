@@ -12,5 +12,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), objectLibrary(root)],
   resolve: { alias: aliases, dedupe, preserveSymlinks: false },
   server: { port: 5110, strictPort: true, fs: { allow: sourceRoots() } },
+  // Relative URLs: the build works from any folder of a web server.
+  base: "./",
   build: { outDir: "dist", emptyOutDir: true },
 });
