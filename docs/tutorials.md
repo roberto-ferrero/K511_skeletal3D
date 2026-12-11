@@ -71,24 +71,19 @@ open animation has unsaved keys (`selectionLocked` in RigInspector).
 
 ## 5 · “The fox chases the butterfly” / «El zorro persigue a la mariposa»
 
-31 bubbles in 5 chapters with the two Sketchfab models
-`low_poly_fox_running_animation.glb` and
+24 bubbles in 4 chapters with `low_poly_fox_run_jump.glb` and the Sketchfab
 `animated_flying_fluttering_butterfly_loop.glb`. Both are imported and renamed
-(Zorro/Fox, Mariposa/Butterfly). The fox gets a looping **Saltar / Jump** clip
-(1 s) keyed with Auto-key on six bones (Z rotations: Body_01, Tail1_03, both
-front and hind legs) and on the root's height (`_rootJoint` Position Y):
-crouch at 0 s, take-off at 0.25 s, top at 0.5 s, landing at 0.75 s and the
-crouch again at 1 s. A closed path, Recorrido/Route, gets four points
+(Zorro/Fox, Mariposa/Butterfly); opening the fox shows its two clips, Correr
+and Saltar. A closed path, Recorrido/Route, gets four points
 (6,0,0 · 0,0,−4 · −6,0,0 · 0,0,4) and Smooth curve. In the scene the fox is
 scaled 0.05 and the butterfly 5 (its GLB is scaled 0.01 inside). The scene
 timeline lasts 10 s: the fox follows the route (forward −X, progress 0 → 0.94)
-running Take 001 and switching to Jump at 3 s and 6.5 s for one second; the
+running Correr and switching to Saltar at 3 s and 6.5 s for one second; the
 butterfly follows it 0.06 ahead (forward +Z) with a position offset of 0.9 to
-1.5 m. The last step points at Save project. The same scene, built by hand,
-is in `Proyectos/zorro-mariposa.k511.json` next to the Object library.
+1.5 m. The last step points at Save project. A similar scene, built by hand
+with the jump keyed in the editor, is in `Proyectos/zorro-mariposa.k511.json`
+next to the Object library.
 
-Pose values in the fox's Jump are absolute angles chosen to differ from the
-current value, because Apply is disabled while a field is unchanged.
 `npm run check:tutorials` checks every tutorial; `K511_TUTORIALS=zorro`
 limits it to some.
 
@@ -114,7 +109,7 @@ and Girar. Without an argument it writes into the Object library folder.
 node scripts/generate-fish.mjs
 ```
 
-The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves. `lamp.glb` comes from `node scripts/generate-lamp.mjs`: a desk lamp in four mesh nodes (base, lower_arm, upper_arm, head), each with its origin at its pivot, for the rigid rig tutorial. The tutorials need `lamp.glb`, `fish.glb`, `fish-mesh.glb` and the two Sketchfab models above in the Object library.
+The same script also writes `fish-mesh.glb` (the fish with no skeleton, to rig from scratch). `tree.glb` comes from `node scripts/generate-tree.mjs`: one mesh whose trunk and top are a single tube, with two branches and three tufts of leaves. `lamp.glb` comes from `node scripts/generate-lamp.mjs`: a desk lamp in four mesh nodes (base, lower_arm, upper_arm, head), each with its origin at its pivot, for the rigid rig tutorial. `low_poly_fox_run_jump.glb` comes from `node scripts/generate-fox-jump.mjs`: the Sketchfab fox (`low_poly_fox_running_animation.glb`, which must be in the Object library) with its run clip renamed Correr and a second clip, Saltar, that loops in 1 s (crouch, take-off, top, landing; six bones turn on Z and the root rises). The tutorials need `lamp.glb`, `fish.glb`, `fish-mesh.glb`, `low_poly_fox_run_jump.glb` and the butterfly in the Object library.
 
 ## Keeping tutorials up to date
 

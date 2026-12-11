@@ -238,37 +238,20 @@ export const tutorialMessages = {
       zorro: {
         title: "The fox chases the butterfly",
         description:
-          "Two animated models from the library: the fox gets a looping Jump, a closed path becomes the route, and the scene's timeline makes the fox run after the butterfly and jump now and then.",
+          "Two animated models from the library: a fox that can run and jump, and a butterfly. A closed path becomes the route, and the scene's timeline makes the fox run after the butterfly and jump now and then.",
         fox: "Fox",
         butterfly: "Butterfly",
         route: "Route",
-        jump: "Jump",
-        chapters: [
-          "The models",
-          "Jump",
-          "The route",
-          "The scene",
-          "Scene timeline",
-        ],
+        chapters: ["The models", "The route", "The scene", "Scene timeline"],
         steps: {
           importFox:
-            "$t(importGlb) and choose the fox. It comes with one clip, Take 001: running.",
+            "$t(importGlb) and choose the fox: low_poly_fox_run_jump, with two clips, Correr (run) and Saltar (jump).",
           importButterfly:
             "Import the butterfly too. Its clip is a looping flutter.",
           nameButterfly:
             "Open the butterfly, call it Butterfly and $t(saveAsset).",
-          openFox: "Open the fox, call it Fox and look at it from the side.",
-          newJump:
-            "Create the Jump animation and switch to $t(rig.pose). With $t(animation.autoKey) every change records a keyframe.",
-          crouch:
-            "At 0 s it crouches: front legs back, hind legs forward, body level. Each bone turns on Z; the root (_rootJoint) stays on the ground.",
-          takeOff:
-            "At 0.25 s it takes off: nose up, legs stretched, the root rises.",
-          apex: "At 0.5 s it is at the top, stretched out, its tail high.",
-          landing:
-            "At 0.75 s it comes down nose first, front legs reaching for the ground.",
-          loop: "At 1 s the crouch again: the clip ends as it starts, so it loops.",
-          saveJump: "Save Jump.",
+          openFox:
+            "Open the fox and look at it from the side. Its Animations list shows Correr and Saltar: Saltar loops in 1 s (crouch, take-off, top, landing). Call it Fox.",
           saveFox: "$t(saveAsset) and go back to the scene.",
           addPath:
             "$t(path.addPath): a path with one point, open for editing. Call it Route.",
@@ -288,10 +271,10 @@ export const tutorialMessages = {
           addFox:
             "Add the fox to the timeline with four properties: animation, path, progress and forward.",
           foxStart:
-            "At 0 s: path Route, forward −X (where its head points), animation Take 001 and progress 0.",
+            "At 0 s: path Route, forward −X (where its head points), animation Correr and progress 0.",
           foxEnd: "At 10 s, progress 0.94: almost a whole lap.",
           foxJumps:
-            "Jump at 3 s and at 6.5 s, and Take 001 again one second later. Then fold the fox.",
+            "Saltar at 3 s and at 6.5 s, and Correr again one second later. Then fold the fox.",
           addButterfly:
             "Add the butterfly with the same properties and position as well.",
           butterflyStart:
@@ -545,36 +528,24 @@ export const tutorialMessages = {
       zorro: {
         title: "El zorro persigue a la mariposa",
         description:
-          "Dos modelos animados de la librería: el zorro gana un Saltar en bucle, un path cerrado hace de recorrido y el timeline de la escena hace que el zorro corra tras la mariposa y salte de vez en cuando.",
+          "Dos modelos animados de la librería: un zorro que sabe correr y saltar, y una mariposa. Un path cerrado hace de recorrido y el timeline de la escena hace que el zorro corra tras la mariposa y salte de vez en cuando.",
         fox: "Zorro",
         butterfly: "Mariposa",
         route: "Recorrido",
-        jump: "Saltar",
         chapters: [
           "Los modelos",
-          "Saltar",
           "El recorrido",
           "La escena",
           "Timeline de escena",
         ],
         steps: {
           importFox:
-            "$t(importGlb) y elige el zorro. Trae un solo clip, Take 001: correr.",
+            "$t(importGlb) y elige el zorro: low_poly_fox_run_jump, con dos clips, Correr y Saltar.",
           importButterfly:
             "Importa también la mariposa. Su clip es un aleteo en bucle.",
           nameButterfly: "Abre la mariposa, llámala Mariposa y $t(saveAsset).",
-          openFox: "Abre el zorro, llámalo Zorro y míralo de lado.",
-          newJump:
-            "Crea la animación Saltar y pasa a $t(rig.pose). Con $t(animation.autoKey) cada cambio graba un keyframe.",
-          crouch:
-            "En 0 s se agacha: patas delanteras atrás, traseras adelante, cuerpo recto. Cada hueso gira en Z; la raíz (_rootJoint) sigue en el suelo.",
-          takeOff:
-            "En 0,25 s despega: hocico arriba, patas estiradas y la raíz sube.",
-          apex: "En 0,5 s está en lo más alto, estirado y con la cola alta.",
-          landing:
-            "En 0,75 s baja de morro, con las patas delanteras buscando el suelo.",
-          loop: "En 1 s, otra vez agachado: el clip acaba como empieza y encadena en bucle.",
-          saveJump: "Guarda Saltar.",
+          openFox:
+            "Abre el zorro y míralo de lado. Su lista de animaciones muestra Correr y Saltar: Saltar dura 1 s y encadena en bucle (se agacha, despega, vuela y aterriza). Llámalo Zorro.",
           saveFox: "$t(saveAsset) y vuelve a la escena.",
           addPath:
             "$t(path.addPath): un path con un punto, abierto para editarlo. Llámalo Recorrido.",
@@ -593,10 +564,10 @@ export const tutorialMessages = {
           addFox:
             "Añade el zorro al timeline con cuatro propiedades: animation, path, progress y forward.",
           foxStart:
-            "En 0 s: path Recorrido, forward −X (hacia donde mira su cabeza), animation Take 001 y progress 0.",
+            "En 0 s: path Recorrido, forward −X (hacia donde mira su cabeza), animation Correr y progress 0.",
           foxEnd: "En 10 s, progress 0,94: casi una vuelta entera.",
           foxJumps:
-            "Saltar en 3 s y en 6,5 s, y otra vez Take 001 un segundo después. Después pliega el zorro.",
+            "Saltar en 3 s y en 6,5 s, y otra vez Correr un segundo después. Después pliega el zorro.",
           addButterfly:
             "Añade la mariposa con las mismas propiedades y además position.",
           butterflyStart:
